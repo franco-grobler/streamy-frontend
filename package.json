@@ -16,7 +16,7 @@
 		"format:check": "oxfmt --check && panache format --check .",
 		"lint:css": "stylelint '**/*.{css,vue}'",
 		"lint:md": "panache lint .",
-		"duplication": "jscpd",
+		"duplication": "jscpd && jscpd --config .jscpd.renamed.json",
 		"knip": "knip",
 		"spellcheck": "typos",
 		"verify": "pnpm run api:check && pnpm run format:check && pnpm run lint && pnpm run lint:css && pnpm run lint:md && pnpm run duplication && pnpm run knip && pnpm run spellcheck && pnpm run secrets && pnpm run sast && pnpm run typecheck && pnpm run test:coverage && pnpm run build",

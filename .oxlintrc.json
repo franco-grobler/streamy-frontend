@@ -41,6 +41,9 @@
 		"eslint/no-ternary": "off",
 		// Vue drops attributes bound to `undefined`, and exactOptionalPropertyTypes needs it spelled out.
 		"eslint/no-undefined": "off",
+		// typescript/no-floating-promises asks that a promise deliberately left unawaited be marked with `void`; that one
+		// use is allowed, every other `void` is not.
+		"eslint/no-void": ["error", { "allowAsStatement": true }],
 		// One declaration per statement.
 		"eslint/one-var": ["error", "never"],
 		"eslint/func-style": ["error", "declaration", { "allowArrowFunctions": true }],
@@ -107,7 +110,9 @@
 					{ "from": "file", "name": "Client" },
 					{ "from": "lib", "name": ["Request", "URL"] },
 					// A Vue app, as a plugin's install() receives it.
-					{ "from": "package", "package": "@vue/runtime-core", "name": "App" }
+					{ "from": "package", "package": "@vue/runtime-core", "name": "App" },
+					// Vue Test Utils' wrappers around mounted components and their elements.
+					{ "from": "package", "package": "@vue/test-utils", "name": ["DOMWrapper", "VueWrapper"] }
 				]
 			}
 		],
@@ -167,6 +172,9 @@
 				"vitest/prefer-expect-assertions": "off",
 				// testTimeout is set once in vitest.config.ts rather than repeated on every test.
 				"vitest/require-test-timeout": "off",
+				// A table of inputs and expected outputs is the test's specification: naming each value (SECONDS_754)
+				// would hide what is being checked rather than explain it.
+				"eslint/no-magic-numbers": "off",
 				// Contradicts prefer-strict-boolean-matchers, which asks for toBe(false) where this asks
 				// for toBeFalsy(); the strict comparison is the one kept.
 				"vitest/prefer-to-be-falsy": "off",

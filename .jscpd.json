@@ -3,7 +3,6 @@
 	"minTokens": 30,
 	"minLines": 3,
 	"mode": "strict",
-	"ignoreIdentifiers": true,
 	"ignore": [
 		"**/node_modules/**",
 		"**/dist/**",

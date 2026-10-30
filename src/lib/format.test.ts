@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+
+import { formatAge, formatDuration, formatViews } from '@/lib/format';
+
+describe(formatDuration, () => {
+	it.each([
+		[0, '0:00'],
+		[5, '0:05'],
+		[754, '12:34'],
+		[3723, '1:02:03'],
+		[59.9, '0:59'],
+		[-3, '0:00'],
+	])('shows %d seconds as %s', (seconds, shown) => {
+		expect(formatDuration(seconds)).toBe(shown);
+	});
+});
+
+describe(formatViews, () => {
+	it.each([
+		[1, '1 view'],
+		[0, '0 views'],
+		[950, '950 views'],
+		[12_400, '12.4K views'],
+		[3_000_000, '3M views'],
+	])('shows %d as %s', (views, shown) => {
+		expect(formatViews(views)).toBe(shown);
+	});
+});
+
+describe(formatAge, () => {
+	const now = new Date('2026-10-30T12:00:00Z');
+
+	it.each([
+		['2026-10-30T11:59:30Z', 'now'],
+		['2026-10-30T11:45:00Z', '15 minutes ago'],
+		['2026-10-30T09:00:00Z', '3 hours ago'],
+		['2026-10-29T12:00:00Z', 'yesterday'],
+		['2026-10-27T12:00:00Z', '3 days ago'],
+		['2026-10-16T12:00:00Z', '2 weeks ago'],
+		['2026-08-30T12:00:00Z', '2 months ago'],
+		['2024-10-30T12:00:00Z', '2 years ago'],
+		['2026-10-30T12:05:00Z', 'now'],
+	])('tells %s as %s', (iso, shown) => {
+		expect(formatAge(iso, now)).toBe(shown);
+	});
+});
