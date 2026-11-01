@@ -16,5 +16,5 @@
 	"sortImports": true,
 	"sortPackageJson": true,
 	"jsdoc": true,
-	"ignorePatterns": ["dist", "coverage", "reports", ".devbox", "pnpm-lock.yaml", "devbox.lock"]
+	"ignorePatterns": ["**/*.md", "dist", "coverage", "reports", ".devbox", "pnpm-lock.yaml", "devbox.lock"]
 }

@@ -1,0 +1,11 @@
+{
+	"path": ["src", "index.html"],
+	"minTokens": 30,
+	"minLines": 3,
+	"mode": "strict",
+	"ignoreIdentifiers": true,
+	"ignore": ["**/node_modules/**", "**/dist/**", "**/coverage/**", "**/.devbox/**"],
+	"reporters": ["console"],
+	"threshold": 0,
+	"exitCode": 1
+}

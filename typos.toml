@@ -1,0 +1,41 @@
+# Spellcheck policy.
+#
+# Code uses the neutral "en" locale: API names are American by specification
+# (`color`, `center`) and must not be "corrected", while comments are written
+# in British English. Neutral accepts both and still catches real misspellings.
+# Prose files are en-gb.
+
+[files]
+# .git/ by name: ignore-hidden is off so .forgejo/ gets checked, and that
+# would otherwise send typos through the compressed objects of a real
+# checkout -- a worktree's .git is a file, so it only shows up in CI.
+extend-exclude = [".git/", "pnpm-lock.yaml", "devbox.lock", "dist/", "coverage/", "reports/", "*.svg"]
+ignore-hidden = false
+ignore-files = true
+ignore-dot = true
+ignore-vcs = true
+ignore-global = true
+ignore-parent = true
+
+[default]
+binary = false
+check-filename = true
+check-file = true
+unicode = true
+locale = "en"
+
+[default.extend-words]
+Streamy = "Streamy"
+# CI vocabulary, which en-gb would "correct" to artefact.
+artifact = "artifact"
+artifacts = "artifacts"
+
+[type.md]
+locale = "en-gb"
+
+[type.yaml]
+locale = "en-gb"
+
+# Forgejo's pull_request activity type, spelt as the API spells it.
+[type.yaml.extend-words]
+synchronize = "synchronize"

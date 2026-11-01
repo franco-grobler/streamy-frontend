@@ -8,3 +8,4 @@
 - Import from `src` through the `@/` alias (`@/router/routes`), never by relative path.
 - Never weaken `.oxlintrc.json` to get past a finding: fix the code. A rule may only be turned off where it contradicts
   another rule, the formatter, TypeScript or Vue, with the reason beside it.
+- Duplication (jscpd) and dead code (knip) fail the build: extract shared code, delete unused exports.

@@ -16,6 +16,9 @@
 			"Bash(pnpm build)",
 			"Bash(pnpm lint*)",
 			"Bash(pnpm format*)",
+			"Bash(pnpm duplication)",
+			"Bash(pnpm knip)",
+			"Bash(pnpm spellcheck)",
 			"Bash(git worktree *)"
 		]
 	}

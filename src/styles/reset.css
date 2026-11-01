@@ -17,6 +17,7 @@ html {
 body {
 	margin: 0;
 	min-block-size: 100dvb;
+
 	/* Never let the browser fake a weight or style the font does not have. */
 	font-synthesis: none;
 	text-rendering: optimizelegibility;
@@ -40,8 +41,7 @@ legend {
 }
 
 /* Only lists the author marked as unstyled lose their semantics in WebKit. */
-ul[role='list'],
-ol[role='list'] {
+[role='list'] {
 	list-style: none;
 }
 
@@ -83,9 +83,11 @@ h6 {
 	*,
 	*::before,
 	*::after {
+		/* stylelint-disable declaration-no-important -- a user's reduced-motion preference must beat every component's animation. */
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
 		scroll-behavior: auto !important;
 		transition-duration: 0.01ms !important;
+		/* stylelint-enable declaration-no-important */
 	}
 }

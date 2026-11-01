@@ -15,18 +15,23 @@ devbox run -- pnpm dev  # start the dev server
 
 ## Scripts
 
-| Script          | Does                                         |
-| --------------- | -------------------------------------------- |
-| `dev`           | Vite dev server                              |
-| `build`         | production build into `dist/`                |
-| `preview`       | serve the production build                   |
-| `typecheck`     | `vue-tsc --build` over app, tests and config |
-| `test`          | unit tests (Vitest, happy-dom)               |
-| `test:coverage` | unit tests, failing below 100% coverage      |
-| `lint`          | oxlint, type-aware, every rule category      |
-| `lint:fix`      | oxlint's safe fixes                          |
-| `format`        | oxfmt, writing                               |
-| `format:check`  | oxfmt, failing on any unformatted file       |
+  | Script          | Does                                          |
+  | --------------- | --------------------------------------------- |
+  | `dev`           | Vite dev server                               |
+  | `build`         | production build into `dist/`                 |
+  | `preview`       | serve the production build                    |
+  | `typecheck`     | `vue-tsc --build` over app, tests and config  |
+  | `test`          | unit tests (Vitest, happy-dom)                |
+  | `test:coverage` | unit tests, failing below 100% coverage       |
+  | `lint`          | oxlint, type-aware, every rule category       |
+  | `lint:fix`      | oxlint's safe fixes                           |
+  | `format`        | oxfmt for code, panache for Markdown, writing |
+  | `format:check`  | both, failing on any unformatted file         |
+  | `lint:css`      | stylelint over `.css` and `<style>` blocks    |
+  | `lint:md`       | panache: broken references, heading hierarchy |
+  | `duplication`   | jscpd: any clone of 30+ tokens fails          |
+  | `knip`          | unused files, exports and dependencies        |
+  | `spellcheck`    | typos (the binary comes from devbox)          |
 
 ## Layout
 
@@ -47,6 +52,14 @@ Tests sit next to the code they cover as `*.test.ts`.
 oxlint-tsgolint. A rule is only switched off where it contradicts another rule, the formatter, TypeScript or a Vue
 convention, and the config says why beside it. Inline `oxlint-disable` comments that suppress nothing fail the run. Code
 in `src` imports through the `@/` alias only; a relative import (`./`, `../`) fails lint.
+
+Beyond the linter:
+
+- **Duplication.** jscpd fails on any clone of 30 tokens and 3 lines or more, including clones whose identifiers were
+  renamed. Extract the shared code; never raise the threshold.
+- **Dead code.** knip fails on unused files, exports, types and dependencies.
+- **CSS.** stylelint's standard config, plus no IDs, no `!important`, no named colours and a specificity cap. A
+  `stylelint-disable` must say why (`-- reason`), and one that disables nothing fails.
 
 ## Dependency policy
 

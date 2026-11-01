@@ -1,0 +1,17 @@
+# Panache formats and lints the Markdown; oxfmt leaves it alone (.oxfmtrc.json
+# ignores *.md), so exactly one tool owns every byte.
+
+# Forgejo renders GitHub-flavoured Markdown.
+flavor = "gfm"
+
+# CLAUDE.md is a symlink to AGENTS.md: checking it would report everything twice.
+extend-exclude = ["CLAUDE.md"]
+
+[format]
+# The same width oxfmt uses for code.
+line-width = 120
+line-ending = "lf"
+
+[lint]
+# Every rule panache has is on by default, apart from Pandoc- and Quarto-only
+# ones that cannot fire on GFM.

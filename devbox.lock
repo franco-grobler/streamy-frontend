@@ -85,6 +85,82 @@
           "store_path": "/nix/store/9z1v3wyrxp6fpyzw21lcakd5w7aknzyc-nodejs-24.12.0"
         }
       }
+    },
+    "panache@3.16.0": {
+      "last_modified": "2026-10-28T22:04:29Z",
+      "resolved": "github:NixOS/nixpkgs/e62746b0b472753ef019baceab6f1e2e52014980#panache",
+      "source": "devbox-search",
+      "version": "3.16.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/8wic9kvk698fcs3id8dxhaf8sndvkscz-panache-3.16.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/8wic9kvk698fcs3id8dxhaf8sndvkscz-panache-3.16.0"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/k3k6l0icn6zx5phjc9k5cp3w32nj1hj7-panache-3.16.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/k3k6l0icn6zx5phjc9k5cp3w32nj1hj7-panache-3.16.0"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/s0pv0iqgh497sng33skfc0rl0i7ap8aa-panache-3.16.0",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/s0pv0iqgh497sng33skfc0rl0i7ap8aa-panache-3.16.0"
+        }
+      }
+    },
+    "typos@1.50.3": {
+      "last_modified": "2026-10-14T08:20:44Z",
+      "resolved": "github:NixOS/nixpkgs/319e4cebef10cbb636c6ea392137b52ad105336a#typos",
+      "source": "devbox-search",
+      "version": "1.50.3",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/g1sirbmk517ac95yk3a0gqc6pvd4ln79-typos-1.50.3",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/g1sirbmk517ac95yk3a0gqc6pvd4ln79-typos-1.50.3"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/s7pi2zz6ind2ps4mbznwi9pgb09qh2zj-typos-1.50.3",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/s7pi2zz6ind2ps4mbznwi9pgb09qh2zj-typos-1.50.3"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/0gibr00811qx62fwchd42rcbrl2lg15c-typos-1.50.3",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/0gibr00811qx62fwchd42rcbrl2lg15c-typos-1.50.3"
+        }
+      }
     }
   }
 }
