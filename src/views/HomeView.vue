@@ -12,7 +12,7 @@ const now = new Date();
 	<section class="home" aria-labelledby="home-title">
 		<h1 id="home-title">Trending</h1>
 		<p v-if="state.status === 'loading'" role="status">Loading trending videos…</p>
-		<div v-else-if="state.status === 'error'" class="failure" role="alert">
+		<div v-else-if="state.status === 'error'" class="notice" role="alert">
 			<p>Trending videos could not be loaded. Check your connection and try again.</p>
 			<button type="button" @click="reload">Try again</button>
 		</div>
@@ -26,12 +26,6 @@ const now = new Date();
 </template>
 
 <style scoped>
-.failure {
-	display: grid;
-	gap: var(--space-3);
-	justify-items: start;
-}
-
 .video-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min-inline)), 1fr));

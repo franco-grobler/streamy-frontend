@@ -47,7 +47,36 @@ a:hover {
 	color: var(--color-accent-hover);
 }
 
-:focus-visible {
+/*
+ * A card one link covers: .linked-card on the card, .card-link on its link (the title). The whole card opens the link,
+ * which stays the card's one tab stop, named by its own text; its focus ring goes round the card (below).
+ */
+.linked-card {
+	position: relative;
+}
+
+.card-link {
+	color: inherit;
+	text-decoration: none;
+}
+
+.card-link::after {
+	position: absolute;
+	inset: 0;
+	content: '';
+}
+
+.card-link:hover {
+	color: inherit;
+	text-decoration: underline;
+}
+
+.card-link:focus-visible {
+	outline: none;
+}
+
+:focus-visible,
+.linked-card:has(.card-link:focus-visible) {
 	outline: var(--focus-ring-width) solid var(--color-focus);
 	outline-offset: var(--focus-ring-offset);
 }
@@ -87,4 +116,30 @@ button:hover,
 .control:hover {
 	background-color: var(--color-accent-hover);
 	color: var(--color-on-accent);
+}
+
+/* Facts about a video (views, age, likes) set apart by space rather than punctuation, wrapping on a narrow screen. */
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: var(--space-3);
+}
+
+/* Text that supports what is beside it: a channel under a card's title, a handle under a channel's name. */
+.secondary {
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+/* A message with an action below it, such as a failure and its "Try again": the action keeps its own width. */
+.notice {
+	display: grid;
+	gap: var(--space-3);
+	justify-items: start;
+}
+
+/* A recessed surface: the frame a thumbnail loads into, the panel of facts under a video. */
+.well {
+	border-radius: var(--radius-media);
+	background-color: var(--color-surface-sunken);
 }

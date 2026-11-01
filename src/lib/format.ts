@@ -21,8 +21,15 @@ const LOCALE = navigator.language;
 
 const compact = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 1 });
 
-/** `1 view`, `950 views`, `1.2K views`. */
-export const formatViews = (views: number): string => `${compact.format(views)} ${views === 1 ? 'view' : 'views'}`;
+/** A count with its noun, compact past a thousand: `1 view`, `950 views`, `1.2K views`. */
+const counted =
+	(one: string, other: string) =>
+	(count: number): string =>
+		`${compact.format(count)} ${count === 1 ? one : other}`;
+
+export const formatViews = counted('view', 'views');
+
+export const formatLikes = counted('like', 'likes');
 
 /** Each unit and how many seconds it holds, largest first: an age is told in the largest unit it fills. */
 const UNITS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [

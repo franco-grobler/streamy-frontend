@@ -1,19 +1,19 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { Plugin } from 'vue';
-import { createMemoryHistory, type Router } from 'vue-router';
+import type { Router } from 'vue-router';
 
 import { stubApi } from '@/api/testing/stub-api';
 import App from '@/App.vue';
-import { createAppRouter } from '@/router';
+import { memoryRouter } from '@/router/testing';
 
 const HTTP_OK = 200;
 
 /** The home page loads the trending feed; an empty one is all these tests need. */
-const emptyFeed = (): Plugin => stubApi([HTTP_OK, { items: [] }]).plugin;
+const emptyFeed = (): Plugin => stubApi({ '/feed/trending': [[HTTP_OK, { items: [] }]] }).plugin;
 
 const mountAt = async (path: string): Promise<{ wrapper: VueWrapper; router: Router }> => {
-	const router = createAppRouter(createMemoryHistory());
+	const router = memoryRouter();
 	await router.push(path);
 	// Attached to the document, so focus can move; vitest.setup.ts unmounts it after the test.
 	const wrapper = mount(App, { global: { plugins: [router, emptyFeed()] }, attachTo: document.body });
@@ -48,7 +48,7 @@ describe('app shell', () => {
 describe('focus after navigation', () => {
 	it('leaves focus alone on the first page load', async () => {
 		// As in main.ts: the router makes its initial navigation after the app has mounted.
-		const router = createAppRouter(createMemoryHistory());
+		const router = memoryRouter();
 		mount(App, { global: { plugins: [router, emptyFeed()] }, attachTo: document.body });
 		await router.isReady();
 		await flushPromises();

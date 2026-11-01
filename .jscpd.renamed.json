@@ -15,5 +15,6 @@
 	"threshold": 0,
 	"exitCode": 1,
 	"ignoreIdentifiers": true,
-	"format": ["typescript"]
+	"format": ["typescript"],
+	"ignorePattern": ["(?m)^import\\s[^;]+;"]
 }

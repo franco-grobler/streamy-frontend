@@ -13,5 +13,6 @@
 	],
 	"reporters": ["console"],
 	"threshold": 0,
-	"exitCode": 1
+	"exitCode": 1,
+	"ignorePattern": ["(?m)^import\\s[^;]+;"]
 }

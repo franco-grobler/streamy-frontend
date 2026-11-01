@@ -42,15 +42,20 @@ devbox run -- pnpm dev  # start the dev server
 
 ```text
 src/
-  main.ts      entry: mounts the app with the router
-  App.vue      the shell every page renders inside
-  api/         the Streamy API: client, BaseApi, and one class per domain
-  router/      route table and router factory
-  views/       one component per route, loaded lazily
-  styles/      global stylesheets
+  main.ts        entry: mounts the app with the router and the API
+  App.vue        the shell every page renders inside
+  api/           the Streamy API: client, BaseApi, and one class per domain
+  components/    pieces views share: a video card, a channel byline
+  composables/   reactive helpers, such as useAsync for a load's state
+  lib/           plain functions: formatting durations, counts and ages
+  router/        route table and router factory
+  views/         one component per route, loaded lazily
+  styles/        global stylesheets
 ```
 
-Tests sit next to the code they cover as `*.test.ts`.
+Tests sit next to the code they cover as `*.test.ts`. A view's test mounts it with `memoryRouter()` and with
+`stubApi({ path: answers })`, which answers each request by its path, so a view's parallel requests can arrive in any
+order. Fixtures for feed items, videos, stats and channels are in `src/api/testing/fixtures.ts`.
 
 ## Design tokens
 
@@ -64,7 +69,8 @@ Tests sit next to the code they cover as `*.test.ts`.
 
 stylelint enforces both rules: a literal value where a token belongs, or a `var(--primitive-…)` outside `tokens.css`,
 fails `lint:css`. `src/styles/base.css` styles bare elements from the semantic tokens; the reset is exempt, as it only
-normalises browsers.
+normalises browsers. `base.css` also holds the patterns more than one component uses, so jscpd never finds them twice:
+`.display` and `.control`, `.linked-card` with its `.card-link`, `.facts`, `.secondary`, `.notice` and `.well`.
 
 Type is Bricolage Grotesque for display and Instrument Sans for text, self-hosted from Fontsource.
 
@@ -80,7 +86,8 @@ Beyond the linter:
 - **Duplication.** jscpd fails on any clone of 30 tokens and 3 lines or more, in two runs. The first finds exact copies
   in everything: TypeScript, tests, Vue, CSS and HTML. The second finds copies with renamed identifiers in TypeScript,
   tests included. CSS and Vue stay out of the second run: a token-built stylesheet is nothing but property and token
-  names, so once names are ignored, any few declarations match any others. Extract the shared code; never raise the
+  names, so once names are ignored, any few declarations match any others. Both runs skip `import` statements: two files
+  importing the same modules share no logic, and there is nothing to extract. Extract the shared code; never raise the
   threshold.
 - **Dead code.** knip fails on unused files, exports, types and dependencies.
 - **CSS.** stylelint's standard config, plus no IDs, no `!important`, no named colours and a specificity cap. A

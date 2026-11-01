@@ -21,6 +21,19 @@ describe(createAppRouter, () => {
 		expect(router.currentRoute.value.name).toBe(RouteName.Home);
 	});
 
+	it('resolves a watch path to the watch route, with the video as its id', async () => {
+		const router = createAppRouter(createMemoryHistory());
+		await router.push('/watch/6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6');
+		expect(router.currentRoute.value.name).toBe(RouteName.Watch);
+		expect(router.currentRoute.value.params).toStrictEqual({ id: '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6' });
+	});
+
+	it('resolves a watch path whose id is not a UUID to the not-found route', async () => {
+		const router = createAppRouter(createMemoryHistory());
+		await router.push('/watch/not-a-video');
+		expect(router.currentRoute.value.name).toBe(RouteName.NotFound);
+	});
+
 	it('resolves an unknown path to the not-found route', async () => {
 		const router = createAppRouter(createMemoryHistory());
 		await router.push('/no/such/page');
