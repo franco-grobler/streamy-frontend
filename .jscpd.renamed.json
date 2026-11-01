@@ -9,9 +9,7 @@
 		"**/coverage/**",
 		"**/.devbox/**",
 		"**/src/api/generated/**",
-		"**/src/api/domains/**",
-		"**/*.test.ts",
-		"**/testing/**"
+		"**/src/api/domains/**"
 	],
 	"reporters": ["console"],
 	"threshold": 0,

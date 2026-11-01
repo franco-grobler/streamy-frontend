@@ -182,7 +182,9 @@
 				// toHaveBeenCalledTimes(1); the named matcher is the one kept.
 				"vitest/prefer-called-times": "off",
 				// prefer-describe-function-title asks for the function itself as a describe title.
-				"vitest/valid-title": ["error", { "allowArguments": true }]
+				"vitest/valid-title": ["error", { "allowArguments": true }],
+				// Helpers that assert, named one by one: a table test whose body is expectShows(format) does expect.
+				"vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectShows"] }]
 			}
 		},
 		{

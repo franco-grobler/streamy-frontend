@@ -77,8 +77,11 @@ in `src` imports through the `@/` alias only; a relative import (`./`, `../`) fa
 
 Beyond the linter:
 
-- **Duplication.** jscpd fails on any clone of 30 tokens and 3 lines or more, including clones whose identifiers were
-  renamed. Extract the shared code; never raise the threshold.
+- **Duplication.** jscpd fails on any clone of 30 tokens and 3 lines or more, in two runs. The first finds exact copies
+  in everything: TypeScript, tests, Vue, CSS and HTML. The second finds copies with renamed identifiers in TypeScript,
+  tests included. CSS and Vue stay out of the second run: a token-built stylesheet is nothing but property and token
+  names, so once names are ignored, any few declarations match any others. Extract the shared code; never raise the
+  threshold.
 - **Dead code.** knip fails on unused files, exports, types and dependencies.
 - **CSS.** stylelint's standard config, plus no IDs, no `!important`, no named colours and a specificity cap. A
   `stylelint-disable` must say why (`-- reason`), and one that disables nothing fails.

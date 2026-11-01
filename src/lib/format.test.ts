@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { formatAge, formatDuration, formatViews } from '@/lib/format';
 
+/** The test body every table below shares: the formatter shows the row's input as the row's text. */
+const expectShows =
+	<TInput>(format: (input: TInput) => string) =>
+	(input: TInput, shown: string): void => {
+		expect(format(input)).toBe(shown);
+	};
+
 describe(formatDuration, () => {
 	it.each([
 		[0, '0:00'],
@@ -10,9 +17,7 @@ describe(formatDuration, () => {
 		[3723, '1:02:03'],
 		[59.9, '0:59'],
 		[-3, '0:00'],
-	])('shows %d seconds as %s', (seconds, shown) => {
-		expect(formatDuration(seconds)).toBe(shown);
-	});
+	])('shows %d seconds as %s', expectShows(formatDuration));
 });
 
 describe(formatViews, () => {
@@ -22,9 +27,7 @@ describe(formatViews, () => {
 		[950, '950 views'],
 		[12_400, '12.4K views'],
 		[3_000_000, '3M views'],
-	])('shows %d as %s', (views, shown) => {
-		expect(formatViews(views)).toBe(shown);
-	});
+	])('shows %d as %s', expectShows(formatViews));
 });
 
 describe(formatAge, () => {
@@ -40,7 +43,8 @@ describe(formatAge, () => {
 		['2026-08-30T12:00:00Z', '2 months ago'],
 		['2024-10-30T12:00:00Z', '2 years ago'],
 		['2026-10-30T12:05:00Z', 'now'],
-	])('tells %s as %s', (iso, shown) => {
-		expect(formatAge(iso, now)).toBe(shown);
-	});
+	])(
+		'tells %s as %s',
+		expectShows((iso: string) => formatAge(iso, now)),
+	);
 });
