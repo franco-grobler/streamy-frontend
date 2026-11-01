@@ -1,0 +1,11 @@
+# pnpm 11+ aborts the install with ERR_PNPM_IGNORED_BUILDS for any package
+# with a build script that is not listed here. Add to it deliberately.
+allowBuilds: {}
+
+# Newly published versions wait a week (in minutes) before pnpm will resolve
+# them: a compromised release is usually caught within days. pnpm checks the
+# lockfile against this on every install.
+minimumReleaseAge: 10080
+
+# Exact versions in package.json: the lockfile is not the only pin.
+savePrefix: ''

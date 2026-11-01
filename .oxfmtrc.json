@@ -1,0 +1,20 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"tabWidth": 2,
+	"printWidth": 120,
+	"singleQuote": true,
+	"semi": true,
+	"trailingComma": "all",
+	"arrowParens": "always",
+	"bracketSpacing": true,
+	"quoteProps": "as-needed",
+	"endOfLine": "lf",
+	"insertFinalNewline": true,
+	"proseWrap": "always",
+	"vueIndentScriptAndStyle": false,
+	"sortImports": true,
+	"sortPackageJson": true,
+	"jsdoc": true,
+	"ignorePatterns": ["dist", "coverage", "reports", ".devbox", "pnpm-lock.yaml", "devbox.lock"]
+}

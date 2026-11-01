@@ -1,0 +1,150 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	// Maximum strictness: every category, including nursery, is an error, and
+	// warnings fail the run. Rules below are only turned off when they contradict
+	// another enabled rule, the formatter, TypeScript, or Vue conventions, and
+	// each says why.
+	"plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "jsdoc", "promise", "node", "vue"],
+	"categories": {
+		"correctness": "error",
+		"suspicious": "error",
+		"pedantic": "error",
+		"perf": "error",
+		"style": "error",
+		"restriction": "error",
+		"nursery": "error"
+	},
+	"options": {
+		// Type-aware rules and TypeScript diagnostics (via oxlint-tsgolint). These only
+		// cover .ts files: .vue files are type-checked by vue-tsc.
+		"typeAware": true,
+		"typeCheck": true,
+		"denyWarnings": true,
+		"reportUnusedDisableDirectives": "error"
+	},
+	"env": {
+		"browser": true,
+		"es2024": true
+	},
+	"ignorePatterns": ["dist", "coverage", "reports", ".devbox"],
+	"rules": {
+		// TypeScript reports undefined identifiers, and knows Vue's compiler macros (defineProps etc.).
+		"eslint/no-undef": "off",
+		// Import order is owned by oxfmt's sortImports.
+		"eslint/sort-imports": "off",
+		// Exhaustiveness is enforced by typescript/switch-exhaustiveness-check instead.
+		"eslint/default-case": "off",
+		"typescript/switch-exhaustiveness-check": ["error", { "requireDefaultForNonUnion": true }],
+		// Key order carries meaning (route records, configuration objects).
+		"eslint/sort-keys": "off",
+		// Ternaries are idiomatic in Vue bindings; nested ones are still banned by no-nested-ternary.
+		"eslint/no-ternary": "off",
+		// Vue drops attributes bound to `undefined`, and exactOptionalPropertyTypes needs it spelled out.
+		"eslint/no-undefined": "off",
+		// One declaration per statement.
+		"eslint/one-var": ["error", "never"],
+		"eslint/func-style": ["error", "declaration", { "allowArrowFunctions": true }],
+		"eslint/id-length": ["error", { "exceptions": ["x", "y", "i", "_"] }],
+		"eslint/no-magic-numbers": [
+			"error",
+			{ "ignore": [-1, 0, 1, 2, 100], "ignoreDefaultValues": true, "ignoreNumericLiteralTypes": true }
+		],
+		// The ES2024 runtimes we target support these natively.
+		"oxc/no-optional-chaining": "off",
+		"oxc/no-rest-spread-properties": "off",
+		"oxc/no-async-await": "off",
+		// Mutually exclusive export-style rules; .vue and config files need default exports.
+		"import/no-default-export": "off",
+		"import/no-named-export": "off",
+		"import/prefer-default-export": "off",
+		"import/group-exports": "off",
+		"import/exports-last": "off",
+		// eslint's require-await contradicts typescript/promise-function-async on a lazy route
+		// (`async () => import(...)`); the type-aware typescript/require-await stays on.
+		"eslint/require-await": "off",
+		// Code in src imports through the `@/` alias, never by relative path: a file's imports read the same wherever it
+		// lives, and moving it breaks none of them. no-restricted-imports below bans `./` as well as `../`.
+		"import/no-relative-parent-imports": "off",
+		"eslint/no-restricted-imports": [
+			"error",
+			{
+				"patterns": [
+					{
+						"regex": "^\\.{1,2}(/|$)",
+						"message": "Import through the `@/` alias (e.g. `@/router/routes`), not a relative path."
+					}
+				]
+			}
+		],
+		"import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+		// With verbatimModuleSyntax, type-only imports must be top-level `import type`
+		// (no-import-type-side-effects) while mixed imports use inline `type` (no-duplicates),
+		// so a single specifier style can't be enforced.
+		"import/consistent-type-specifier-style": "off",
+		"import/no-duplicates": ["error", { "preferInline": true }],
+		"typescript/no-import-type-side-effects": "error",
+		"typescript/consistent-type-imports": ["error", { "fixStyle": "inline-type-imports" }],
+		// DOM and library objects expose methods, so only their data has to be readonly.
+		"typescript/prefer-readonly-parameter-types": [
+			"error",
+			{
+				"treatMethodsAsReadonly": true,
+				"allow": [
+					{
+						"from": "package",
+						"package": "vue-router",
+						"name": ["RouterHistory", "RouteLocationNormalizedLoadedGeneric"]
+					}
+				]
+			}
+		],
+		// TypeScript signatures document parameters and return values; JSDoc is for intent.
+		"jsdoc/require-param": "off",
+		"jsdoc/require-returns": "off",
+		"unicorn/filename-case": ["error", { "cases": { "kebabCase": true, "pascalCase": true } }],
+		// Optional props are typed as optional; defaults come from props destructuring.
+		"vue/require-default-prop": "off",
+		"vue/max-props": ["error", { "maxProps": 8 }]
+	},
+	"overrides": [
+		{
+			// <script setup> blocks are always modules.
+			"files": ["**/*.vue"],
+			"rules": { "import/unambiguous": "off" }
+		},
+		{
+			// Build configuration runs in Node, not the browser, and outside src, where the `@/` alias does not apply.
+			"files": ["*.config.ts"],
+			"rules": { "import/no-nodejs-modules": "off", "eslint/no-restricted-imports": "off" }
+		},
+		{
+			// Vitest's rules only make sense in tests: elsewhere, require-hook flags main.ts.
+			"files": ["**/*.test.ts"],
+			"plugins": ["vitest"],
+			"rules": {
+				// Tests import describe/it/expect explicitly rather than relying on ambient globals,
+				// which prefer-importing-vitest-globals enforces; this rule demands the opposite.
+				"vitest/no-importing-vitest-globals": "off",
+				// Every test is synchronous or awaits its promises, so an assertion cannot be skipped
+				// by a callback that never runs; expect-expect already rejects a test without one.
+				"vitest/prefer-expect-assertions": "off",
+				// testTimeout is set once in vitest.config.ts rather than repeated on every test.
+				"vitest/require-test-timeout": "off",
+				// prefer-describe-function-title asks for the function itself as a describe title.
+				"vitest/valid-title": ["error", { "allowArguments": true }]
+			}
+		},
+		{
+			// Ambient declarations: interface merging is how vue-router's RouteMeta is extended.
+			"files": ["**/*.d.ts"],
+			"rules": {
+				"import/unambiguous": "off",
+				// Contradicts TypeScript: module augmentation needs the file to be a module, and `export {}` is how a
+				// declaration file with nothing else to export becomes one.
+				"unicorn/require-module-specifiers": "off",
+				"typescript/no-empty-interface": "off",
+				"typescript/no-empty-object-type": "off"
+			}
+		}
+	]
+}

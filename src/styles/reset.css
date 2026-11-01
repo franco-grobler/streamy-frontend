@@ -1,0 +1,91 @@
+/*
+ * Removes browser differences in default styling. Vendor prefixes are added by
+ * Lightning CSS for the browsers in package.json "browserslist", never by hand.
+ */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	/* Stop mobile browsers inflating text in landscape. */
+	text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	min-block-size: 100dvb;
+	/* Never let the browser fake a weight or style the font does not have. */
+	font-synthesis: none;
+	text-rendering: optimizelegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+ul,
+ol,
+figure,
+blockquote,
+fieldset,
+legend {
+	margin: 0;
+	padding: 0;
+}
+
+/* Only lists the author marked as unstyled lose their semantics in WebKit. */
+ul[role='list'],
+ol[role='list'] {
+	list-style: none;
+}
+
+img,
+picture,
+svg,
+video,
+canvas {
+	display: block;
+	max-inline-size: 100%;
+}
+
+/* Form controls do not inherit typography by default. */
+input,
+button,
+textarea,
+select {
+	font: inherit;
+	letter-spacing: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+}
+
+/* Long words and URLs wrap instead of overflowing their container. */
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	overflow-wrap: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+	}
+}

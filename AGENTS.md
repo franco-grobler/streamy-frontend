@@ -1,0 +1,10 @@
+# Agent notes
+
+- Run every tool through devbox: `devbox run -- pnpm <script>`. Nothing is installed globally.
+- Exact versions only; pnpm refuses releases younger than a week, so pick one that is older.
+- Routes are referenced by name (`RouteName` in `src/router/routes.ts`), never by path string.
+- Views are lazy-loaded from the route table.
+- Tests live beside the code as `*.test.ts`, and coverage must stay at 100%: test behaviour, not lines.
+- Import from `src` through the `@/` alias (`@/router/routes`), never by relative path.
+- Never weaken `.oxlintrc.json` to get past a finding: fix the code. A rule may only be turned off where it contradicts
+  another rule, the formatter, TypeScript or Vue, with the reason beside it.

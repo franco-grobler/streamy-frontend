@@ -1,0 +1,19 @@
+# System
+.DS_Store
+.devbox
+
+# Build
+dist
+node_modules
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# pnpm
+.pnpm-store/
+
+# Test output
+coverage/
+reports/
