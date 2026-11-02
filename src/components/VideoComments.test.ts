@@ -36,7 +36,7 @@ const mountComments = async (...answers: readonly Answer[]): Promise<Mounted> =>
 
 /** Presses the section's button, and lets the request it makes settle. */
 const press = async (wrapper: VueWrapper): Promise<void> => {
-	await wrapper.get('button').trigger('click');
+	await wrapper.get('button.more').trigger('click');
 	await flushPromises();
 };
 
@@ -54,7 +54,7 @@ describe('video comments', () => {
 
 		expect(wrapper.get('h2').text()).toBe('Comments');
 		expect(textsOf(wrapper)).toStrictEqual(['First']);
-		expect(wrapper.find('button').exists()).toBe(false);
+		expect(wrapper.find('button.more').exists()).toBe(false);
 	});
 
 	it('says so when there are no comments', async () => {
@@ -68,12 +68,12 @@ describe('video comments', () => {
 
 		expect(cursors()).toStrictEqual(['first', 'after-first']);
 		expect(textsOf(wrapper)).toStrictEqual(['First', 'Second']);
-		expect(wrapper.find('button').exists()).toBe(false);
+		expect(wrapper.find('button.more').exists()).toBe(false);
 	});
 
 	it('keeps its button while more load, says so, and asks only once', async () => {
 		const { wrapper, cursors } = await mountComments(page('First', 'after-first'), page('Second'));
-		const button = wrapper.get('button');
+		const button = wrapper.get('button.more');
 		await button.trigger('click');
 		await button.trigger('click');
 
@@ -113,7 +113,7 @@ describe('video comments, and keyboard focus', () => {
 		);
 		await press(wrapper);
 
-		expect(wrapper.find('button').exists()).toBe(false);
+		expect(wrapper.find('button.more').exists()).toBe(false);
 		expect(document.activeElement).toBe(wrapper.findAll('li')[1]?.element);
 	});
 
@@ -121,8 +121,8 @@ describe('video comments, and keyboard focus', () => {
 		const { wrapper } = await mountWithApi({ [COMMENTS_PATH]: [page('First', 'after-first'), UNAVAILABLE] }, () =>
 			mount(VideoComments, { props: { videoId: VIDEO_ID }, attachTo: document.body }),
 		);
-		const button = wrapper.get('button');
-		(button.element as HTMLButtonElement).focus();
+		const button = wrapper.get<HTMLButtonElement>('button.more');
+		button.element.focus();
 		await press(wrapper);
 
 		expect(document.activeElement).toBe(button.element);
@@ -130,7 +130,7 @@ describe('video comments, and keyboard focus', () => {
 
 	it('does nothing more when the comments are gone before the page arrives', async () => {
 		const { wrapper } = await mountComments(page('First', 'after-first'), page('Second'));
-		const pressing = wrapper.get('button').trigger('click');
+		const pressing = wrapper.get('button.more').trigger('click');
 		wrapper.unmount();
 		await pressing;
 		await flushPromises();

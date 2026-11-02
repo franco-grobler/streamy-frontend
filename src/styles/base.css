@@ -163,3 +163,16 @@ button:hover,
 	inline-size: var(--space-12);
 	block-size: var(--space-12);
 }
+
+/* A button that reads as a link, for small actions inside content: showing a comment's replies, or more of them. */
+.quiet {
+	padding: 0;
+	background-color: transparent;
+	color: var(--color-accent);
+}
+
+.quiet:hover {
+	background-color: transparent;
+	color: var(--color-accent-hover);
+	text-decoration: underline;
+}

@@ -2,10 +2,12 @@
 import type { Comment } from '@/api/types';
 import { formatAge, formatLikes, formatReplies } from '@/lib/format';
 
-const { comment, now } = defineProps<{
+const { comment, now, replyingTo } = defineProps<{
 	comment: Comment;
 	/** The moment ages are told from, shared by every comment so they agree. */
 	now: Date;
+	/** For a reply that answers another reply, the handle of the one it answers. */
+	replyingTo?: string | undefined;
 }>();
 </script>
 
@@ -27,6 +29,7 @@ const { comment, now } = defineProps<{
 					<span v-if="comment.pinned">Pinned by the creator</span>
 					<span v-if="comment.hearted">Hearted by the creator</span>
 				</p>
+				<p v-if="replyingTo" class="reply-to secondary">Replying to {{ replyingTo }}</p>
 				<p class="text">{{ comment.text }}</p>
 				<p class="counts facts secondary">
 					<span>{{ formatLikes(comment.likes) }}</span>

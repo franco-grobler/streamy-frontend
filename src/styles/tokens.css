@@ -114,6 +114,9 @@
 	/* The tallest the player gets: on a short screen, the header above it and the title below it still fit. */
 	--stage-max-block: 80dvh;
 
+	/* Replies, and the button that shows them, line up with a comment's text: past its avatar and the gap after it. */
+	--comment-indent: calc(var(--space-8) + var(--space-3));
+
 	/* Radius follows hierarchy: tight on controls, softer on media, round on chips. */
 	--radius-control: 0.375rem;
 	--radius-media: 0.625rem;
