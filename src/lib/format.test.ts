@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatAge, formatDuration, formatLanguage, formatLikes, formatViews } from '@/lib/format';
+import { formatAge, formatDuration, formatLanguage, formatLikes, formatReplies, formatViews } from '@/lib/format';
 
 /** The test body every table below shares: the formatter shows the row's input as the row's text. */
 const expectShows =
@@ -30,12 +30,15 @@ describe(formatViews, () => {
 	])('shows %d as %s', expectShows(formatViews));
 });
 
-describe(formatLikes, () => {
-	it.each([
-		[1, '1 like'],
-		[0, '0 likes'],
-		[1250, '1.3K likes'],
-	])('shows %d as %s', expectShows(formatLikes));
+describe('likes and replies', () => {
+	it('are counted as views are, with their own nouns', () => {
+		expect([formatLikes(1), formatLikes(1250), formatReplies(1), formatReplies(3)]).toStrictEqual([
+			'1 like',
+			'1.3K likes',
+			'1 reply',
+			'3 replies',
+		]);
+	});
 });
 
 describe(formatAge, () => {

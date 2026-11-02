@@ -31,6 +31,8 @@ export const formatViews = counted('view', 'views');
 
 export const formatLikes = counted('like', 'likes');
 
+export const formatReplies = counted('reply', 'replies');
+
 /** Each unit and how many seconds it holds, largest first: an age is told in the largest unit it fills. */
 const UNITS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
 	['year', SECONDS_PER_YEAR],

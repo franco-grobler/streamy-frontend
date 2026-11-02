@@ -180,6 +180,9 @@
 				// Contradicts prefer-strict-boolean-matchers, which asks for toBe(false) where this asks
 				// for toBeFalsy(); the strict comparison is the one kept.
 				"vitest/prefer-to-be-falsy": "off",
+				// The same contradiction for true: prefer-strict-boolean-matchers asks for toBe(true) where this asks for
+				// toBeTruthy(); the strict comparison is the one kept.
+				"vitest/prefer-to-be-truthy": "off",
 				// Contradicts prefer-called-once, which asks for toHaveBeenCalledOnce() where this asks for
 				// toHaveBeenCalledTimes(1); the named matcher is the one kept.
 				"vitest/prefer-called-times": "off",

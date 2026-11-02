@@ -4,10 +4,10 @@ import { RouterLink } from 'vue-router';
 
 import { ApiError } from '@/api/api-error';
 import { useApi } from '@/api/plugin';
-import ChannelByline from '@/components/ChannelByline.vue';
+import VideoComments from '@/components/VideoComments.vue';
+import VideoDetails from '@/components/VideoDetails.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import { useAsync } from '@/composables/use-async';
-import { formatAge, formatLikes, formatViews } from '@/lib/format';
 import { documentTitle } from '@/router';
 import { RouteName } from '@/router/routes';
 
@@ -25,8 +25,6 @@ const { state: stats, reload: reloadStats } = useAsync(
 	async () => api.engagement.getVideoStats(id),
 	() => id,
 );
-const now = new Date();
-
 // The counters are extra: without them the page still shows the video, and leaves the numbers out.
 const counts = computed(() => (stats.value.status === 'ready' ? stats.value.data : undefined));
 
@@ -53,18 +51,8 @@ const retry = (): void => {
 <template>
 	<article v-if="video.status === 'ready'" class="watch" aria-labelledby="watch-title">
 		<VideoPlayer :video-id="id" :poster="video.data.thumbnailUrl" />
-		<h1 id="watch-title" class="title">{{ video.data.title }}</h1>
-		<ChannelByline :channel-id="video.data.channelId" />
-		<section class="about well" aria-label="About this video">
-			<p class="meta facts">
-				<span v-if="counts">{{ formatViews(counts.views) }}</span>
-				<time v-if="video.data.publishedAt" :datetime="video.data.publishedAt">
-					{{ formatAge(video.data.publishedAt, now) }}
-				</time>
-				<span v-if="counts">{{ formatLikes(counts.likes) }}</span>
-			</p>
-			<p v-if="video.data.description" class="description">{{ video.data.description }}</p>
-		</section>
+		<VideoDetails :video="video.data" :counts="counts" />
+		<VideoComments :video-id="id" />
 	</article>
 	<p v-else-if="video.status === 'loading'" role="status">Loading the video…</p>
 	<section v-else-if="missing" class="notice" aria-labelledby="missing-title">
@@ -85,24 +73,5 @@ const retry = (): void => {
 	gap: var(--space-4);
 	max-inline-size: var(--watch-max-inline);
 	margin-inline: auto;
-}
-
-/* Video titles run long: a step below the page heading size. */
-.title {
-	font-size: var(--text-2xl);
-}
-
-.about {
-	gap: var(--space-2);
-	padding: var(--space-4);
-}
-
-.meta {
-	font-weight: var(--weight-semibold);
-}
-
-/* Uploaders break their descriptions into lines and paragraphs; those breaks are kept. */
-.description {
-	white-space: pre-line;
 }
 </style>

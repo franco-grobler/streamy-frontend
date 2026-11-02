@@ -2,16 +2,12 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { channel, video, videoStats } from '@/api/testing/fixtures';
+import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
-import type { Answer, Routes } from '@/api/testing/stub-fetch';
+import type { Routes } from '@/api/testing/stub-fetch';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import { memoryRouter } from '@/router/testing';
 import WatchView from '@/views/WatchView.vue';
-
-const HTTP_OK = 200;
-const HTTP_NOT_FOUND = 404;
-const HTTP_UNAVAILABLE = 503;
-const UNAVAILABLE: Answer = [HTTP_UNAVAILABLE, { message: 'Try again later.' }];
 
 const VIDEO_ID = video().id;
 const OTHER_ID = '9d8e7f60-5a4b-4c3d-9e2f-1a0b9c8d7e6f';
@@ -19,8 +15,8 @@ const VIDEO_PATH = `/videos/${VIDEO_ID}`;
 const STATS_PATH = `/videos/${VIDEO_ID}/stats`;
 const CHANNEL_PATH = `/channels/${channel().id}`;
 
-/** The player has its own tests, and asks for its own data: here it is a stand-in, checked by its props. */
-const PLAYER_STUB = { VideoPlayer: true };
+/** The player and the comments have their own tests, and ask for their own data: here they are stand-ins. */
+const PLAYER_STUB = { VideoPlayer: true, VideoComments: true };
 
 /** Every request the page makes for a video, answered. */
 const answered = (id = VIDEO_ID): Routes => ({

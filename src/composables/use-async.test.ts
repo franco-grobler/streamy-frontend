@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
 
+import { dependency, lateOutcomes } from '@/composables/testing';
 import { useAsync } from '@/composables/use-async';
 
 describe(useAsync, () => {
@@ -36,39 +36,27 @@ describe(useAsync, () => {
 
 describe('useAsync with a dependency', () => {
 	it('loads again when what it depends on changes', async () => {
-		const id = ref('first');
+		const id = dependency();
 		const load = vi
 			.fn<() => Promise<string>>()
 			.mockResolvedValueOnce('video first')
 			.mockResolvedValueOnce('video second');
-		const { state } = useAsync(load, () => id.value);
-		await flushPromises();
-		id.value = 'second';
-		await flushPromises();
+		const { state } = useAsync(load, id.read);
+		await id.change();
 		expect(load).toHaveBeenCalledTimes(2);
 		expect(state.value).toStrictEqual({ status: 'ready', data: 'video second' });
 	});
 
-	it.each([
-		[
-			'answer',
-			(late: Readonly<PromiseWithResolvers<string>>): void => {
-				late.resolve('first');
-			},
-		],
-		[
-			'failure',
-			(late: Readonly<PromiseWithResolvers<string>>): void => {
-				late.reject(new Error('offline'));
-			},
-		],
-	])("keeps the latest answer when an earlier load's %s arrives after it", async (_outcome, settle) => {
-		const late = Promise.withResolvers<string>();
-		const load = vi.fn<() => Promise<string>>().mockReturnValueOnce(late.promise).mockResolvedValueOnce('second');
-		const { state, reload } = useAsync(load);
-		await reload();
-		settle(late);
-		await flushPromises();
-		expect(state.value).toStrictEqual({ status: 'ready', data: 'second' });
-	});
+	it.each(lateOutcomes('first'))(
+		"keeps the latest answer when an earlier load's %s arrives after it",
+		async (_outcome, settle) => {
+			const late = Promise.withResolvers<string>();
+			const load = vi.fn<() => Promise<string>>().mockReturnValueOnce(late.promise).mockResolvedValueOnce('second');
+			const { state, reload } = useAsync(load);
+			await reload();
+			settle(late);
+			await flushPromises();
+			expect(state.value).toStrictEqual({ status: 'ready', data: 'second' });
+		},
+	);
 });

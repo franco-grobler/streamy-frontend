@@ -80,13 +80,6 @@ const meta = computed(() =>
 	gap: var(--space-3);
 }
 
-.avatar {
-	flex: none;
-	inline-size: var(--space-8);
-	block-size: var(--space-8);
-	border-radius: var(--radius-pill);
-}
-
 .text {
 	display: grid;
 	gap: var(--space-1);

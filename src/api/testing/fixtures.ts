@@ -1,4 +1,4 @@
-import type { Channel, FeedItem, Playback, Video, VideoStats } from '@/api/types';
+import type { Channel, Comment, FeedItem, Playback, Video, VideoStats } from '@/api/types';
 
 const VIDEO_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6';
 const CHANNEL_ID = '0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e';
@@ -68,4 +68,26 @@ export const playback = (id = VIDEO_ID): Playback => ({
 	],
 	hlsManifestUrl: `https://cdn.streamy.test/hls/${id}/master.m3u8`,
 	dashManifestUrl: `https://cdn.streamy.test/dash/${id}/manifest.mpd`,
+});
+
+/** A published top-level comment on the video, with its author; `id` and `text` tell several apart. */
+export const comment = (
+	id = '3c0aa0e1-7d2b-4c19-9e8f-0a1b2c3d4e5f',
+	text = 'The light on the water at 4:10 is unreal.',
+): Comment => ({
+	id,
+	createdAt: '2026-10-28T09:30:00Z',
+	updatedAt: '2026-10-28T09:30:00Z',
+	videoId: VIDEO_ID,
+	authorChannelId: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
+	text,
+	state: 'published',
+	likes: 42,
+	dislikes: 1,
+	replyCount: 3,
+	author: {
+		handle: '@harbourlights',
+		title: 'Harbour Lights',
+		avatarUrl: 'https://cdn.streamy.test/avatars/harbour-lights.webp',
+	},
 });

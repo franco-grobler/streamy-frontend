@@ -1,20 +1,19 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import { channel } from '@/api/testing/fixtures';
-import { stubApi } from '@/api/testing/stub-api';
+import { HTTP_OK, HTTP_UNAVAILABLE } from '@/api/testing/http';
+import { mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer } from '@/api/testing/stub-fetch';
 import ChannelByline from '@/components/ChannelByline.vue';
 
-const HTTP_OK = 200;
-const HTTP_UNAVAILABLE = 503;
 const CHANNEL_ID = channel().id;
 
-/** The byline for the fixture channel, which the API answers with `answers` in turn. */
-const mountByline = async (...answers: readonly Answer[]): Promise<VueWrapper> => {
-	const { plugin } = stubApi({ [`/channels/${CHANNEL_ID}`]: answers });
-	const wrapper = mount(ChannelByline, { props: { channelId: CHANNEL_ID }, global: { plugins: [plugin] } });
-	await flushPromises();
+/** The byline for the fixture channel, which the API answers with `answer`. */
+const mountByline = async (answer: Answer): Promise<VueWrapper> => {
+	const { wrapper } = await mountWithApi({ [`/channels/${CHANNEL_ID}`]: [answer] }, () =>
+		mount(ChannelByline, { props: { channelId: CHANNEL_ID } }),
+	);
 	return wrapper;
 };
 

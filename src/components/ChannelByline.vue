@@ -15,7 +15,7 @@ const { state } = useAsync(
 	<!-- Until the channel arrives, or if it cannot, the line stays empty: the video reads fine without its byline. -->
 	<div class="byline">
 		<template v-if="state.status === 'ready'">
-			<img v-if="state.data.avatarUrl" class="avatar" :src="state.data.avatarUrl" alt="" />
+			<img v-if="state.data.avatarUrl" class="avatar avatar-large" :src="state.data.avatarUrl" alt="" />
 			<div>
 				<p class="name display">{{ state.data.title }}</p>
 				<p class="handle secondary">{{ state.data.handle }}</p>
@@ -31,12 +31,6 @@ const { state } = useAsync(
 	align-items: center;
 	gap: var(--space-3);
 	min-block-size: var(--space-12);
-}
-
-.avatar {
-	inline-size: var(--space-12);
-	block-size: var(--space-12);
-	border-radius: var(--radius-pill);
 }
 
 .name {

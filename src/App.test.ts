@@ -3,11 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { Plugin } from 'vue';
 import type { Router } from 'vue-router';
 
+import { HTTP_OK } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
 import App from '@/App.vue';
 import { memoryRouter } from '@/router/testing';
-
-const HTTP_OK = 200;
 
 /** The home page loads the trending feed; an empty one is all these tests need. */
 const emptyFeed = (): Plugin => stubApi({ '/feed/trending': [[HTTP_OK, { items: [] }]] }).plugin;

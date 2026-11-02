@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/api/api-error';
 import type { StreamyApi } from '@/api/domains/streamy-api.gen';
 import { createStreamyApi } from '@/api/streamy';
+import { HTTP_NOT_FOUND } from '@/api/testing/http';
 import { stubFetch } from '@/api/testing/stub-fetch';
 
 const BASE_URL = 'https://api.streamy.test';
 const VIDEO_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6';
 const PLAYLIST_ID = '0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e';
 const ITEM_ID = '9d8e7f60-5a4b-4c3d-9e2f-1a0b9c8d7e6f';
-const HTTP_NOT_FOUND = 404;
 
 /** What a domain method put on the wire: `METHOD /path?query`, and the JSON body if it sent one. */
 interface Sent {

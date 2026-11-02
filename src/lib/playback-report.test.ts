@@ -1,6 +1,7 @@
 import { describe, expect, it, type Mock, onTestFinished, vi } from 'vitest';
 
 import { ApiError } from '@/api/api-error';
+import { HTTP_NOT_FOUND, HTTP_UNAVAILABLE } from '@/api/testing/http';
 import { clientId } from '@/lib/client-id';
 import { PlaybackReport, type SessionCalls } from '@/lib/playback-report';
 
@@ -8,8 +9,6 @@ const VIDEO_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6';
 const INTERVAL_MS = 5000;
 const DEFAULT_INTERVAL_MS = 10_000;
 const LONG_WAIT_MS = 60_000;
-const HTTP_NOT_FOUND = 404;
-const HTTP_UNAVAILABLE = 503;
 
 type Session = Awaited<ReturnType<SessionCalls['createSession']>>;
 

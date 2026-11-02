@@ -1,5 +1,6 @@
 import type {
 	GetChannelResponse,
+	ListCommentsResponse,
 	GetPlaybackResponse,
 	GetTrendingFeedResponse,
 	GetVideoResponse,
@@ -20,3 +21,6 @@ export type Channel = GetChannelResponse;
 
 /** Everything a player needs to start: the stream's signed URLs, caption tracks, length and where the viewer left off. */
 export type Playback = GetPlaybackResponse;
+
+/** A comment, top-level or a reply, with its author's display fields when they could be fetched. */
+export type Comment = ListCommentsResponse['items'][number];

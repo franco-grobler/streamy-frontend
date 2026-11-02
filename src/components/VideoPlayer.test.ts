@@ -2,20 +2,21 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import { playback, video } from '@/api/testing/fixtures';
+import {
+	HTTP_CONFLICT,
+	HTTP_CREATED,
+	HTTP_FORBIDDEN,
+	HTTP_NOT_FOUND,
+	HTTP_NO_CONTENT,
+	HTTP_OK,
+	HTTP_UNAVAILABLE,
+} from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import { attachStream, type Detach, type Stream } from '@/lib/attach-stream';
 
 vi.mock(import('@/lib/attach-stream'));
-
-const HTTP_OK = 200;
-const HTTP_CREATED = 201;
-const HTTP_NO_CONTENT = 204;
-const HTTP_FORBIDDEN = 403;
-const HTTP_NOT_FOUND = 404;
-const HTTP_CONFLICT = 409;
-const HTTP_UNAVAILABLE = 503;
 
 const VIDEO_ID = video().id;
 const OTHER_ID = '9d8e7f60-5a4b-4c3d-9e2f-1a0b9c8d7e6f';
