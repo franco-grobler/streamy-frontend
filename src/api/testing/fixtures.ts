@@ -1,4 +1,4 @@
-import type { Channel, FeedItem, Video, VideoStats } from '@/api/types';
+import type { Channel, FeedItem, Playback, Video, VideoStats } from '@/api/types';
 
 const VIDEO_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6';
 const CHANNEL_ID = '0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e';
@@ -50,4 +50,22 @@ export const channel = (): Channel => ({
 	handle: '@coldwaterclub',
 	title: 'Cold Water Club',
 	avatarUrl: 'https://cdn.streamy.test/avatars/cold-water-club.webp',
+});
+
+/** How to play the video under `id`: its stream, and captions in two languages, one of them generated. */
+export const playback = (id = VIDEO_ID): Playback => ({
+	videoId: id,
+	durationSeconds: 754,
+	renditions: [{ profile: '1080p', width: 1920, height: 1080 }],
+	captions: [
+		{ language: 'en', url: `https://cdn.streamy.test/captions/${id}/en.vtt` },
+		{
+			language: 'pt-BR',
+			label: 'Português (Brasil)',
+			automatic: true,
+			url: `https://cdn.streamy.test/captions/${id}/pt-BR.vtt`,
+		},
+	],
+	hlsManifestUrl: `https://cdn.streamy.test/hls/${id}/master.m3u8`,
+	dashManifestUrl: `https://cdn.streamy.test/dash/${id}/manifest.mpd`,
 });

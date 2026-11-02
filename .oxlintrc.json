@@ -109,6 +109,8 @@
 					// hey-api's HTTP client (src/api/generated): an object of methods and interceptors.
 					{ "from": "file", "name": "Client" },
 					{ "from": "lib", "name": ["Request", "URL"] },
+					// A video element, as the player drives it: it sets the element's source and position.
+					{ "from": "lib", "name": "HTMLVideoElement" },
 					// A Vue app, as a plugin's install() receives it.
 					{ "from": "package", "package": "@vue/runtime-core", "name": "App" },
 					// Vue Test Utils' wrappers around mounted components and their elements.

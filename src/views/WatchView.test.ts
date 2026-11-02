@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { channel, video, videoStats } from '@/api/testing/fixtures';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
+import VideoPlayer from '@/components/VideoPlayer.vue';
 import { memoryRouter } from '@/router/testing';
 import WatchView from '@/views/WatchView.vue';
 
@@ -18,6 +19,9 @@ const VIDEO_PATH = `/videos/${VIDEO_ID}`;
 const STATS_PATH = `/videos/${VIDEO_ID}/stats`;
 const CHANNEL_PATH = `/channels/${channel().id}`;
 
+/** The player has its own tests, and asks for its own data: here it is a stand-in, checked by its props. */
+const PLAYER_STUB = { VideoPlayer: true };
+
 /** Every request the page makes for a video, answered. */
 const answered = (id = VIDEO_ID): Routes => ({
 	[`/videos/${id}`]: [[HTTP_OK, video(id)]],
@@ -29,7 +33,7 @@ const answered = (id = VIDEO_ID): Routes => ({
 const mountWatch = async (routes: Routes): Promise<{ wrapper: VueWrapper; paths: () => readonly string[] }> => {
 	const { plugin, sentRequests } = stubApi(routes);
 	const plugins = [memoryRouter(), plugin];
-	const wrapper = mount(WatchView, { props: { id: VIDEO_ID }, global: { plugins } });
+	const wrapper = mount(WatchView, { props: { id: VIDEO_ID }, global: { plugins, stubs: PLAYER_STUB } });
 	await flushPromises();
 	const paths = (): readonly string[] => sentRequests().map((request) => new URL(request.url).pathname);
 	return { wrapper, paths };
@@ -38,7 +42,7 @@ const mountWatch = async (routes: Routes): Promise<{ wrapper: VueWrapper; paths:
 describe('watch page', () => {
 	it('says it is loading until the video arrives', () => {
 		const { plugin } = stubApi(answered());
-		const wrapper = mount(WatchView, { props: { id: VIDEO_ID }, global: { plugins: [plugin] } });
+		const wrapper = mount(WatchView, { props: { id: VIDEO_ID }, global: { plugins: [plugin], stubs: PLAYER_STUB } });
 		expect(wrapper.get('[role="status"]').text()).toBe('Loading the video…');
 	});
 
@@ -63,10 +67,13 @@ describe('watch page', () => {
 });
 
 describe('watch page content', () => {
-	it('shows the poster, the title and the channel', async () => {
+	it('plays the video, and shows its title and channel', async () => {
 		const { wrapper } = await mountWatch(answered());
 
-		expect(wrapper.get('.poster').attributes()).toMatchObject({ src: video().thumbnailUrl, alt: '' });
+		expect(wrapper.getComponent(VideoPlayer).props()).toStrictEqual({
+			videoId: VIDEO_ID,
+			poster: video().thumbnailUrl,
+		});
 		expect(wrapper.get('h1').text()).toBe('Night swim in the Atlantic');
 		expect(wrapper.get('.byline').text()).toBe('Cold Water Club@coldwaterclub');
 	});
@@ -93,7 +100,7 @@ describe('watch page content', () => {
 		const bare = { ...video(), thumbnailUrl: undefined, publishedAt: undefined, description: undefined };
 		const { wrapper } = await mountWatch({ ...answered(), [VIDEO_PATH]: [[HTTP_OK, bare]] });
 
-		expect(wrapper.find('.poster').exists()).toBe(false);
+		expect(wrapper.getComponent(VideoPlayer).props()).toStrictEqual({ videoId: VIDEO_ID, poster: undefined });
 		expect(wrapper.find('time').exists()).toBe(false);
 		expect(wrapper.find('.description').exists()).toBe(false);
 	});

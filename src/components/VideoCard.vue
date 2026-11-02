@@ -24,7 +24,7 @@ const meta = computed(() =>
 	<article class="video-card linked-card">
 		<div class="frame well">
 			<img v-if="item.thumbnailUrl" class="thumbnail" :src="item.thumbnailUrl" alt="" loading="lazy" />
-			<span v-if="item.durationSeconds !== undefined" class="duration">
+			<span v-if="item.durationSeconds !== undefined" class="duration scrim">
 				{{ formatDuration(item.durationSeconds) }}
 			</span>
 		</div>
@@ -70,8 +70,6 @@ const meta = computed(() =>
 	inset-inline-end: var(--space-2);
 	padding-inline: var(--space-1);
 	border-radius: var(--radius-control);
-	background-color: var(--color-scrim);
-	color: var(--color-on-scrim);
 	font-size: var(--text-sm);
 	font-weight: var(--weight-semibold);
 	font-variant-numeric: tabular-nums;

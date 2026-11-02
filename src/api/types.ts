@@ -1,5 +1,6 @@
 import type {
 	GetChannelResponse,
+	GetPlaybackResponse,
 	GetTrendingFeedResponse,
 	GetVideoResponse,
 	GetVideoStatsResponse,
@@ -16,3 +17,6 @@ export type VideoStats = GetVideoStatsResponse;
 
 /** A publishing identity: the channel a video belongs to. */
 export type Channel = GetChannelResponse;
+
+/** Everything a player needs to start: the stream's signed URLs, caption tracks, length and where the viewer left off. */
+export type Playback = GetPlaybackResponse;
