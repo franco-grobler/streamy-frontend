@@ -18,7 +18,11 @@
 		"lint:md": "panache lint .",
 		"duplication": "jscpd",
 		"knip": "knip",
-		"spellcheck": "typos"
+		"spellcheck": "typos",
+		"verify": "pnpm run format:check && pnpm run lint && pnpm run lint:css && pnpm run lint:md && pnpm run duplication && pnpm run knip && pnpm run spellcheck && pnpm run secrets && pnpm run sast && pnpm run typecheck && pnpm run test:coverage && pnpm run build",
+		"secrets": "gitleaks git --redact --no-banner .",
+		"sast": "semgrep scan --config p/default --error --metrics=off --exclude node_modules",
+		"hooks:install": "prek install"
 	},
 	"dependencies": {
 		"vue": "3.5.44",

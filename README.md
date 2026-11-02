@@ -9,7 +9,7 @@ Every tool comes from [devbox](https://www.jetify.com/devbox), pinned in `devbox
 the version in `package.json`.
 
 ```sh
-devbox run setup        # install dependencies
+devbox run setup        # install dependencies and the git hooks
 devbox run -- pnpm dev  # start the dev server
 ```
 
@@ -32,6 +32,9 @@ devbox run -- pnpm dev  # start the dev server
   | `duplication`   | jscpd: any clone of 30+ tokens fails          |
   | `knip`          | unused files, exports and dependencies        |
   | `spellcheck`    | typos (the binary comes from devbox)          |
+  | `secrets`       | gitleaks over the full git history            |
+  | `sast`          | semgrep with the `p/default` rules            |
+  | `verify`        | every gate above, in the order CI reports     |
 
 ## Layout
 
@@ -65,3 +68,17 @@ Beyond the linter:
 
 Versions in `package.json` are exact. pnpm will not resolve a release younger than a week (`minimumReleaseAge` in
 `pnpm-workspace.yaml`): a compromised release is usually caught within days.
+
+## CI
+
+`.forgejo/workflows/ci.yml` runs on every pull request (including a retitle) and on `main`: one job per gate script, so
+a failure names its gate and the others still report, plus typos, gitleaks and semgrep. The tool versions in it equal
+the `devbox.json` pins: change them together. `devbox run -- pnpm verify` runs the same gates locally.
+
+## Commits
+
+Conventional Commits, enforced by [committed](https://github.com/crate-ci/committed) with the rules in `committed.toml`:
+from the commit-msg hook, against the pull request title (the subject a squash merge lands), and against the commit that
+lands on `main`. Scopes are listed in `committed.toml`; add one in the change that creates the area it names.
+
+The pre-push hook runs `pnpm verify`. Hooks are a convenience: CI is the gate.

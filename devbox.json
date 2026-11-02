@@ -1,12 +1,20 @@
 {
 	"$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.16.0/.schema/devbox.schema.json",
-	"packages": ["nodejs@24.12.0", "panache@3.16.0", "typos@1.50.3"],
+	"packages": [
+		"committed@1.1.11",
+		"gitleaks@8.30.1",
+		"nodejs@24.12.0",
+		"panache@3.16.0",
+		"prek@0.5.5",
+		"semgrep@1.179.0",
+		"typos@1.50.3"
+	],
 	"env": {
 		"DEVBOX_COREPACK_ENABLED": "1"
 	},
 	"shell": {
 		"scripts": {
-			"setup": ["pnpm install"]
+			"setup": ["pnpm install", "pnpm hooks:install"]
 		}
 	}
 }

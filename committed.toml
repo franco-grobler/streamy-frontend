@@ -1,0 +1,22 @@
+# crate-ci/committed: the commit message rules, run by the commit-msg hook and
+# by CI against the pull request title. Pull requests are squashed, so the
+# title is the subject that lands on main.
+
+style = "conventional"
+allowed_types = ["build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test"]
+# The first five are the scopes every Tweedill-style project shares; the rest
+# name this project's areas. Add one with the change that creates the area.
+allowed_scopes = ["ci", "deploy", "deps", "release", "tests", "api", "router", "styles", "tokens"]
+
+# committed does not apply subject_length to a conventional subject, but
+# line_length covers the subject too. 100 leaves room for the ` (#123)`
+# Forgejo appends to a squashed PR's title.
+subject_length = 100
+line_length = 100
+# A lowercase subject reads naturally after the `type(scope): ` prefix.
+subject_capitalized = false
+imperative_subject = true
+# Allowed at commit time so `git commit --fixup` works; CI passes --no-fixup
+# and --no-wip for the subject that lands.
+no_fixup = false
+no_wip = false

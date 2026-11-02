@@ -19,6 +19,8 @@
 			"Bash(pnpm duplication)",
 			"Bash(pnpm knip)",
 			"Bash(pnpm spellcheck)",
+			"Bash(pnpm verify)",
+			"Bash(pnpm hooks:install)",
 			"Bash(git worktree *)"
 		]
 	}

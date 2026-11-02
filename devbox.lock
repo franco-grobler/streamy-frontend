@@ -1,9 +1,105 @@
 {
   "lockfile_version": "1",
   "packages": {
+    "committed@1.1.11": {
+      "last_modified": "2026-10-28T22:04:29Z",
+      "resolved": "github:NixOS/nixpkgs/e62746b0b472753ef019baceab6f1e2e52014980#committed",
+      "source": "devbox-search",
+      "version": "1.1.11",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/rr4cgykbpx0bd73f4x07jpnwj7whhkrn-committed-1.1.11",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/rr4cgykbpx0bd73f4x07jpnwj7whhkrn-committed-1.1.11"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/cq0z8rh441rjpfkmwkgx954cbifhj86p-committed-1.1.11",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/cq0z8rh441rjpfkmwkgx954cbifhj86p-committed-1.1.11"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/976n8x4iccnkcrngb06h492vw7abw6an-committed-1.1.11",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/976n8x4iccnkcrngb06h492vw7abw6an-committed-1.1.11"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/6qb0gjv665jms4z2llj85bvxqi5bkdwp-committed-1.1.11",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/6qb0gjv665jms4z2llj85bvxqi5bkdwp-committed-1.1.11"
+        }
+      }
+    },
     "github:NixOS/nixpkgs/nixpkgs-unstable": {
       "last_modified": "2026-10-28T22:04:29Z",
       "resolved": "github:NixOS/nixpkgs/e62746b0b472753ef019baceab6f1e2e52014980?lastModified=1793225069"
+    },
+    "gitleaks@8.30.1": {
+      "last_modified": "2026-10-28T22:04:29Z",
+      "resolved": "github:NixOS/nixpkgs/e62746b0b472753ef019baceab6f1e2e52014980#gitleaks",
+      "source": "devbox-search",
+      "version": "8.30.1",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/bgrdsikks2p2isryllrb3hqysbbirvli-gitleaks-8.30.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/bgrdsikks2p2isryllrb3hqysbbirvli-gitleaks-8.30.1"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/zhdm55ha7mgchwj3vq5855nfh1pvwrmp-gitleaks-8.30.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/zhdm55ha7mgchwj3vq5855nfh1pvwrmp-gitleaks-8.30.1"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/v5x4dkl13y4nxhcaq4xmrwkidy44gv9p-gitleaks-8.30.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/v5x4dkl13y4nxhcaq4xmrwkidy44gv9p-gitleaks-8.30.1"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/sbrzys45a04nfn0k88qab2jzd1vfwr3i-gitleaks-8.30.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/sbrzys45a04nfn0k88qab2jzd1vfwr3i-gitleaks-8.30.1"
+        }
+      }
     },
     "nodejs@24.12.0": {
       "last_modified": "2025-12-29T16:45:58Z",
@@ -121,6 +217,94 @@
             }
           ],
           "store_path": "/nix/store/s0pv0iqgh497sng33skfc0rl0i7ap8aa-panache-3.16.0"
+        }
+      }
+    },
+    "prek@0.5.5": {
+      "last_modified": "2026-10-28T22:04:29Z",
+      "resolved": "github:NixOS/nixpkgs/e62746b0b472753ef019baceab6f1e2e52014980#prek",
+      "source": "devbox-search",
+      "version": "0.5.5",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/w4byqrpalqmlnj7qs75q2ddbgi09csxp-prek-0.5.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/w4byqrpalqmlnj7qs75q2ddbgi09csxp-prek-0.5.5"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/l0ggvqg03zd6if8h8qi39r66chdhcf04-prek-0.5.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/l0ggvqg03zd6if8h8qi39r66chdhcf04-prek-0.5.5"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/lccksrf23s7v70fjj57wqc4m9p3yyzqg-prek-0.5.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/lccksrf23s7v70fjj57wqc4m9p3yyzqg-prek-0.5.5"
+        }
+      }
+    },
+    "semgrep@1.179.0": {
+      "last_modified": "2026-10-14T08:20:44Z",
+      "resolved": "github:NixOS/nixpkgs/319e4cebef10cbb636c6ea392137b52ad105336a#semgrep",
+      "source": "devbox-search",
+      "version": "1.179.0",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/5i2wh7zczs003si9m9pdpmpghv5ldn2l-python3.14-semgrep-1.179.0",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/2am7g7m5lk3qm7vr6zgdqviv8khpa4wr-python3.14-semgrep-1.179.0-dist"
+            }
+          ],
+          "store_path": "/nix/store/5i2wh7zczs003si9m9pdpmpghv5ldn2l-python3.14-semgrep-1.179.0"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/dq1gr0vac3apl98rdgqzz80ci017nk5i-python3.14-semgrep-1.179.0",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/ddb7xbzahg1yaparyjzj3lijqjg7v4l8-python3.14-semgrep-1.179.0-dist"
+            }
+          ],
+          "store_path": "/nix/store/dq1gr0vac3apl98rdgqzz80ci017nk5i-python3.14-semgrep-1.179.0"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/3k1mlxfbbf7v1qq7jj8ld3acw9dksq6v-python3.14-semgrep-1.179.0",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/1psjxxbw7r1v0s546lrb4hrs049hpqcd-python3.14-semgrep-1.179.0-dist"
+            }
+          ],
+          "store_path": "/nix/store/3k1mlxfbbf7v1qq7jj8ld3acw9dksq6v-python3.14-semgrep-1.179.0"
         }
       }
     },

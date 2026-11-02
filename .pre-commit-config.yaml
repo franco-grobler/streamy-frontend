@@ -1,0 +1,27 @@
+# Managed with prek (`pnpm hooks:install`, run by `devbox run setup`).
+#
+# The message is checked at commit time, when `git commit --amend` can still
+# fix it. Everything else runs at push time: running it per commit trains
+# people to reach for --no-verify.
+#
+# None of this is the gate. CI is -- every hook is bypassable.
+
+default_install_hook_types: [commit-msg, pre-push]
+minimum_pre_commit_version: '3.0.0'
+
+repos:
+  - repo: local
+    hooks:
+      - id: committed
+        name: commit message is conventional
+        entry: committed --commit-file
+        language: system
+        stages: [commit-msg]
+
+      - id: verify
+        name: every gate (pnpm verify)
+        entry: pnpm verify
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        always_run: true

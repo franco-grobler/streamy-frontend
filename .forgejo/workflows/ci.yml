@@ -1,0 +1,196 @@
+# Every gate the package.json scripts define, plus secret detection and SAST,
+# on this instance's `docker` runners. Modelled on @tweedill/ci's checks
+# workflow, self-contained because that package's registry needs a token this
+# repository does not have.
+#
+# Tool versions equal the devbox.json pins, so a push that passes
+# `pnpm verify` passes here.
+
+name: ci
+
+on:
+  pull_request:
+    # edited: a retitled pull request is checked again.
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  # A failed job comments its output on the pull request: Forgejo serves job
+  # logs only to a signed-in browser (scripts/ci/report-failure.sh).
+  pull-requests: write
+
+# A newer run for the same pull request (or, on main, the same branch)
+# supersedes an in-flight one. Keyed on the pull request number, not the ref:
+# with stacked pull requests one PR's head branch is the next one's base, and a
+# ref-keyed group let a run on #5 cancel #4's.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # knip's parser (oxc-parser) reserves several GiB of address space up front
+  # for its "raw transfer" mode, which these runners' containers refuse
+  # ("RangeError: Array buffer allocation failed"). This falls back to the
+  # ordinary transfer: same results, a little slower.
+  KNIP_DISABLE_RAW_TRANSFER: '1'
+  TYPOS_VERSION: 1.50.3
+  PANACHE_VERSION: 3.16.0
+  GITLEAKS_VERSION: 8.30.1
+  SEMGREP_VERSION: 1.179.0
+  COMMITTED_VERSION: 1.1.11
+
+jobs:
+  # Pull requests are squashed, so the title is the subject that lands on main:
+  # on a pull request this checks the title, which `edited` re-runs on a
+  # retitle. On main it checks the commit that landed, whose message the merge
+  # dialog lets someone edit after the title passed.
+  commit-convention:
+    runs-on: docker
+    container:
+      image: node:24.12.0-bookworm
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Install committed
+        run: >-
+          curl -sSfL
+          "https://github.com/crate-ci/committed/releases/download/v${COMMITTED_VERSION}/committed-v${COMMITTED_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          | tar -xz -C /usr/local/bin ./committed
+      # committed opens the repository through libgit2, which refuses a
+      # checkout owned by another user, as the runner's mount is.
+      - run: git config --global --add safe.directory "$PWD"
+      - name: Pull request title
+        if: github.event.pull_request
+        # Through env, never interpolated into the script: a title is
+        # attacker-controlled text.
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | committed --commit-file - --no-fixup --no-wip 2>&1 | tee /tmp/check.log
+        shell: bash
+      - name: Landed commit
+        if: '!github.event.pull_request'
+        run: git log -1 --format=%B | committed --commit-file - --no-fixup --no-wip 2>&1 | tee /tmp/check.log
+        shell: bash
+      - name: Report failure
+        if: failure() && github.event.pull_request
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: scripts/ci/report-failure.sh commit-convention /tmp/check.log
+
+  # One job per script, so a failure names its gate and the rest still run.
+  node:
+    name: ${{ matrix.script }}
+    runs-on: docker
+    container:
+      image: node:24.12.0-bookworm
+    strategy:
+      fail-fast: false
+      matrix:
+        script:
+          - format:check
+          - lint
+          - lint:css
+          - lint:md
+          - duplication
+          - knip
+          - typecheck
+          - test:coverage
+          - build
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - run: corepack enable
+      - uses: https://data.forgejo.org/actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      # The Markdown formatter and linter, for the two scripts that call it,
+      # checked against the release's own checksums before it is unpacked.
+      - name: Install panache
+        if: matrix.script == 'format:check' || matrix.script == 'lint:md'
+        working-directory: /tmp
+        run: |
+          file=panache-x86_64-unknown-linux-musl.tar.gz
+          base="https://github.com/jolars/panache/releases/download/v${PANACHE_VERSION}"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/SHA256SUMS" | grep " ${file}\$" | sha256sum -c -
+          tar -xzf "$file" -C /usr/local/bin ./panache
+      # Output goes to /tmp/check.log too, outside the checkout so no gate scans
+      # it; bash runs with pipefail, so tee cannot swallow the exit code.
+      - run: pnpm run "$SCRIPT" 2>&1 | tee /tmp/check.log
+        shell: bash
+        env:
+          SCRIPT: ${{ matrix.script }}
+      - name: Report failure
+        if: failure() && github.event.pull_request
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+          SCRIPT: ${{ matrix.script }}
+        run: scripts/ci/report-failure.sh "$SCRIPT" /tmp/check.log
+
+  # typos is one static binary: no toolchain to install.
+  spellcheck:
+    runs-on: docker
+    container:
+      image: node:24.12.0-bookworm
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Install typos
+        run: >-
+          curl -sSfL
+          "https://github.com/crate-ci/typos/releases/download/v${TYPOS_VERSION}/typos-v${TYPOS_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          | tar -xz -C /usr/local/bin ./typos
+      - run: typos 2>&1 | tee /tmp/check.log
+        shell: bash
+      - name: Report failure
+        if: failure() && github.event.pull_request
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: scripts/ci/report-failure.sh spellcheck /tmp/check.log
+
+  # Full history: a secret that was committed and then deleted is still
+  # published by the push.
+  secrets:
+    runs-on: docker
+    container:
+      image: node:24.12.0-bookworm
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: >-
+          curl -sSfL
+          "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          | tar -xz -C /usr/local/bin gitleaks
+      - run: gitleaks git --redact --no-banner --verbose . 2>&1 | tee /tmp/check.log
+        shell: bash
+      - name: Report failure
+        if: failure() && github.event.pull_request
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: scripts/ci/report-failure.sh secrets /tmp/check.log
+
+  # semgrep is pinned, its rules are not: p/default comes from the registry on
+  # every run, so a sudden failure on unchanged code is a new upstream rule.
+  sast:
+    runs-on: docker
+    container:
+      image: node:24.12.0-bookworm
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Install semgrep
+        run: |
+          apt-get update -qq && apt-get install -y -qq python3-venv
+          python3 -m venv /opt/semgrep
+          /opt/semgrep/bin/pip install --quiet "semgrep==${SEMGREP_VERSION}"
+      - run:
+          /opt/semgrep/bin/semgrep scan --config p/default --error --metrics=off --exclude node_modules 2>&1 | tee
+          /tmp/check.log
+        shell: bash
+      - name: Report failure
+        if: failure() && github.event.pull_request
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: scripts/ci/report-failure.sh sast /tmp/check.log
