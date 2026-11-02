@@ -1,0 +1,122 @@
+/*
+ * Streamy design tokens, in two tiers.
+ *
+ * Primitives (--primitive-*) are the raw palette. Nothing outside this file may
+ * read them: stylelint rejects `var(--primitive-…)` everywhere else.
+ *
+ * Semantic tokens name a role (--color-text, --space-4, --radius-media) and are
+ * all a component may use. stylelint rejects a raw colour, size, font, radius,
+ * shadow, duration or z-index outside this file.
+ *
+ * Themes: each colour role is one light-dark() pair, so a theme is a
+ * color-scheme, not a second copy of every token. The system preference
+ * decides, unless <html data-theme> pins one.
+ */
+
+:root {
+	/* ---- Primitives ---- */
+
+	/* Cool neutrals: a screen's white and ink, with a slight blue cast. */
+	--primitive-neutral-0: #fff;
+	--primitive-neutral-50: #f7f8fc;
+	--primitive-neutral-100: #eceef6;
+	--primitive-neutral-200: #d9dcea;
+	--primitive-neutral-400: #8f94ad;
+	--primitive-neutral-600: #5a5f7a;
+	--primitive-neutral-800: #262a45;
+	--primitive-neutral-850: #1c2038;
+	--primitive-neutral-900: #151831;
+	--primitive-neutral-950: #0e1024;
+
+	/* Ultraviolet: the brand. Actions, links, focus. */
+	--primitive-violet-300: #b3a6f5;
+	--primitive-violet-400: #9b8af0;
+	--primitive-violet-600: #5b45c2;
+	--primitive-violet-700: #4a37a3;
+
+	/* Amber: a camera's tally light. Reserved for what is live right now. */
+	--primitive-amber-500: #e8a33a;
+
+	/* Red: errors and destructive actions. */
+	--primitive-red-400: #f27a7a;
+	--primitive-red-600: #c93a3a;
+
+	/* ---- Semantic tokens ---- */
+	color-scheme: light dark;
+
+	/* Colour roles: light-dark(light theme, dark theme). */
+	--color-bg: light-dark(var(--primitive-neutral-50), var(--primitive-neutral-950));
+	--color-surface: light-dark(var(--primitive-neutral-0), var(--primitive-neutral-900));
+	--color-surface-sunken: light-dark(var(--primitive-neutral-100), var(--primitive-neutral-850));
+	--color-border: light-dark(var(--primitive-neutral-200), var(--primitive-neutral-800));
+	--color-text: light-dark(var(--primitive-neutral-900), var(--primitive-neutral-50));
+	--color-text-muted: light-dark(var(--primitive-neutral-600), var(--primitive-neutral-400));
+	--color-accent: light-dark(var(--primitive-violet-600), var(--primitive-violet-400));
+	--color-accent-hover: light-dark(var(--primitive-violet-700), var(--primitive-violet-300));
+	--color-on-accent: light-dark(var(--primitive-neutral-0), var(--primitive-neutral-950));
+	--color-focus: var(--color-accent);
+	--color-live: var(--primitive-amber-500);
+	--color-on-live: var(--primitive-neutral-950);
+	--color-danger: light-dark(var(--primitive-red-600), var(--primitive-red-400));
+	--color-shadow: light-dark(rgb(21 24 49 / 14%), rgb(0 0 0 / 45%));
+
+	/* Bricolage Grotesque for titles and channel names, Instrument Sans for everything read. */
+	--font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-body: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+	/* Type scale: a major third (1.25) from 1rem. */
+	--text-sm: 0.8rem;
+	--text-md: 1rem;
+	--text-lg: 1.25rem;
+	--text-xl: 1.5625rem;
+	--text-2xl: 1.953rem;
+	--text-3xl: 2.441rem;
+	--text-4xl: 3.052rem;
+	--weight-regular: 400;
+	--weight-medium: 500;
+	--weight-semibold: 600;
+	--weight-bold: 700;
+	--leading-tight: 1.15;
+	--leading-body: 1.5;
+	--tracking-display: -0.02em;
+	--measure: 68ch;
+
+	/* Spacing on a 4px grid. */
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-6: 1.5rem;
+	--space-8: 2rem;
+	--space-12: 3rem;
+	--space-16: 4rem;
+
+	/* Radius follows hierarchy: tight on controls, softer on media, round on chips. */
+	--radius-control: 0.375rem;
+	--radius-media: 0.625rem;
+	--radius-pill: 999rem;
+
+	/* Elevation and focus. */
+	--shadow-overlay: 0 var(--space-2) var(--space-6) var(--color-shadow);
+	--focus-ring-width: 2px;
+	--focus-ring-offset: 2px;
+
+	/* Motion: quick for hovers, base for opening, slow for whole-panel changes. */
+	--duration-quick: 120ms;
+	--duration-base: 200ms;
+	--duration-slow: 320ms;
+	--ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+	/* Stacking layers, lowest first. */
+	--z-header: 10;
+	--z-overlay: 100;
+	--z-toast: 1000;
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}

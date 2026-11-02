@@ -1,0 +1,15 @@
+{
+	// The generated SDK (src/api/generated, from `pnpm generate:api`) is checked here, under plain `strict`: hey-api's
+	// output does not satisfy @tsconfig/strictest (exactOptionalPropertyTypes). The app reads it through the declarations
+	// this project emits, so our own code keeps the strictest settings.
+	"extends": "@vue/tsconfig/tsconfig.dom.json",
+	"include": ["src/api/generated/**/*.ts"],
+	"compilerOptions": {
+		"composite": true,
+		"noEmit": false,
+		"emitDeclarationOnly": true,
+		"declarationDir": "./node_modules/.tmp/sdk",
+		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.sdk.tsbuildinfo",
+		"lib": ["ES2024", "DOM", "DOM.Iterable"]
+	}
+}

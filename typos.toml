@@ -9,7 +9,19 @@
 # .git/ by name: ignore-hidden is off so .forgejo/ gets checked, and that
 # would otherwise send typos through the compressed objects of a real
 # checkout -- a worktree's .git is a file, so it only shows up in CI.
-extend-exclude = [".git/", "pnpm-lock.yaml", "devbox.lock", "dist/", "coverage/", "reports/", "*.svg"]
+# openapi/ is the backend's spec, vendored as-is, and src/api/generated/ is generated from it: their spelling is the
+# backend's to fix.
+extend-exclude = [
+	".git/",
+	"pnpm-lock.yaml",
+	"devbox.lock",
+	"dist/",
+	"coverage/",
+	"reports/",
+	"*.svg",
+	"openapi/",
+	"src/api/generated/",
+]
 ignore-hidden = false
 ignore-files = true
 ignore-dot = true
@@ -32,6 +44,11 @@ artifacts = "artifacts"
 
 [type.md]
 locale = "en-gb"
+
+# CSS spells it `color`, so token names do too (`--color-text`), and docs
+# quote them.
+[type.md.extend-words]
+color = "color"
 
 [type.yaml]
 locale = "en-gb"

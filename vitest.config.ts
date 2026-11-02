@@ -14,7 +14,7 @@ export default mergeConfig(
 			coverage: {
 				provider: 'v8',
 				include: ['src/**/*.{ts,vue}'],
-				exclude: ['src/**/*.test.ts', 'src/main.ts'],
+				exclude: ['src/**/*.test.ts', 'src/main.ts', 'src/api/generated/**'],
 				reporter: ['text', 'html', 'lcov'],
 				thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
 			},

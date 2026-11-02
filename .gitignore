@@ -17,3 +17,6 @@ node_modules
 # Test output
 coverage/
 reports/
+
+# Hey API's crash logs
+openapi-ts-error-*.log

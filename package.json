@@ -19,16 +19,22 @@
 		"duplication": "jscpd",
 		"knip": "knip",
 		"spellcheck": "typos",
-		"verify": "pnpm run format:check && pnpm run lint && pnpm run lint:css && pnpm run lint:md && pnpm run duplication && pnpm run knip && pnpm run spellcheck && pnpm run secrets && pnpm run sast && pnpm run typecheck && pnpm run test:coverage && pnpm run build",
+		"verify": "pnpm run api:check && pnpm run format:check && pnpm run lint && pnpm run lint:css && pnpm run lint:md && pnpm run duplication && pnpm run knip && pnpm run spellcheck && pnpm run secrets && pnpm run sast && pnpm run typecheck && pnpm run test:coverage && pnpm run build",
 		"secrets": "gitleaks git --redact --no-banner .",
 		"sast": "semgrep scan --config p/default --error --metrics=off --exclude node_modules",
-		"hooks:install": "prek install"
+		"hooks:install": "prek install",
+		"generate:api": "scripts/generate-api.sh",
+		"api:check": "scripts/generate-api.sh && git diff --exit-code -- src/api/generated"
 	},
 	"dependencies": {
+		"@fontsource-variable/bricolage-grotesque": "5.3.0",
+		"@fontsource-variable/instrument-sans": "5.3.0",
 		"vue": "3.5.44",
-		"vue-router": "5.4.0"
+		"vue-router": "5.4.0",
+		"zod": "4.6.7"
 	},
 	"devDependencies": {
+		"@hey-api/openapi-ts": "0.99.0",
 		"@tsconfig/strictest": "2.0.8",
 		"@types/node": "24.19.2",
 		"@vitejs/plugin-vue": "6.0.10",
@@ -47,6 +53,7 @@
 		"stylelint": "17.16.0",
 		"stylelint-config-recommended-vue": "2.0.0",
 		"stylelint-config-standard": "40.0.0",
+		"stylelint-declaration-strict-value": "1.12.1",
 		"typescript": "6.0.3",
 		"vite": "8.3.5",
 		"vitest": "5.0.5",

@@ -4,7 +4,7 @@
 	"minLines": 3,
 	"mode": "strict",
 	"ignoreIdentifiers": true,
-	"ignore": ["**/node_modules/**", "**/dist/**", "**/coverage/**", "**/.devbox/**"],
+	"ignore": ["**/node_modules/**", "**/dist/**", "**/coverage/**", "**/.devbox/**", "**/src/api/generated/**"],
 	"reporters": ["console"],
 	"threshold": 0,
 	"exitCode": 1

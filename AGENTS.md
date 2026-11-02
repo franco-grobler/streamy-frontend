@@ -9,3 +9,8 @@
 - Never weaken `.oxlintrc.json` to get past a finding: fix the code. A rule may only be turned off where it contradicts
   another rule, the formatter, TypeScript or Vue, with the reason beside it.
 - Duplication (jscpd) and dead code (knip) fail the build: extract shared code, delete unused exports.
+- Styles use semantic tokens from `src/styles/tokens.css` only. Need a value that is not there? Add a semantic token
+  (backed by a primitive for colours) in the same change; never write a literal.
+- Never import from `src/api/generated` outside `src/api`: go through a domain API that extends `BaseApi`.
+- Never edit `openapi/streamy.yaml` or `src/api/generated` by hand: `scripts/sync-openapi.sh <backend ref>`, then
+  `pnpm generate:api`, and commit both.

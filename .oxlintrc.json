@@ -26,7 +26,7 @@
 		"browser": true,
 		"es2024": true
 	},
-	"ignorePatterns": ["dist", "coverage", "reports", ".devbox"],
+	"ignorePatterns": ["dist", "coverage", "reports", ".devbox", "src/api/generated"],
 	"rules": {
 		// TypeScript reports undefined identifiers, and knows Vue's compiler macros (defineProps etc.).
 		"eslint/no-undef": "off",
@@ -64,6 +64,8 @@
 		"eslint/require-await": "off",
 		// Code in src imports through the `@/` alias, never by relative path: a file's imports read the same wherever it
 		// lives, and moving it breaks none of them. no-restricted-imports below bans `./` as well as `../`.
+		// It also keeps the generated SDK behind the domain APIs in src/api (see the src/api override, which must
+		// repeat the relative-path pattern: an override replaces a rule's options rather than merging them).
 		"import/no-relative-parent-imports": "off",
 		"eslint/no-restricted-imports": [
 			"error",
@@ -72,6 +74,10 @@
 					{
 						"regex": "^\\.{1,2}(/|$)",
 						"message": "Import through the `@/` alias (e.g. `@/router/routes`), not a relative path."
+					},
+					{
+						"group": ["**/api/generated", "**/api/generated/**", "@/api/generated", "@/api/generated/**"],
+						"message": "Use a domain API (a BaseApi subclass in src/api), not the generated SDK."
 					}
 				]
 			}
@@ -94,7 +100,10 @@
 						"from": "package",
 						"package": "vue-router",
 						"name": ["RouterHistory", "RouteLocationNormalizedLoadedGeneric"]
-					}
+					},
+					// hey-api's HTTP client (src/api/generated): an object of methods and interceptors.
+					{ "from": "file", "name": "Client" },
+					{ "from": "lib", "name": ["Request", "URL"] }
 				]
 			}
 		],
@@ -111,6 +120,23 @@
 			// <script setup> blocks are always modules.
 			"files": ["**/*.vue"],
 			"rules": { "import/unambiguous": "off" }
+		},
+		{
+			// The API layer is what wraps the generated SDK: it may import it, but still only through the alias.
+			"files": ["src/api/**"],
+			"rules": {
+				"eslint/no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"regex": "^\\.{1,2}(/|$)",
+								"message": "Import through the `@/` alias (e.g. `@/api/client`), not a relative path."
+							}
+						]
+					}
+				]
+			}
 		},
 		{
 			// Build configuration runs in Node, not the browser, and outside src, where the `@/` alias does not apply.
@@ -130,6 +156,12 @@
 				"vitest/prefer-expect-assertions": "off",
 				// testTimeout is set once in vitest.config.ts rather than repeated on every test.
 				"vitest/require-test-timeout": "off",
+				// Contradicts prefer-strict-boolean-matchers, which asks for toBe(false) where this asks
+				// for toBeFalsy(); the strict comparison is the one kept.
+				"vitest/prefer-to-be-falsy": "off",
+				// Contradicts prefer-called-once, which asks for toHaveBeenCalledOnce() where this asks for
+				// toHaveBeenCalledTimes(1); the named matcher is the one kept.
+				"vitest/prefer-called-times": "off",
 				// prefer-describe-function-title asks for the function itself as a describe title.
 				"vitest/valid-title": ["error", { "allowArguments": true }]
 			}

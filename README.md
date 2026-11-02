@@ -15,26 +15,28 @@ devbox run -- pnpm dev  # start the dev server
 
 ## Scripts
 
-  | Script          | Does                                          |
-  | --------------- | --------------------------------------------- |
-  | `dev`           | Vite dev server                               |
-  | `build`         | production build into `dist/`                 |
-  | `preview`       | serve the production build                    |
-  | `typecheck`     | `vue-tsc --build` over app, tests and config  |
-  | `test`          | unit tests (Vitest, happy-dom)                |
-  | `test:coverage` | unit tests, failing below 100% coverage       |
-  | `lint`          | oxlint, type-aware, every rule category       |
-  | `lint:fix`      | oxlint's safe fixes                           |
-  | `format`        | oxfmt for code, panache for Markdown, writing |
-  | `format:check`  | both, failing on any unformatted file         |
-  | `lint:css`      | stylelint over `.css` and `<style>` blocks    |
-  | `lint:md`       | panache: broken references, heading hierarchy |
-  | `duplication`   | jscpd: any clone of 30+ tokens fails          |
-  | `knip`          | unused files, exports and dependencies        |
-  | `spellcheck`    | typos (the binary comes from devbox)          |
-  | `secrets`       | gitleaks over the full git history            |
-  | `sast`          | semgrep with the `p/default` rules            |
-  | `verify`        | every gate above, in the order CI reports     |
+  | Script          | Does                                                      |
+  | --------------- | --------------------------------------------------------- |
+  | `dev`           | Vite dev server                                           |
+  | `build`         | production build into `dist/`                             |
+  | `preview`       | serve the production build                                |
+  | `typecheck`     | `vue-tsc --build` over app, tests and config              |
+  | `test`          | unit tests (Vitest, happy-dom)                            |
+  | `test:coverage` | unit tests, failing below 100% coverage                   |
+  | `lint`          | oxlint, type-aware, every rule category                   |
+  | `lint:fix`      | oxlint's safe fixes                                       |
+  | `format`        | oxfmt for code, panache for Markdown, writing             |
+  | `format:check`  | both, failing on any unformatted file                     |
+  | `lint:css`      | stylelint over `.css` and `<style>` blocks                |
+  | `lint:md`       | panache: broken references, heading hierarchy             |
+  | `duplication`   | jscpd: any clone of 30+ tokens fails                      |
+  | `knip`          | unused files, exports and dependencies                    |
+  | `spellcheck`    | typos (the binary comes from devbox)                      |
+  | `secrets`       | gitleaks over the full git history                        |
+  | `sast`          | semgrep with the `p/default` rules                        |
+  | `generate:api`  | the API SDK, from `openapi/streamy.yaml`                  |
+  | `api:check`     | fails if the committed SDK is not what the spec generates |
+  | `verify`        | every gate above, in the order CI reports                 |
 
 ## Layout
 
@@ -42,12 +44,29 @@ devbox run -- pnpm dev  # start the dev server
 src/
   main.ts      entry: mounts the app with the router
   App.vue      the shell every page renders inside
+  api/         the Streamy API: client, BaseApi, and one class per domain
   router/      route table and router factory
   views/       one component per route, loaded lazily
   styles/      global stylesheets
 ```
 
 Tests sit next to the code they cover as `*.test.ts`.
+
+## Design tokens
+
+`src/styles/tokens.css` is the only place a raw colour, size, font, radius, shadow, duration or z-index may appear.
+
+- **Primitives** (`--primitive-*`) are the palette. Only `tokens.css` reads them.
+- **Semantic tokens** name a role: `--color-text`, `--color-accent`, `--space-4`, `--text-xl`, `--radius-media`,
+  `--duration-quick`. Components use these and nothing else.
+- **Themes.** Every colour role is one `light-dark()` pair, so light and dark follow the system preference;
+  `<html data-theme="light|dark">` pins one. Lightning CSS lowers `light-dark()` for browsers without it.
+
+stylelint enforces both rules: a literal value where a token belongs, or a `var(--primitive-…)` outside `tokens.css`,
+fails `lint:css`. `src/styles/base.css` styles bare elements from the semantic tokens; the reset is exempt, as it only
+normalises browsers.
+
+Type is Bricolage Grotesque for display and Instrument Sans for text, self-hosted from Fontsource.
 
 ## Linting
 
@@ -82,3 +101,23 @@ from the commit-msg hook, against the pull request title (the subject a squash m
 lands on `main`. Scopes are listed in `committed.toml`; add one in the change that creates the area it names.
 
 The pre-push hook runs `pnpm verify`. Hooks are a convenience: CI is the gate.
+
+## API
+
+The SDK is generated by [Hey API](https://heyapi.dev) from `openapi/streamy.yaml`, the backend's bundled OpenAPI
+document, into `src/api/generated/`, and committed: what runs in production is what is in the repository.
+
+- **Vendored spec.** `openapi/SOURCE` records the backend commit it came from, and the copy is formatted by oxfmt.
+  `scripts/sync-openapi.sh <ref>` refreshes it; then `pnpm generate:api`, and commit both. `api:check` (in `verify` and CI)
+  regenerates and fails on any difference, so the SDK cannot drift from the spec or be edited by hand.
+- **Validated.** Hey API also generates Zod schemas, and every operation validates its request before sending it and its
+  response before returning it.
+- **Formatted** by oxfmt like the rest of the code. It is not linted, spellchecked or scanned for duplication: those
+  findings would be Hey API's or the backend's to fix.
+- **Typed separately.** The generated code is its own TypeScript project (`tsconfig.sdk.json`) under plain `strict`,
+  because Hey API's output does not satisfy `@tsconfig/strictest`; the app reads its declarations and keeps the
+  strictest settings.
+- **Wrapped, never called directly.** `createApiClient` builds the one HTTP client (base URL, bearer token, fetch).
+  `BaseApi` owns it, and each domain API extends `BaseApi` and calls `this.send(operation, options)`, which resolves to
+  the response's data. It rejects with an `ApiError` (status and body) for a non-2xx response, a `ZodError` for a
+  request or response the spec does not allow, and fetch's own error when no response arrived.

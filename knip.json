@@ -14,5 +14,6 @@
 		"enumMembers": "error",
 		"duplicates": "error"
 	},
-	"ignoreBinaries": ["gitleaks", "panache", "prek", "semgrep", "typos"]
+	"ignoreBinaries": ["gitleaks", "panache", "prek", "semgrep", "typos"],
+	"ignore": ["src/api/generated/**"]
 }

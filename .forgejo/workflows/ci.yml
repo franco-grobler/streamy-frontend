@@ -88,6 +88,7 @@ jobs:
       fail-fast: false
       matrix:
         script:
+          - api:check
           - format:check
           - lint
           - lint:css
@@ -116,6 +117,9 @@ jobs:
           curl -sSfLO "$base/$file"
           curl -sSfL "$base/SHA256SUMS" | grep " ${file}\$" | sha256sum -c -
           tar -xzf "$file" -C /usr/local/bin ./panache
+      # api:check diffs the regenerated SDK against the checkout, and git
+      # refuses a repository owned by another user, as the runner's mount is.
+      - run: git config --global --add safe.directory "$PWD"
       # Output goes to /tmp/check.log too, outside the checkout so no gate scans
       # it; bash runs with pipefail, so tee cannot swallow the exit code.
       - run: pnpm run "$SCRIPT" 2>&1 | tee /tmp/check.log
