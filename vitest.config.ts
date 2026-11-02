@@ -8,6 +8,7 @@ export default mergeConfig(
 		test: {
 			environment: 'happy-dom',
 			include: ['src/**/*.test.ts'],
+			setupFiles: ['vitest.setup.ts'],
 			restoreMocks: true,
 			unstubGlobals: true,
 			testTimeout: 5000,

@@ -1,14 +1,10 @@
 {
 	"extends": "./tsconfig.app.json",
-	"include": ["src/**/*.ts", "src/**/*.vue"],
+	"include": ["src/**/*.ts", "src/**/*.vue", "vitest.setup.ts"],
 	"exclude": ["src/api/generated"],
 	"compilerOptions": {
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
 		"types": ["vite/client", "node"]
 	},
-	"references": [
-		{
-			"path": "./tsconfig.sdk.json"
-		}
-	]
+	"references": [{ "path": "./tsconfig.sdk.json" }]
 }

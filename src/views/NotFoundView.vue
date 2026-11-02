@@ -5,9 +5,9 @@ import { RouteName } from '@/router/routes';
 </script>
 
 <template>
-	<main class="not-found">
+	<section class="not-found">
 		<h1>Page not found</h1>
 		<p>The page you were looking for does not exist.</p>
 		<RouterLink :to="{ name: RouteName.Home }">Go to the home page</RouterLink>
-	</main>
+	</section>
 </template>
