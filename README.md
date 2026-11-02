@@ -117,6 +117,12 @@ document, into `src/api/generated/`, and committed: what runs in production is w
 - **Typed separately.** The generated code is its own TypeScript project (`tsconfig.sdk.json`) under plain `strict`,
   because Hey API's output does not satisfy `@tsconfig/strictest`; the app reads its declarations and keeps the
   strictest settings.
+- **Domain APIs, generated too.** `scripts/generate-domains.ts` writes one class per backend module (OpenAPI tag) into
+  `src/api/domains/`, each extending `BaseApi` with one method per operation, named after its `operationId`: path
+  parameters first, then the query or the body. `StreamyApi` composes them (`api.playlists.getPlaylist(id)`). They are
+  generated because every method is the same one line, and writing 134 of them by hand is what jscpd forbids.
+- **Configured once.** `VITE_API_BASE_URL` sets where the API is; the app refuses to start without a valid one.
+  `.env.development` points it at `/api`, which the dev server proxies to the backend on `localhost:8080`.
 - **Wrapped, never called directly.** `createApiClient` builds the one HTTP client (base URL, bearer token, fetch).
   `BaseApi` owns it, and each domain API extends `BaseApi` and calls `this.send(operation, options)`, which resolves to
   the response's data. It rejects with an `ApiError` (status and body) for a non-2xx response, a `ZodError` for a

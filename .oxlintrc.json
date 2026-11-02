@@ -26,7 +26,7 @@
 		"browser": true,
 		"es2024": true
 	},
-	"ignorePatterns": ["dist", "coverage", "reports", ".devbox", "src/api/generated"],
+	"ignorePatterns": ["dist", "coverage", "reports", ".devbox", "src/api/generated", "src/api/domains"],
 	"rules": {
 		// TypeScript reports undefined identifiers, and knows Vue's compiler macros (defineProps etc.).
 		"eslint/no-undef": "off",
@@ -44,7 +44,9 @@
 		// One declaration per statement.
 		"eslint/one-var": ["error", "never"],
 		"eslint/func-style": ["error", "declaration", { "allowArrowFunctions": true }],
-		"eslint/id-length": ["error", { "exceptions": ["x", "y", "i", "_"] }],
+		// Property names are often someone else's contract (the API's `q` search parameter), so only names this code
+		// chooses are checked.
+		"eslint/id-length": ["error", { "exceptions": ["x", "y", "i", "_"], "properties": "never" }],
 		"eslint/no-magic-numbers": [
 			"error",
 			{ "ignore": [-1, 0, 1, 2, 100], "ignoreDefaultValues": true, "ignoreNumericLiteralTypes": true }
@@ -103,7 +105,9 @@
 					},
 					// hey-api's HTTP client (src/api/generated): an object of methods and interceptors.
 					{ "from": "file", "name": "Client" },
-					{ "from": "lib", "name": ["Request", "URL"] }
+					{ "from": "lib", "name": ["Request", "URL"] },
+					// A Vue app, as a plugin's install() receives it.
+					{ "from": "package", "package": "@vue/runtime-core", "name": "App" }
 				]
 			}
 		],
@@ -139,9 +143,16 @@
 			}
 		},
 		{
-			// Build configuration runs in Node, not the browser, and outside src, where the `@/` alias does not apply.
-			"files": ["*.config.ts"],
+			// Build configuration and scripts run in Node, not the browser, and outside src, where the `@/` alias does
+			// not apply.
+			"files": ["*.config.ts", "scripts/**/*.ts"],
 			"rules": { "import/no-nodejs-modules": "off", "eslint/no-restricted-imports": "off" }
+		},
+		{
+			// A script is an entry point that nothing imports, so require(esm) never loads it; no-top-level-await
+			// guards against that, and contradicts unicorn/prefer-top-level-await, which is kept.
+			"files": ["scripts/**/*.ts"],
+			"rules": { "node/no-top-level-await": "off" }
 		},
 		{
 			// Vitest's rules only make sense in tests: elsewhere, require-hook flags main.ts.

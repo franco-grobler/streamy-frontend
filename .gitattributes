@@ -1,3 +1,4 @@
 # Vendored and generated: collapsed in pull request diffs, still diffable.
 openapi/streamy.yaml linguist-generated=true
 src/api/generated/** linguist-generated=true
+src/api/domains/*.gen.ts linguist-generated=true

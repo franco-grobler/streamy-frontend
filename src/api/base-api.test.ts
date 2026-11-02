@@ -5,6 +5,7 @@ import { ApiError } from '@/api/api-error';
 import { BaseApi } from '@/api/base-api';
 import { type ApiClientOptions, createApiClient } from '@/api/client';
 import { getPlaylist, type GetPlaylistResponse } from '@/api/generated';
+import { stubFetch } from '@/api/testing/stub-fetch';
 
 const BASE_URL = 'https://api.streamy.test';
 const PLAYLIST_ID = '0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e';
@@ -34,56 +35,50 @@ class PlaylistProbeApi extends BaseApi {
 
 interface Arranged {
 	readonly api: PlaylistProbeApi;
-	readonly fetchStub: ReturnType<typeof vi.fn<typeof fetch>>;
-	readonly sentRequest: () => Request;
+	readonly sentRequests: () => readonly Request[];
 }
 
 /** A probe API whose fetch answers with `body` and `status`. */
 const arrange = (status: number, body: unknown, options: Pick<ApiClientOptions, 'accessToken'> = {}): Arranged => {
-	const fetchStub = vi.fn<typeof fetch>().mockResolvedValue(Response.json(body, { status }));
-	const api = new PlaylistProbeApi(createApiClient({ ...options, baseUrl: BASE_URL, fetch: fetchStub }));
-	const sentRequest = (): Request => {
-		const input = fetchStub.mock.lastCall?.[0];
-		if (!(input instanceof Request)) {
-			throw new TypeError('fetch was not called with a Request');
-		}
-		return input;
+	const { fetch: fetchStub, sentRequests } = stubFetch(status, body);
+	return {
+		api: new PlaylistProbeApi(createApiClient({ ...options, baseUrl: BASE_URL, fetch: fetchStub })),
+		sentRequests,
 	};
-	return { api, fetchStub, sentRequest };
 };
 
 describe('a domain API request', () => {
 	it('resolves to the response body, requested from the operation path under the base URL', async () => {
-		const { api, sentRequest } = arrange(HTTP_OK, PLAYLIST);
+		const { api, sentRequests } = arrange(HTTP_OK, PLAYLIST);
 
 		await expect(api.playlist(PLAYLIST_ID)).resolves.toStrictEqual(PLAYLIST);
-		expect(sentRequest().url).toBe(`${BASE_URL}/playlists/${PLAYLIST_ID}`);
+		expect(sentRequests()[0]?.url).toBe(`${BASE_URL}/playlists/${PLAYLIST_ID}`);
 	});
 
 	it('sends the current access token as a bearer token', async () => {
-		const { api, sentRequest } = arrange(HTTP_OK, PLAYLIST, { accessToken: () => 'token-1' });
+		const { api, sentRequests } = arrange(HTTP_OK, PLAYLIST, { accessToken: () => 'token-1' });
 
 		await api.playlist(PLAYLIST_ID);
 
-		expect(sentRequest().headers.get('Authorization')).toBe('Bearer token-1');
+		expect(sentRequests()[0]?.headers.get('Authorization')).toBe('Bearer token-1');
 	});
 
 	it('sends no Authorization header without a token source', async () => {
-		const { api, sentRequest } = arrange(HTTP_OK, PLAYLIST);
+		const { api, sentRequests } = arrange(HTTP_OK, PLAYLIST);
 
 		await api.playlist(PLAYLIST_ID);
 
-		expect(sentRequest().headers.has('Authorization')).toBe(false);
+		expect(sentRequests()[0]?.headers.has('Authorization')).toBe(false);
 	});
 
 	it('uses the global fetch when none is given', async () => {
-		const globalFetch = vi.fn<typeof fetch>().mockResolvedValue(Response.json(PLAYLIST, { status: HTTP_OK }));
+		const { fetch: globalFetch, sentRequests } = stubFetch(HTTP_OK, PLAYLIST);
 		vi.stubGlobal('fetch', globalFetch);
 		const api = new PlaylistProbeApi(createApiClient({ baseUrl: BASE_URL }));
 
 		await api.playlist(PLAYLIST_ID);
 
-		expect(globalFetch).toHaveBeenCalledOnce();
+		expect(sentRequests()).toHaveLength(1);
 	});
 });
 
@@ -102,10 +97,10 @@ describe('a domain API failure', () => {
 	});
 
 	it('rejects a request the spec does not allow without sending it', async () => {
-		const { api, fetchStub } = arrange(HTTP_OK, PLAYLIST);
+		const { api, sentRequests } = arrange(HTTP_OK, PLAYLIST);
 
 		await expect(api.playlist('not-a-uuid')).rejects.toBeInstanceOf(ZodError);
-		expect(fetchStub).not.toHaveBeenCalled();
+		expect(sentRequests()).toStrictEqual([]);
 	});
 
 	it('rejects with the original error when no response arrived', async () => {

@@ -24,7 +24,7 @@
 		"sast": "semgrep scan --config p/default --error --metrics=off --exclude node_modules",
 		"hooks:install": "prek install",
 		"generate:api": "scripts/generate-api.sh",
-		"api:check": "scripts/generate-api.sh && git diff --exit-code -- src/api/generated"
+		"api:check": "scripts/generate-api.sh && git diff --exit-code -- src/api/generated src/api/domains"
 	},
 	"dependencies": {
 		"@fontsource-variable/bricolage-grotesque": "5.3.0",
@@ -57,7 +57,8 @@
 		"typescript": "6.0.3",
 		"vite": "8.3.5",
 		"vitest": "5.0.5",
-		"vue-tsc": "3.3.13"
+		"vue-tsc": "3.3.13",
+		"yaml": "2.9.1"
 	},
 	"browserslist": [
 		"baseline widely available"
