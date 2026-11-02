@@ -1,7 +1,7 @@
 import { type Mock, vi } from 'vitest';
 
-/** One response the stub gives: its status and JSON body. */
-export type Answer = readonly [status: number, body: unknown];
+/** One response the stub gives: its status and JSON body, or no body at all, as for a 204. */
+export type Answer = readonly [status: number, body?: unknown];
 
 /** The answers for each path a stub serves, given in the order it gives them. */
 export type Routes = Readonly<Record<string, readonly Answer[]>>;
@@ -12,13 +12,23 @@ export interface FetchStub {
 	readonly sentRequests: () => readonly Request[];
 }
 
+/** The response for `answer`: its body as JSON, or no body at all when it has none. */
+const responseTo = ([status, ...body]: Answer): Response => {
+	if (body.length > 0) {
+		return Response.json(body[0], { status });
+	}
+	// Fetch accepts only a null body for a 204, and no-useless-undefined rules out spelling it undefined.
+	// oxlint-disable-next-line unicorn/no-null -- the one body a 204 may have
+	return new Response(null, { status });
+};
+
 /** Gives `answers` one per call, then fails as fetch does offline, naming `what` it had no answer for. */
 const respondWith = (answers: readonly Answer[], what: string): Mock<() => Promise<Response>> => {
 	const respond = vi
 		.fn<() => Promise<Response>>()
 		.mockRejectedValue(new TypeError(`The stubbed fetch has no answer left for ${what}.`));
-	for (const [status, body] of answers) {
-		respond.mockResolvedValueOnce(Response.json(body, { status }));
+	for (const answer of answers) {
+		respond.mockResolvedValueOnce(responseTo(answer));
 	}
 	return respond;
 };
