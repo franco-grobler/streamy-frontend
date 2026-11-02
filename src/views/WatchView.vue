@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router';
 import { ApiError } from '@/api/api-error';
 import { useApi } from '@/api/plugin';
 import ChannelByline from '@/components/ChannelByline.vue';
+import VideoPlayer from '@/components/VideoPlayer.vue';
 import { useAsync } from '@/composables/use-async';
 import { formatAge, formatLikes, formatViews } from '@/lib/format';
 import { documentTitle } from '@/router';
@@ -51,9 +52,7 @@ const retry = (): void => {
 
 <template>
 	<article v-if="video.status === 'ready'" class="watch" aria-labelledby="watch-title">
-		<div class="stage">
-			<img v-if="video.data.thumbnailUrl" class="poster" :src="video.data.thumbnailUrl" alt="" />
-		</div>
+		<VideoPlayer :video-id="id" :poster="video.data.thumbnailUrl" />
 		<h1 id="watch-title" class="title">{{ video.data.title }}</h1>
 		<ChannelByline :channel-id="video.data.channelId" />
 		<section class="about well" aria-label="About this video">
@@ -86,21 +85,6 @@ const retry = (): void => {
 	gap: var(--space-4);
 	max-inline-size: var(--watch-max-inline);
 	margin-inline: auto;
-}
-
-/* Where the player goes. On a short screen it stops growing, and the poster sits letterboxed inside it. */
-.stage {
-	overflow: hidden;
-	aspect-ratio: var(--ratio-video);
-	max-block-size: var(--stage-max-block);
-	border-radius: var(--radius-media);
-	background-color: var(--color-stage);
-}
-
-.poster {
-	inline-size: 100%;
-	block-size: 100%;
-	object-fit: contain;
 }
 
 /* Video titles run long: a step below the page heading size. */

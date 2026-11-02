@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatAge, formatDuration, formatLikes, formatViews } from '@/lib/format';
+import { formatAge, formatDuration, formatLanguage, formatLikes, formatViews } from '@/lib/format';
 
 /** The test body every table below shares: the formatter shows the row's input as the row's text. */
 const expectShows =
@@ -55,4 +55,13 @@ describe(formatAge, () => {
 		'tells %s as %s',
 		expectShows((iso: string) => formatAge(iso, now)),
 	);
+});
+
+describe(formatLanguage, () => {
+	it.each([
+		['en', 'English'],
+		['pt-BR', 'Brazilian Portuguese'],
+		['qaa', 'qaa'],
+		['not a language', 'not a language'],
+	])('names %s as %s', expectShows(formatLanguage));
 });

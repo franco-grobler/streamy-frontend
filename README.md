@@ -45,9 +45,9 @@ src/
   main.ts        entry: mounts the app with the router and the API
   App.vue        the shell every page renders inside
   api/           the Streamy API: client, BaseApi, and one class per domain
-  components/    pieces views share: a video card, a channel byline
+  components/    pieces views share: a video card, a channel byline, the player
   composables/   reactive helpers, such as useAsync for a load's state
-  lib/           plain functions: formatting durations, counts and ages
+  lib/           plain functions: formatting durations, counts and ages; attaching a stream
   router/        route table and router factory
   views/         one component per route, loaded lazily
   styles/        global stylesheets
@@ -56,6 +56,15 @@ src/
 Tests sit next to the code they cover as `*.test.ts`. A view's test mounts it with `memoryRouter()` and with
 `stubApi({ path: answers })`, which answers each request by its path, so a view's parallel requests can arrive in any
 order. Fixtures for feed items, videos, stats and channels are in `src/api/testing/fixtures.ts`.
+
+## Playback
+
+Videos stream as HLS. `VideoPlayer` asks the playback API for the stream's signed URLs and its caption tracks, and
+`attachStream` plays it: browsers that play HLS themselves (Safari, iOS, recent Chrome) are given the URL, and the rest
+get [hls.js](https://github.com/video-dev/hls.js), downloaded only then, as its own chunk. Captions are WebVTT
+`<track>`s, named by their language. A viewer starts where they left off, unless they stopped in the last 30 seconds.
+Each failure says what happened: no access, still processing, a browser that cannot play HLS, or a stream that stopped
+(with "Try again", which asks for fresh signed URLs).
 
 ## Design tokens
 
