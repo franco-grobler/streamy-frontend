@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { createApp, inject } from 'vue';
+import { createApp } from 'vue';
 
-import { API_KEY, createApiPlugin } from '@/api/plugin';
+import { createApiPlugin, useApi } from '@/api/plugin';
 import { createStreamyApi } from '@/api/streamy';
 
-describe(createApiPlugin, () => {
-	it('provides the API to the app it is installed in', () => {
+describe(useApi, () => {
+	it('returns the API the plugin provides', () => {
 		const api = createStreamyApi({ baseUrl: 'https://api.streamy.test' });
 		const app = createApp({}).use(createApiPlugin(api));
 
-		expect(app.runWithContext(() => inject(API_KEY))).toBe(api);
+		expect(app.runWithContext(() => useApi())).toBe(api);
+	});
+
+	it('says what is missing when the plugin is not installed', () => {
+		const app = createApp({});
+
+		expect(() => app.runWithContext(() => useApi())).toThrow('useApi() needs the API plugin');
 	});
 });

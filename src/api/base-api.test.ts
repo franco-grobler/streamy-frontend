@@ -40,7 +40,7 @@ interface Arranged {
 
 /** A probe API whose fetch answers with `body` and `status`. */
 const arrange = (status: number, body: unknown, options: Pick<ApiClientOptions, 'accessToken'> = {}): Arranged => {
-	const { fetch: fetchStub, sentRequests } = stubFetch(status, body);
+	const { fetch: fetchStub, sentRequests } = stubFetch([status, body]);
 	return {
 		api: new PlaylistProbeApi(createApiClient({ ...options, baseUrl: BASE_URL, fetch: fetchStub })),
 		sentRequests,
@@ -72,7 +72,7 @@ describe('a domain API request', () => {
 	});
 
 	it('uses the global fetch when none is given', async () => {
-		const { fetch: globalFetch, sentRequests } = stubFetch(HTTP_OK, PLAYLIST);
+		const { fetch: globalFetch, sentRequests } = stubFetch([HTTP_OK, PLAYLIST]);
 		vi.stubGlobal('fetch', globalFetch);
 		const api = new PlaylistProbeApi(createApiClient({ baseUrl: BASE_URL }));
 

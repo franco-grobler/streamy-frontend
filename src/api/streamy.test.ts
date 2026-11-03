@@ -22,7 +22,7 @@ interface Sent {
  * methods differ only in the request they build.
  */
 const send = async (call: (api: StreamyApi) => Promise<unknown>): Promise<Sent> => {
-	const { fetch: fetchStub, sentRequests } = stubFetch(HTTP_NOT_FOUND, { message: 'Not found.' });
+	const { fetch: fetchStub, sentRequests } = stubFetch([HTTP_NOT_FOUND, { message: 'Not found.' }]);
 	await expect(call(createStreamyApi({ baseUrl: BASE_URL, fetch: fetchStub }))).rejects.toBeInstanceOf(ApiError);
 	const [request] = sentRequests();
 	const url = new URL(request?.url ?? '');

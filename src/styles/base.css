@@ -8,9 +8,11 @@ body {
 	line-height: var(--leading-body);
 }
 
+/* The display style: headings, and anything else set in the display face (the wordmark). */
 h1,
 h2,
-h3 {
+h3,
+.display {
 	font-family: var(--font-display);
 	font-weight: var(--weight-bold);
 	letter-spacing: var(--tracking-display);
@@ -65,4 +67,24 @@ main:focus {
 section {
 	display: grid;
 	gap: var(--space-4);
+}
+
+/* A control's look: buttons, and links that act as one (the skip link). */
+button,
+.control {
+	padding-block: var(--space-2);
+	padding-inline: var(--space-4);
+	border: 0;
+	border-radius: var(--radius-control);
+	background-color: var(--color-accent);
+	color: var(--color-on-accent);
+	font-weight: var(--weight-semibold);
+	transition: background-color var(--duration-quick) var(--ease-standard);
+}
+
+/* The colour too: a link's own hover colour (a:hover) would otherwise win over .control's. */
+button:hover,
+.control:hover {
+	background-color: var(--color-accent-hover);
+	color: var(--color-on-accent);
 }

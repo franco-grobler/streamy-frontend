@@ -6,7 +6,7 @@ const { target } = defineProps<{
 </script>
 
 <template>
-	<a class="skip-link" :href="`#${target}`">Skip to content</a>
+	<a class="skip-link control" :href="`#${target}`">Skip to content</a>
 </template>
 
 <style scoped>
@@ -15,12 +15,7 @@ const { target } = defineProps<{
 	inset-block-start: var(--space-2);
 	inset-inline-start: var(--space-2);
 	z-index: var(--z-toast);
-	padding-block: var(--space-2);
-	padding-inline: var(--space-4);
-	border-radius: var(--radius-control);
-	background-color: var(--color-accent);
-	color: var(--color-on-accent);
-	font-weight: var(--weight-semibold);
+	text-decoration: none;
 	translate: 0 calc(-100% - var(--space-4));
 }
 

@@ -60,6 +60,10 @@
 	--color-danger: light-dark(var(--primitive-red-600), var(--primitive-red-400));
 	--color-shadow: light-dark(rgb(21 24 49 / 14%), rgb(0 0 0 / 45%));
 
+	/* Text laid over a video frame (a duration badge): the same in both themes, since the frame is. */
+	--color-scrim: color-mix(in srgb, var(--primitive-neutral-950) 82%, transparent);
+	--color-on-scrim: var(--primitive-neutral-0);
+
 	/* Bricolage Grotesque for titles and channel names, Instrument Sans for everything read. */
 	--font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
 	--font-body: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
@@ -94,6 +98,9 @@
 	/* Page layout: the widest a page's content runs, and the space between it and the viewport's edge. */
 	--layout-max-inline: 90rem;
 	--gutter: clamp(var(--space-4), 4vw, var(--space-8));
+
+	/* The narrowest a video card gets before the grid drops a column. */
+	--card-min-inline: 17rem;
 
 	/* Radius follows hierarchy: tight on controls, softer on media, round on chips. */
 	--radius-control: 0.375rem;

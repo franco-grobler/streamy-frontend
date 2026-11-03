@@ -11,7 +11,7 @@ import { RouteName } from '@/router/routes';
 				<rect class="mark-tile" width="32" height="32" rx="8" />
 				<path class="mark-play" d="M12 9.5v13l11-6.5z" />
 			</svg>
-			<span class="name">Streamy</span>
+			<span class="name display">Streamy</span>
 		</RouterLink>
 	</header>
 </template>
@@ -51,9 +51,6 @@ import { RouteName } from '@/router/routes';
 }
 
 .name {
-	font-family: var(--font-display);
 	font-size: var(--text-xl);
-	font-weight: var(--weight-bold);
-	letter-spacing: var(--tracking-display);
 }
 </style>

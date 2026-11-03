@@ -1,15 +1,22 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import type { Plugin } from 'vue';
 import { createMemoryHistory, type Router } from 'vue-router';
 
+import { stubApi } from '@/api/testing/stub-api';
 import App from '@/App.vue';
 import { createAppRouter } from '@/router';
+
+const HTTP_OK = 200;
+
+/** The home page loads the trending feed; an empty one is all these tests need. */
+const emptyFeed = (): Plugin => stubApi([HTTP_OK, { items: [] }]).plugin;
 
 const mountAt = async (path: string): Promise<{ wrapper: VueWrapper; router: Router }> => {
 	const router = createAppRouter(createMemoryHistory());
 	await router.push(path);
 	// Attached to the document, so focus can move; vitest.setup.ts unmounts it after the test.
-	const wrapper = mount(App, { global: { plugins: [router] }, attachTo: document.body });
+	const wrapper = mount(App, { global: { plugins: [router, emptyFeed()] }, attachTo: document.body });
 	await flushPromises();
 	return { wrapper, router };
 };
@@ -17,7 +24,7 @@ const mountAt = async (path: string): Promise<{ wrapper: VueWrapper; router: Rou
 describe('app shell', () => {
 	it('renders the home page at the root', async () => {
 		const { wrapper } = await mountAt('/');
-		expect(wrapper.get('main h1').text()).toBe('Streamy');
+		expect(wrapper.get('main h1').text()).toBe('Trending');
 	});
 
 	it('renders the not-found page, linking home, for an unknown path', async () => {
@@ -42,7 +49,7 @@ describe('focus after navigation', () => {
 	it('leaves focus alone on the first page load', async () => {
 		// As in main.ts: the router makes its initial navigation after the app has mounted.
 		const router = createAppRouter(createMemoryHistory());
-		mount(App, { global: { plugins: [router] }, attachTo: document.body });
+		mount(App, { global: { plugins: [router, emptyFeed()] }, attachTo: document.body });
 		await router.isReady();
 		await flushPromises();
 		expect(router.currentRoute.value.path).toBe('/');

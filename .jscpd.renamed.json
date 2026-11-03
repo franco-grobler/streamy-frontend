@@ -1,0 +1,19 @@
+{
+	"path": ["src", "index.html"],
+	"minTokens": 30,
+	"minLines": 3,
+	"mode": "strict",
+	"ignore": [
+		"**/node_modules/**",
+		"**/dist/**",
+		"**/coverage/**",
+		"**/.devbox/**",
+		"**/src/api/generated/**",
+		"**/src/api/domains/**"
+	],
+	"reporters": ["console"],
+	"threshold": 0,
+	"exitCode": 1,
+	"ignoreIdentifiers": true,
+	"format": ["typescript"]
+}
