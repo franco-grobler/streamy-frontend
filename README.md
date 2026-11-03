@@ -66,6 +66,12 @@ get [hls.js](https://github.com/video-dev/hls.js), downloaded only then, as its 
 Each failure says what happened: no access, still processing, a browser that cannot play HLS, or a stream that stopped
 (with "Try again", which asks for fresh signed URLs).
 
+`PlaybackReport` tells the playback API about each viewing. A session opens when the video first plays, heartbeats carry
+the position, speed and buffering at the interval the session asks for, a pause reports at once, and the session ends
+when the player goes. A tab that closes without ending it leaves it to the server's sweep. Reporting is best effort: a
+failed call never reaches the player. A viewer who is not signed in is keyed on a random `clientId`, kept in local
+storage until the site's data is cleared.
+
 ## Design tokens
 
 `src/styles/tokens.css` is the only place a raw colour, size, font, radius, shadow, duration or z-index may appear.

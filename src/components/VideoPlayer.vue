@@ -7,6 +7,7 @@ import type { Playback } from '@/api/types';
 import { useAsync } from '@/composables/use-async';
 import { attachStream, type Detach } from '@/lib/attach-stream';
 import { formatLanguage } from '@/lib/format';
+import { PlaybackReport } from '@/lib/playback-report';
 
 const { videoId, poster } = defineProps<{
 	videoId: string;
@@ -106,7 +107,7 @@ const detachOnceAttached = async (attaching: Promise<Detach | undefined>): Promi
 	(await attaching)?.();
 };
 
-// The video element exists only while there is something to play; the stream lives as long as it does.
+// The video element exists only while there is something to play; the stream, and its report, live as long as it does.
 watch(
 	[media, playing],
 	([element, descriptor], _previous, onCleanup) => {
@@ -114,7 +115,9 @@ watch(
 			return;
 		}
 		const attaching = attach(element, descriptor);
+		const report = new PlaybackReport(element, api.playback, descriptor.videoId);
 		onCleanup(() => {
+			report.stop();
 			void detachOnceAttached(attaching);
 		});
 	},
