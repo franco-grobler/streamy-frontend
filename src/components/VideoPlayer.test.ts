@@ -10,6 +10,8 @@ import { attachStream, type Detach, type Stream } from '@/lib/attach-stream';
 vi.mock(import('@/lib/attach-stream'));
 
 const HTTP_OK = 200;
+const HTTP_CREATED = 201;
+const HTTP_NO_CONTENT = 204;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
@@ -52,27 +54,38 @@ interface PlayerProps {
 
 const WITH_POSTER: PlayerProps = { videoId: VIDEO_ID, poster: POSTER };
 
+interface RenderedPlayer {
+	readonly wrapper: VueWrapper;
+	/** Every request the player has sent, as `METHOD /path`. */
+	readonly sent: () => readonly string[];
+}
+
 /** The player, the fixture video by default, as it first renders. */
-const renderPlayer = (routes: Routes, props: PlayerProps = WITH_POSTER): VueWrapper =>
-	mount(VideoPlayer, { props, global: { plugins: [stubApi(routes).plugin] } });
+const renderPlayer = (routes: Routes, props: PlayerProps = WITH_POSTER): RenderedPlayer => {
+	const { plugin, sentRequests } = stubApi(routes);
+	return {
+		wrapper: mount(VideoPlayer, { props, global: { plugins: [plugin] } }),
+		sent: () => sentRequests().map((request) => `${request.method} ${new URL(request.url).pathname}`),
+	};
+};
 
 /** The player for the fixture video, once its requests have settled. */
 const mountPlayer = async (routes: Routes): Promise<VueWrapper> => {
-	const wrapper = renderPlayer(routes);
+	const { wrapper } = renderPlayer(routes);
 	await flushPromises();
 	return wrapper;
 };
 
 describe('video player', () => {
 	it('shows the poster until it knows how to play the video', () => {
-		const wrapper = renderPlayer(PLAYABLE);
+		const { wrapper } = renderPlayer(PLAYABLE);
 
 		expect(wrapper.get('img').attributes()).toMatchObject({ src: POSTER, alt: '' });
 		expect(wrapper.find('video').exists()).toBe(false);
 	});
 
 	it('shows only the stage for a video without a poster', () => {
-		const wrapper = renderPlayer(PLAYABLE, { videoId: VIDEO_ID });
+		const { wrapper } = renderPlayer(PLAYABLE, { videoId: VIDEO_ID });
 		expect(wrapper.find('img').exists()).toBe(false);
 	});
 
@@ -186,5 +199,32 @@ describe('video player, as the stream comes and goes', () => {
 
 		expect(detach).toHaveBeenCalledOnce();
 		expect(lastStream()?.url).toBe(playback(OTHER_ID).hlsManifestUrl);
+	});
+});
+
+describe('video player, reporting the viewing', () => {
+	it('reports the viewing: a session opens when the video plays, and ends when the player goes', async () => {
+		streamsAttach();
+		const session = {
+			id: 'c0ffee00-1b2c-4d3e-8f40-516273849a0b',
+			videoId: VIDEO_ID,
+			startedAt: '2026-11-02T07:00:00Z',
+		};
+		const { wrapper, sent } = renderPlayer({
+			...PLAYABLE,
+			'/playback/sessions': [[HTTP_CREATED, session]],
+			[`/playback/sessions/${session.id}`]: [[HTTP_NO_CONTENT]],
+		});
+		await flushPromises();
+		await wrapper.get('video').trigger('playing');
+		await flushPromises();
+		wrapper.unmount();
+		await flushPromises();
+
+		expect(sent()).toStrictEqual([
+			`GET ${PLAYBACK_PATH}`,
+			'POST /playback/sessions',
+			`DELETE /playback/sessions/${session.id}`,
+		]);
 	});
 });
