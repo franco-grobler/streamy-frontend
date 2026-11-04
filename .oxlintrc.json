@@ -109,6 +109,8 @@
 					// hey-api's HTTP client (src/api/generated): an object of methods and interceptors.
 					{ "from": "file", "name": "Client" },
 					{ "from": "lib", "name": ["Request", "URL"] },
+					// A video element, as the player drives it: it sets the element's source and position.
+					{ "from": "lib", "name": "HTMLVideoElement" },
 					// A Vue app, as a plugin's install() receives it.
 					{ "from": "package", "package": "@vue/runtime-core", "name": "App" },
 					// Vue Test Utils' wrappers around mounted components and their elements.
@@ -178,6 +180,9 @@
 				// Contradicts prefer-strict-boolean-matchers, which asks for toBe(false) where this asks
 				// for toBeFalsy(); the strict comparison is the one kept.
 				"vitest/prefer-to-be-falsy": "off",
+				// The same contradiction for true: prefer-strict-boolean-matchers asks for toBe(true) where this asks for
+				// toBeTruthy(); the strict comparison is the one kept.
+				"vitest/prefer-to-be-truthy": "off",
 				// Contradicts prefer-called-once, which asks for toHaveBeenCalledOnce() where this asks for
 				// toHaveBeenCalledTimes(1); the named matcher is the one kept.
 				"vitest/prefer-called-times": "off",

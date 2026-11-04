@@ -37,9 +37,9 @@ import { RouteName } from '@/router/routes';
 	text-decoration: none;
 }
 
+/* Square, from its viewBox: the width sets the height. */
 .mark {
 	inline-size: var(--space-8);
-	block-size: var(--space-8);
 }
 
 .mark-tile {

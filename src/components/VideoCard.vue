@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 
 import type { FeedItem } from '@/api/types';
 import { formatAge, formatDuration, formatViews } from '@/lib/format';
+import { RouteName } from '@/router/routes';
 
 const { item, now } = defineProps<{
 	item: FeedItem;
@@ -19,19 +21,23 @@ const meta = computed(() =>
 </script>
 
 <template>
-	<article class="video-card">
-		<div class="frame">
+	<article class="video-card linked-card">
+		<div class="frame well">
 			<img v-if="item.thumbnailUrl" class="thumbnail" :src="item.thumbnailUrl" alt="" loading="lazy" />
-			<span v-if="item.durationSeconds !== undefined" class="duration">
+			<span v-if="item.durationSeconds !== undefined" class="duration scrim">
 				{{ formatDuration(item.durationSeconds) }}
 			</span>
 		</div>
 		<div class="details">
 			<img v-if="item.channelAvatarUrl" class="avatar" :src="item.channelAvatarUrl" alt="" loading="lazy" />
 			<div class="text">
-				<h2 class="title">{{ item.title }}</h2>
-				<p v-if="item.channelTitle" class="channel">{{ item.channelTitle }}</p>
-				<p v-if="meta.length > 0" class="meta">
+				<h2 class="title">
+					<RouterLink class="card-link" :to="{ name: RouteName.Watch, params: { id: item.videoId } }">
+						{{ item.title }}
+					</RouterLink>
+				</h2>
+				<p v-if="item.channelTitle" class="channel secondary">{{ item.channelTitle }}</p>
+				<p v-if="meta.length > 0" class="meta facts secondary">
 					<span v-for="part in meta" :key="part">{{ part }}</span>
 				</p>
 			</div>
@@ -43,14 +49,13 @@ const meta = computed(() =>
 .video-card {
 	display: grid;
 	gap: var(--space-3);
+	border-radius: var(--radius-media);
 }
 
 .frame {
 	position: relative;
 	overflow: hidden;
-	aspect-ratio: 16 / 9;
-	border-radius: var(--radius-media);
-	background-color: var(--color-surface-sunken);
+	aspect-ratio: var(--ratio-video);
 }
 
 .thumbnail {
@@ -65,8 +70,6 @@ const meta = computed(() =>
 	inset-inline-end: var(--space-2);
 	padding-inline: var(--space-1);
 	border-radius: var(--radius-control);
-	background-color: var(--color-scrim);
-	color: var(--color-on-scrim);
 	font-size: var(--text-sm);
 	font-weight: var(--weight-semibold);
 	font-variant-numeric: tabular-nums;
@@ -75,13 +78,6 @@ const meta = computed(() =>
 .details {
 	display: flex;
 	gap: var(--space-3);
-}
-
-.avatar {
-	flex: none;
-	inline-size: var(--space-8);
-	block-size: var(--space-8);
-	border-radius: var(--radius-pill);
 }
 
 .text {
@@ -101,17 +97,5 @@ const meta = computed(() =>
 	font-weight: var(--weight-semibold);
 	letter-spacing: inherit;
 	line-height: var(--leading-tight);
-}
-
-.channel,
-.meta {
-	color: var(--color-text-muted);
-	font-size: var(--text-sm);
-}
-
-.meta {
-	display: flex;
-	flex-wrap: wrap;
-	column-gap: var(--space-3);
 }
 </style>

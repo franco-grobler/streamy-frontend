@@ -1,10 +1,14 @@
-import type { FeedItem } from '@/api/types';
+import type { Channel, Comment, FeedItem, Playback, Video, VideoStats } from '@/api/types';
+
+const VIDEO_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6';
+const CHANNEL_ID = '0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e';
+const CREATED_AT = '2026-10-20T09:00:00Z';
 
 /** A feed item the spec allows, with every field filled; tests override what they are about. */
 export const feedItem = (overrides: Partial<FeedItem> = {}): FeedItem => ({
-	videoId: '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6',
+	videoId: VIDEO_ID,
 	title: 'Night swim in the Atlantic',
-	channelId: '0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e',
+	channelId: CHANNEL_ID,
 	channelTitle: 'Cold Water Club',
 	channelAvatarUrl: 'https://cdn.streamy.test/avatars/cold-water-club.webp',
 	thumbnailUrl: 'https://cdn.streamy.test/thumbnails/night-swim.webp',
@@ -12,4 +16,78 @@ export const feedItem = (overrides: Partial<FeedItem> = {}): FeedItem => ({
 	publishedAt: '2026-10-27T18:00:00Z',
 	views: 12_400,
 	...overrides,
+});
+
+/** The same video's own record, published, under `id` when a test needs a second video. */
+export const video = (id = VIDEO_ID): Video => ({
+	id,
+	createdAt: CREATED_AT,
+	updatedAt: CREATED_AT,
+	channelId: CHANNEL_ID,
+	title: 'Night swim in the Atlantic',
+	description: 'Twelve minutes in eleven-degree water.\nFilmed at Clifton, after dark.',
+	status: 'published',
+	visibility: 'public',
+	durationSeconds: 754,
+	thumbnailUrl: 'https://cdn.streamy.test/thumbnails/night-swim.webp',
+	publishedAt: '2026-10-27T18:00:00Z',
+});
+
+/** The same video's counters, for an anonymous caller. */
+export const videoStats = (overrides: Partial<VideoStats> = {}): VideoStats => ({
+	videoId: VIDEO_ID,
+	views: 12_400,
+	likes: 1250,
+	dislikes: 18,
+	...overrides,
+});
+
+/** The channel that published it. */
+export const channel = (): Channel => ({
+	id: CHANNEL_ID,
+	createdAt: CREATED_AT,
+	updatedAt: CREATED_AT,
+	handle: '@coldwaterclub',
+	title: 'Cold Water Club',
+	avatarUrl: 'https://cdn.streamy.test/avatars/cold-water-club.webp',
+});
+
+/** How to play the video under `id`: its stream, and captions in two languages, one of them generated. */
+export const playback = (id = VIDEO_ID): Playback => ({
+	videoId: id,
+	durationSeconds: 754,
+	renditions: [{ profile: '1080p', width: 1920, height: 1080 }],
+	captions: [
+		{ language: 'en', url: `https://cdn.streamy.test/captions/${id}/en.vtt` },
+		{
+			language: 'pt-BR',
+			label: 'Português (Brasil)',
+			automatic: true,
+			url: `https://cdn.streamy.test/captions/${id}/pt-BR.vtt`,
+		},
+	],
+	hlsManifestUrl: `https://cdn.streamy.test/hls/${id}/master.m3u8`,
+	dashManifestUrl: `https://cdn.streamy.test/dash/${id}/manifest.mpd`,
+});
+
+/** A published top-level comment on the video, with its author; `id` and `text` tell several apart. */
+export const comment = (
+	id = '3c0aa0e1-7d2b-4c19-9e8f-0a1b2c3d4e5f',
+	text = 'The light on the water at 4:10 is unreal.',
+): Comment => ({
+	id,
+	createdAt: '2026-10-28T09:30:00Z',
+	updatedAt: '2026-10-28T09:30:00Z',
+	videoId: VIDEO_ID,
+	authorChannelId: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
+	text,
+	state: 'published',
+	likes: 42,
+	dislikes: 1,
+	replyCount: 3,
+	author: {
+		handle: '@harbourlights',
+		title: 'Harbour Lights',
+		avatarUrl: 'https://cdn.streamy.test/avatars/harbour-lights.webp',
+	},
 });

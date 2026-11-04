@@ -1,0 +1,81 @@
+<script setup lang="ts" generic="TItem extends { readonly id: string }">
+import { computed, nextTick, useTemplateRef } from 'vue';
+
+import type { Pages } from '@/composables/use-pages';
+
+const {
+	pages,
+	noun,
+	quiet = false,
+} = defineProps<{
+	/** The list, a page at a time, as usePages loads it. */
+	pages: Pages<TItem>;
+	/** What the list holds, in the plural: it words the list's messages ("Show more replies"). */
+	noun: string;
+	/** A quiet button, for a list inside other content. */
+	quiet?: boolean;
+}>();
+
+defineSlots<{ item: (scope: { item: TItem }) => unknown }>();
+
+const list = useTemplateRef<HTMLOListElement>('list');
+const items = computed(() => pages.items.value);
+const status = computed(() => pages.status.value);
+const hasMore = computed(() => pages.hasMore.value);
+
+/*
+ * One button asks for more, says when they are loading, and offers to try again. It stays the same element while the
+ * page loads, so keyboard focus stays on it; once the page arrives, focus moves to its first item.
+ */
+const label = computed(() => {
+	if (status.value === 'error') {
+		return 'Try again';
+	}
+	return status.value === 'loading' ? `Loading ${noun}…` : `Show more ${noun}`;
+});
+
+const showMore = async (): Promise<void> => {
+	if (status.value === 'loading') {
+		return;
+	}
+	const shown = items.value.length;
+	await pages.loadMore();
+	await nextTick();
+	// Reading carries on from the first new item, and the button goes with the last page.
+	list.value?.querySelectorAll<HTMLElement>(':scope > li')[shown]?.focus();
+};
+</script>
+
+<template>
+	<ol v-if="items.length > 0" ref="list" class="paged-list" role="list">
+		<li v-for="item in items" :key="item.id" tabindex="-1">
+			<slot name="item" :item="item" />
+		</li>
+	</ol>
+	<p v-else-if="status === 'loading'" role="status">Loading {{ noun }}…</p>
+	<p v-else-if="status === 'ready'">No {{ noun }} yet.</p>
+	<p v-if="status === 'error'" role="alert">
+		{{ items.length === 0 ? 'The' : 'More' }} {{ noun }} could not be loaded. Check your connection and try again.
+	</p>
+	<button
+		v-if="status === 'error' || (items.length > 0 && hasMore)"
+		type="button"
+		class="more"
+		:class="{ quiet }"
+		:aria-disabled="status === 'loading'"
+		@click="showMore"
+	>
+		{{ label }}
+	</button>
+</template>
+
+<style scoped>
+.paged-list {
+	display: grid;
+	gap: var(--space-6);
+}
+
+.more {
+	justify-self: start;
+}
+</style>

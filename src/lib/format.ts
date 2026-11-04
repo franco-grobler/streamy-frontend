@@ -21,8 +21,17 @@ const LOCALE = navigator.language;
 
 const compact = new Intl.NumberFormat(LOCALE, { notation: 'compact', maximumFractionDigits: 1 });
 
-/** `1 view`, `950 views`, `1.2K views`. */
-export const formatViews = (views: number): string => `${compact.format(views)} ${views === 1 ? 'view' : 'views'}`;
+/** A count with its noun, compact past a thousand: `1 view`, `950 views`, `1.2K views`. */
+const counted =
+	(one: string, other: string) =>
+	(count: number): string =>
+		`${compact.format(count)} ${count === 1 ? one : other}`;
+
+export const formatViews = counted('view', 'views');
+
+export const formatLikes = counted('like', 'likes');
+
+export const formatReplies = counted('reply', 'replies');
 
 /** Each unit and how many seconds it holds, largest first: an age is told in the largest unit it fills. */
 const UNITS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
@@ -42,4 +51,16 @@ export const formatAge = (iso: string, now: Readonly<Date>): string => {
 	const seconds = Math.max(0, (now.getTime() - Date.parse(iso)) / MILLISECONDS_PER_SECOND);
 	const unit = UNITS.find(([, size]) => seconds >= size);
 	return unit === undefined ? relative.format(0, 'second') : relative.format(-Math.floor(seconds / unit[1]), unit[0]);
+};
+
+const languages = new Intl.DisplayNames(LOCALE, { type: 'language', fallback: 'none' });
+
+/** A language's name in the reader's language (`en` is "English"); a code Intl does not know is shown as it is. */
+export const formatLanguage = (code: string): string => {
+	try {
+		return languages.of(code) ?? code;
+	} catch {
+		// A code that is not a language tag at all.
+		return code;
+	}
 };

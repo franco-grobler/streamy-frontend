@@ -2,17 +2,17 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import { feedItem } from '@/api/testing/fixtures';
+import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Answer } from '@/api/testing/stub-fetch';
+import { memoryRouter } from '@/router/testing';
 import HomeView from '@/views/HomeView.vue';
 
-const HTTP_OK = 200;
-const HTTP_UNAVAILABLE = 503;
-const UNAVAILABLE: Answer = [HTTP_UNAVAILABLE, { message: 'Try again later.' }];
-
+/** The home page, with the trending feed answering `answers` in turn. */
 const mountHome = (...answers: readonly Answer[]): { wrapper: VueWrapper; sentRequests: () => readonly Request[] } => {
-	const { plugin, sentRequests } = stubApi(...answers);
-	return { wrapper: mount(HomeView, { global: { plugins: [plugin] } }), sentRequests };
+	const { plugin, sentRequests } = stubApi({ '/feed/trending': answers });
+	const router = memoryRouter();
+	return { wrapper: mount(HomeView, { global: { plugins: [router, plugin] } }), sentRequests };
 };
 
 describe('home page', () => {

@@ -5,12 +5,11 @@ import { ApiError } from '@/api/api-error';
 import { BaseApi } from '@/api/base-api';
 import { type ApiClientOptions, createApiClient } from '@/api/client';
 import { getPlaylist, type GetPlaylistResponse } from '@/api/generated';
+import { HTTP_NOT_FOUND, HTTP_OK } from '@/api/testing/http';
 import { stubFetch } from '@/api/testing/stub-fetch';
 
 const BASE_URL = 'https://api.streamy.test';
 const PLAYLIST_ID = '0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e';
-const HTTP_OK = 200;
-const HTTP_NOT_FOUND = 404;
 
 /** A response the spec allows: an empty Watch Later playlist. */
 const PLAYLIST: GetPlaylistResponse = {

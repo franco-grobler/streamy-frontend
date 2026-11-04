@@ -42,15 +42,37 @@ devbox run -- pnpm dev  # start the dev server
 
 ```text
 src/
-  main.ts      entry: mounts the app with the router
-  App.vue      the shell every page renders inside
-  api/         the Streamy API: client, BaseApi, and one class per domain
-  router/      route table and router factory
-  views/       one component per route, loaded lazily
-  styles/      global stylesheets
+  main.ts        entry: mounts the app with the router and the API
+  App.vue        the shell every page renders inside
+  api/           the Streamy API: client, BaseApi, and one class per domain
+  components/    pieces views share: a video card, a channel byline, the player
+  composables/   reactive helpers, such as useAsync for a load's state
+  lib/           plain functions: formatting durations, counts and ages; attaching a stream
+  router/        route table and router factory
+  views/         one component per route, loaded lazily
+  styles/        global stylesheets
 ```
 
-Tests sit next to the code they cover as `*.test.ts`.
+Tests sit next to the code they cover as `*.test.ts`. A component that loads data is mounted with
+`mountWithApi(routes, mounting)`, where `routes` gives the answers for each path (`{ path: answers }`): requests are
+answered by path, so a component's parallel requests can arrive in any order. `memoryRouter()` provides the router.
+Fixtures for feed items, videos, stats, channels, playback and comments are in `src/api/testing/fixtures.ts`, and the
+HTTP statuses tests answer with in `src/api/testing/http.ts`.
+
+## Playback
+
+Videos stream as HLS. `VideoPlayer` asks the playback API for the stream's signed URLs and its caption tracks, and
+`attachStream` plays it: browsers that play HLS themselves (Safari, iOS, recent Chrome) are given the URL, and the rest
+get [hls.js](https://github.com/video-dev/hls.js), downloaded only then, as its own chunk. Captions are WebVTT
+`<track>`s, named by their language. A viewer starts where they left off, unless they stopped in the last 30 seconds.
+Each failure says what happened: no access, still processing, a browser that cannot play HLS, or a stream that stopped
+(with "Try again", which asks for fresh signed URLs).
+
+`PlaybackReport` tells the playback API about each viewing. A session opens when the video first plays, heartbeats carry
+the position, speed and buffering at the interval the session asks for, a pause reports at once, and the session ends
+when the player goes. A tab that closes without ending it leaves it to the server's sweep. Reporting is best effort: a
+failed call never reaches the player. A viewer who is not signed in is keyed on a random `clientId`, kept in local
+storage until the site's data is cleared.
 
 ## Design tokens
 
@@ -64,7 +86,9 @@ Tests sit next to the code they cover as `*.test.ts`.
 
 stylelint enforces both rules: a literal value where a token belongs, or a `var(--primitive-…)` outside `tokens.css`,
 fails `lint:css`. `src/styles/base.css` styles bare elements from the semantic tokens; the reset is exempt, as it only
-normalises browsers.
+normalises browsers. `base.css` also holds the patterns more than one component uses, so jscpd never finds them twice:
+`.display` and `.control`, `.linked-card` with its `.card-link`, `.facts`, `.secondary`, `.notice`, `.well`, `.scrim`,
+`.avatar` and `.quiet` (a button that reads as a link).
 
 Type is Bricolage Grotesque for display and Instrument Sans for text, self-hosted from Fontsource.
 
@@ -80,7 +104,8 @@ Beyond the linter:
 - **Duplication.** jscpd fails on any clone of 30 tokens and 3 lines or more, in two runs. The first finds exact copies
   in everything: TypeScript, tests, Vue, CSS and HTML. The second finds copies with renamed identifiers in TypeScript,
   tests included. CSS and Vue stay out of the second run: a token-built stylesheet is nothing but property and token
-  names, so once names are ignored, any few declarations match any others. Extract the shared code; never raise the
+  names, so once names are ignored, any few declarations match any others. Both runs skip `import` statements: two files
+  importing the same modules share no logic, and there is nothing to extract. Extract the shared code; never raise the
   threshold.
 - **Dead code.** knip fails on unused files, exports, types and dependencies.
 - **CSS.** stylelint's standard config, plus no IDs, no `!important`, no named colours and a specificity cap. A
