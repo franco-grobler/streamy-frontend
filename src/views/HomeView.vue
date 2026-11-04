@@ -24,11 +24,3 @@ const now = new Date();
 		</ul>
 	</section>
 </template>
-
-<style scoped>
-.video-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min-inline)), 1fr));
-	gap: var(--space-8) var(--space-6);
-}
-</style>

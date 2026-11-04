@@ -101,10 +101,11 @@
 			{
 				"treatMethodsAsReadonly": true,
 				"allow": [
+					// vue-router's history and route locations, as the router, its guards and a route's props() hand them over.
 					{
 						"from": "package",
 						"package": "vue-router",
-						"name": ["RouterHistory", "RouteLocationNormalizedLoadedGeneric"]
+						"name": ["RouterHistory", "RouteLocationNormalizedLoadedGeneric", "RouteLocationNormalizedGeneric"]
 					},
 					// hey-api's HTTP client (src/api/generated): an object of methods and interceptors.
 					{ "from": "file", "name": "Client" },

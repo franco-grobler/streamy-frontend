@@ -1,19 +1,17 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { Plugin } from 'vue';
-import type { Router } from 'vue-router';
 
 import { HTTP_OK } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
 import App from '@/App.vue';
-import { memoryRouter } from '@/router/testing';
+import { memoryRouter, type Routed, routerAt } from '@/router/testing';
 
 /** The home page loads the trending feed; an empty one is all these tests need. */
 const emptyFeed = (): Plugin => stubApi({ '/feed/trending': [[HTTP_OK, { items: [] }]] }).plugin;
 
-const mountAt = async (path: string): Promise<{ wrapper: VueWrapper; router: Router }> => {
-	const router = memoryRouter();
-	await router.push(path);
+const mountAt = async (path: string): Promise<Routed> => {
+	const router = await routerAt(path);
 	// Attached to the document, so focus can move; vitest.setup.ts unmounts it after the test.
 	const wrapper = mount(App, { global: { plugins: [router, emptyFeed()] }, attachTo: document.body });
 	await flushPromises();
