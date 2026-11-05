@@ -184,13 +184,18 @@ button:hover,
 	gap: var(--space-8) var(--space-6);
 }
 
-/* A text field: outlined, with a control's radius, in the page's own colours. */
+/* Outlined, with a control's radius: a text field, and a panel that opens from one. */
+.field,
+.popup {
+	border: var(--border-width) solid var(--color-border);
+	border-radius: var(--radius-control);
+}
+
+/* A text field, in the page's own colours. */
 .field {
 	min-inline-size: 0;
 	padding-block: var(--space-2);
 	padding-inline: var(--space-3);
-	border: var(--border-width) solid var(--color-border);
-	border-radius: var(--radius-control);
 	background-color: var(--color-bg);
 	color: var(--color-text);
 	font: inherit;
@@ -198,4 +203,11 @@ button:hover,
 
 .field::placeholder {
 	color: var(--color-text-muted);
+}
+
+/* A panel that opens over the page, such as the suggestions under the search box. */
+.popup {
+	z-index: var(--z-overlay);
+	background-color: var(--color-surface);
+	box-shadow: var(--shadow-overlay);
 }

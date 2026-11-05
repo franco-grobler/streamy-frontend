@@ -68,3 +68,10 @@ export const stubRoutes = (routes: Routes): FetchStub => {
 	}
 	return answering((pathname) => responders.get(pathname) ?? respondWith([], pathname));
 };
+
+/** Each request's query parameters `names`, as `value | value`; an absent one is empty. */
+export const paramsOf = (requests: readonly Request[], names: readonly string[]): readonly string[] =>
+	requests.map((request) => {
+		const query = new URL(request.url).searchParams;
+		return names.map((name) => query.get(name) ?? '').join(' | ');
+	});

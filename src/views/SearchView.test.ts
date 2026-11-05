@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { HTTP_OK } from '@/api/testing/http';
 import { mountWithApi } from '@/api/testing/mount-with-api';
-import type { Answer } from '@/api/testing/stub-fetch';
+import { type Answer, paramsOf } from '@/api/testing/stub-fetch';
 import App from '@/App.vue';
 import { routerAt } from '@/router/testing';
 
@@ -33,11 +33,7 @@ const visit = async (path: string, ...answers: readonly Answer[]): Promise<Visit
 	);
 	return {
 		wrapper,
-		searches: () =>
-			sentRequests().map((request) => {
-				const query = new URL(request.url).searchParams;
-				return [query.get('q'), query.get('type'), query.get('cursor')].join(' | ');
-			}),
+		searches: () => paramsOf(sentRequests(), ['q', 'type', 'cursor']),
 	};
 };
 
