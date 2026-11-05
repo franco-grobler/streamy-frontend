@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { useApi } from '@/api/plugin';
 import CommentThread from '@/components/CommentThread.vue';
 import PagedList from '@/components/PagedList.vue';
-import { usePages } from '@/composables/use-pages';
+import { useVideoPages } from '@/composables/use-video-pages';
 
 const { videoId } = defineProps<{ videoId: string }>();
 
-const api = useApi();
-const pages = usePages(
-	async (query) => api.comments.listComments(videoId, query),
+const pages = useVideoPages(
 	() => videoId,
+	async (api, id, query) => api.comments.listComments(id, query),
 );
 const now = new Date();
 </script>

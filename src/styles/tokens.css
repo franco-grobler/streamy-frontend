@@ -108,8 +108,9 @@
 	/* Video frames: the shape of a card's thumbnail and of the player. */
 	--ratio-video: 16 / 9;
 
-	/* The watch page: wide enough for a large player, narrow enough that the title below it is in view on a laptop. */
-	--watch-max-inline: 72rem;
+	/* The watch page's up-next column, and the least of the width the video keeps before the column goes below it. */
+	--up-next-inline: 22rem;
+	--watch-main-min: 60%;
 
 	/* The tallest the player gets: on a short screen, the header above it and the title below it still fit. */
 	--stage-max-block: 80dvh;

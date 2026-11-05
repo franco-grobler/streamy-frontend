@@ -6,7 +6,7 @@ import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Routes } from '@/api/testing/stub-fetch';
 import VideoPlayer from '@/components/VideoPlayer.vue';
-import { memoryRouter } from '@/router/testing';
+import { routerAt } from '@/router/testing';
 import WatchView from '@/views/WatchView.vue';
 
 const VIDEO_ID = video().id;
@@ -15,8 +15,8 @@ const VIDEO_PATH = `/videos/${VIDEO_ID}`;
 const STATS_PATH = `/videos/${VIDEO_ID}/stats`;
 const CHANNEL_PATH = `/channels/${channel().id}`;
 
-/** The player and the comments have their own tests, and ask for their own data: here they are stand-ins. */
-const PLAYER_STUB = { VideoPlayer: true, VideoComments: true };
+/** The player, the comments and up next have their own tests, and ask for their own data: here they are stand-ins. */
+const PLAYER_STUB = { VideoPlayer: true, VideoComments: true, UpNext: true };
 
 /** Every request the page makes for a video, answered. */
 const answered = (id = VIDEO_ID): Routes => ({
@@ -28,7 +28,8 @@ const answered = (id = VIDEO_ID): Routes => ({
 /** The watch page for the fixture video, with the API answering from `routes`, once its requests have settled. */
 const mountWatch = async (routes: Routes): Promise<{ wrapper: VueWrapper; paths: () => readonly string[] }> => {
 	const { plugin, sentRequests } = stubApi(routes);
-	const plugins = [memoryRouter(), plugin];
+	// Already at the video, so no first navigation retitles the document behind the page's back.
+	const plugins = [await routerAt(`/watch/${VIDEO_ID}`), plugin];
 	const wrapper = mount(WatchView, { props: { id: VIDEO_ID }, global: { plugins, stubs: PLAYER_STUB } });
 	await flushPromises();
 	const paths = (): readonly string[] => sentRequests().map((request) => new URL(request.url).pathname);

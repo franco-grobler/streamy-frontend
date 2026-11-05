@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, watchEffect } from 'vue';
-import { RouterLink } from 'vue-router';
 
 import { ApiError } from '@/api/api-error';
 import { useApi } from '@/api/plugin';
+import UpNext from '@/components/UpNext.vue';
 import VideoComments from '@/components/VideoComments.vue';
 import VideoDetails from '@/components/VideoDetails.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
+import VideoUnavailable from '@/components/VideoUnavailable.vue';
 import { useAsync } from '@/composables/use-async';
 import { documentTitle } from '@/router';
-import { RouteName } from '@/router/routes';
 
 const { id } = defineProps<{ id: string }>();
 
@@ -49,29 +49,31 @@ const retry = (): void => {
 </script>
 
 <template>
-	<article v-if="video.status === 'ready'" class="watch" aria-labelledby="watch-title">
-		<VideoPlayer :video-id="id" :poster="video.data.thumbnailUrl" />
-		<VideoDetails :video="video.data" :counts="counts" />
-		<VideoComments :video-id="id" />
-	</article>
-	<p v-else-if="video.status === 'loading'" role="status">Loading the video…</p>
-	<section v-else-if="missing" class="notice" aria-labelledby="missing-title">
-		<h1 id="missing-title">This video isn't available</h1>
-		<p>It may have been removed, or it's private.</p>
-		<RouterLink :to="{ name: RouteName.Home }">Go to the home page</RouterLink>
-	</section>
-	<div v-else class="notice" role="alert">
-		<h1>The video could not be loaded</h1>
-		<p>Check your connection and try again.</p>
-		<button type="button" @click="retry">Try again</button>
+	<div v-if="video.status === 'ready'" class="watch-layout">
+		<article class="watch" aria-labelledby="watch-title">
+			<VideoPlayer :video-id="id" :poster="video.data.thumbnailUrl" />
+			<VideoDetails :video="video.data" :counts="counts" />
+			<VideoComments :video-id="id" />
+		</article>
+		<UpNext :video-id="id" />
 	</div>
+	<p v-else-if="video.status === 'loading'" role="status">Loading the video…</p>
+	<VideoUnavailable v-else :missing="missing" @retry="retry" />
 </template>
 
 <style scoped>
+/* The video and its up-next column, side by side while the video keeps most of the width, one above the other after. */
+.watch-layout {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-8);
+}
+
 .watch {
 	display: grid;
+	flex: 999 1 0;
+	align-content: start;
 	gap: var(--space-4);
-	max-inline-size: var(--watch-max-inline);
-	margin-inline: auto;
+	min-inline-size: var(--watch-main-min);
 }
 </style>
