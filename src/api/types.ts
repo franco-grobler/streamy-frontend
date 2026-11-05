@@ -1,6 +1,7 @@
 import type {
 	GetChannelResponse,
 	ListCommentsResponse,
+	SearchResponse,
 	GetPlaybackResponse,
 	GetTrendingFeedResponse,
 	GetVideoResponse,
@@ -24,3 +25,6 @@ export type Playback = GetPlaybackResponse;
 
 /** A comment, top-level or a reply, with its author's display fields when they could be fetched. */
 export type Comment = ListCommentsResponse['items'][number];
+
+/** One search result: a video, a channel or a playlist, by its `type`. */
+export type SearchResult = SearchResponse['items'][number];

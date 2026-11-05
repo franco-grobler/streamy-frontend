@@ -4,6 +4,7 @@ import type { RouteRecordRaw } from 'vue-router';
 export const RouteName = {
 	Home: 'home',
 	Watch: 'watch',
+	Search: 'search',
 	NotFound: 'not-found',
 } as const;
 
@@ -23,6 +24,17 @@ export const routes: readonly RouteRecordRaw[] = [
 		component: async () => import('@/views/WatchView.vue'),
 		props: true,
 		meta: { title: 'Watch' },
+	},
+	{
+		path: '/search',
+		name: RouteName.Search,
+		component: async () => import('@/views/SearchView.vue'),
+		// The search is in the query, so a results page can be bookmarked and shared; anything but one string is none.
+		props: (route) => {
+			const { q } = route.query;
+			return { q: typeof q === 'string' ? q.trim() : '' };
+		},
+		meta: { title: 'Search' },
 	},
 	{
 		path: '/:pathMatch(.*)*',

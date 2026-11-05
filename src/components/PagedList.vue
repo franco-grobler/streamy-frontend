@@ -7,6 +7,7 @@ const {
 	pages,
 	noun,
 	quiet = false,
+	grid = false,
 } = defineProps<{
 	/** The list, a page at a time, as usePages loads it. */
 	pages: Pages<TItem>;
@@ -14,9 +15,15 @@ const {
 	noun: string;
 	/** A quiet button, for a list inside other content. */
 	quiet?: boolean;
+	/** Lays the items out as the grid of video cards, not one under another. */
+	grid?: boolean;
 }>();
 
-defineSlots<{ item: (scope: { item: TItem }) => unknown }>();
+defineSlots<{
+	item: (scope: { item: TItem }) => unknown;
+	/** What to say when the list has nothing in it; "No {noun} yet." by default. */
+	empty?: () => unknown;
+}>();
 
 const list = useTemplateRef<HTMLOListElement>('list');
 const items = computed(() => pages.items.value);
@@ -47,13 +54,15 @@ const showMore = async (): Promise<void> => {
 </script>
 
 <template>
-	<ol v-if="items.length > 0" ref="list" class="paged-list" role="list">
+	<ol v-if="items.length > 0" ref="list" :class="grid ? 'video-grid' : 'paged-list'" role="list">
 		<li v-for="item in items" :key="item.id" tabindex="-1">
 			<slot name="item" :item="item" />
 		</li>
 	</ol>
 	<p v-else-if="status === 'loading'" role="status">Loading {{ noun }}…</p>
-	<p v-else-if="status === 'ready'">No {{ noun }} yet.</p>
+	<p v-else-if="status === 'ready'">
+		<slot name="empty">No {{ noun }} yet.</slot>
+	</p>
 	<p v-if="status === 'error'" role="alert">
 		{{ items.length === 0 ? 'The' : 'More' }} {{ noun }} could not be loaded. Check your connection and try again.
 	</p>

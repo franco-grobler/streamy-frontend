@@ -176,3 +176,26 @@ button:hover,
 	color: var(--color-accent-hover);
 	text-decoration: underline;
 }
+
+/* Video cards, as many to a row as fit, down to one on a phone. */
+.video-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min-inline)), 1fr));
+	gap: var(--space-8) var(--space-6);
+}
+
+/* A text field: outlined, with a control's radius, in the page's own colours. */
+.field {
+	min-inline-size: 0;
+	padding-block: var(--space-2);
+	padding-inline: var(--space-3);
+	border: var(--border-width) solid var(--color-border);
+	border-radius: var(--radius-control);
+	background-color: var(--color-bg);
+	color: var(--color-text);
+	font: inherit;
+}
+
+.field::placeholder {
+	color: var(--color-text-muted);
+}

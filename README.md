@@ -88,7 +88,7 @@ stylelint enforces both rules: a literal value where a token belongs, or a `var(
 fails `lint:css`. `src/styles/base.css` styles bare elements from the semantic tokens; the reset is exempt, as it only
 normalises browsers. `base.css` also holds the patterns more than one component uses, so jscpd never finds them twice:
 `.display` and `.control`, `.linked-card` with its `.card-link`, `.facts`, `.secondary`, `.notice`, `.well`, `.scrim`,
-`.avatar` and `.quiet` (a button that reads as a link).
+`.avatar`, `.quiet` (a button that reads as a link), `.video-grid` and `.field` (a text field).
 
 Type is Bricolage Grotesque for display and Instrument Sans for text, self-hosted from Fontsource.
 
