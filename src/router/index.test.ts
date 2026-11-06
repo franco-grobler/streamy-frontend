@@ -57,3 +57,25 @@ describe(createAppRouter, () => {
 		expect(router.options.history.base).toBe('');
 	});
 });
+
+/** The props the watch route gives its view at `path`. */
+const watchProps = async (path: string): Promise<unknown> => {
+	const router = createAppRouter(createMemoryHistory());
+	await router.push(path);
+	const [record] = router.currentRoute.value.matched;
+	const props = record?.props['default'];
+	return typeof props === 'function' ? props(router.currentRoute.value) : props;
+};
+
+describe('watch route', () => {
+	it.each([
+		['a playlist', '?list=4d5e6f70-8192-4a3b-9c4d-5e6f708192a3', '4d5e6f70-8192-4a3b-9c4d-5e6f708192a3'],
+		['no playlist', '', undefined],
+		['a list that is not a playlist id', '?list=junk', undefined],
+	])('gives the watch page the video and %s', async (_case, search, list) => {
+		await expect(watchProps(`/watch/6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6${search}`)).resolves.toStrictEqual({
+			id: '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6',
+			list,
+		});
+	});
+});

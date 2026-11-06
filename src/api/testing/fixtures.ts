@@ -119,3 +119,7 @@ export const playlistItem = (index: number, videoId: string): PlaylistItem => ({
 
 /** The id of the video at `index` (from 1) in the fixture playlist. */
 export const playlistVideoId = (index: number): string => `6f1c2a9e-3b4d-4c5e-8f60-71829300000${String(index)}`;
+
+/** The first `count` items of the fixture playlist, in order, each holding its own video. */
+export const playlistItems = (count: number): PlaylistItem[] =>
+	Array.from({ length: count }, (_unused, index) => playlistItem(index + 1, playlistVideoId(index + 1)));

@@ -111,6 +111,9 @@
 	/* A page that is a list of rows, such as a playlist: narrower than the watch page, which has a player to fit. */
 	--list-max-inline: 56rem;
 
+	/* The playlist panel's list on the watch page: three entries and a peek of the next, the rest a scroll away. */
+	--playlist-entries-max-block: 21rem;
+
 	/* Video frames: the shape of a card's thumbnail and of the player. */
 	--ratio-video: 16 / 9;
 

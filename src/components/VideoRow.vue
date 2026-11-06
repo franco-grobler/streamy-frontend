@@ -3,11 +3,13 @@ import { RouterLink } from 'vue-router';
 
 import VideoThumbnail from '@/components/VideoThumbnail.vue';
 import { formatAge } from '@/lib/format';
-import { RouteName } from '@/router/routes';
+import { watchLocation } from '@/router/locations';
 
 // Taken field by field, so a video's own record, a feed item or a search result can each be shown without converting.
-const { videoId, title, thumbnailUrl, durationSeconds, channelTitle, publishedAt, now } = defineProps<{
+const { videoId, playlistId, title, thumbnailUrl, durationSeconds, channelTitle, publishedAt, now } = defineProps<{
 	videoId: string;
+	/** The playlist the video is watched within, if any. */
+	playlistId?: string | undefined;
 	title: string;
 	thumbnailUrl?: string | undefined;
 	durationSeconds?: number | undefined;
@@ -24,7 +26,7 @@ const { videoId, title, thumbnailUrl, durationSeconds, channelTitle, publishedAt
 		<VideoThumbnail :url="thumbnailUrl" :duration-seconds="durationSeconds" />
 		<div class="text">
 			<h3 class="card-title">
-				<RouterLink class="card-link" :to="{ name: RouteName.Watch, params: { id: videoId } }">
+				<RouterLink class="card-link" :to="watchLocation(videoId, playlistId)">
 					{{ title }}
 				</RouterLink>
 			</h3>

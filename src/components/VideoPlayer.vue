@@ -10,10 +10,21 @@ import { attachStream, type Detach } from '@/lib/attach-stream';
 import { formatLanguage } from '@/lib/format';
 import { PlaybackReport } from '@/lib/playback-report';
 
-const { videoId, poster } = defineProps<{
+const {
+	videoId,
+	poster,
+	autoplay = false,
+} = defineProps<{
 	videoId: string;
 	/** Shown until the video plays, and behind anything said about it. */
 	poster?: string | undefined;
+	/** Starts playing as soon as it can, as when a playlist moves on to its next video. */
+	autoplay?: boolean;
+}>();
+
+const emit = defineEmits<{
+	/** The video played to its end. */
+	ended: [];
 }>();
 
 type Caption = NonNullable<Playback['captions']>[number];
@@ -137,7 +148,9 @@ const retry = (): void => {
 			playsinline
 			crossorigin="anonymous"
 			:poster="poster"
+			:autoplay="autoplay"
 			@error="interrupt"
+			@ended="emit('ended')"
 		>
 			<track
 				v-for="caption in state.data.captions"

@@ -1,11 +1,11 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { channel, playlist, playlistItem, playlistVideoId, video } from '@/api/testing/fixtures';
+import { channel, playlist, playlistItem, playlistItems, playlistVideoId, video } from '@/api/testing/fixtures';
 import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { mountWithApi } from '@/api/testing/mount-with-api';
+import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import { stubApi } from '@/api/testing/stub-api';
-import type { Answer, Routes } from '@/api/testing/stub-fetch';
+import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
 import PageProblem from '@/components/PageProblem.vue';
 import { memoryRouter, withRouter } from '@/router/testing';
 import PlaylistView from '@/views/PlaylistView.vue';
@@ -24,7 +24,7 @@ const answer = (count: number, nextCursor?: string, overrides: Readonly<Record<s
 	{
 		playlist: { ...playlist(count), ...overrides },
 		items: {
-			items: Array.from({ length: count }, (_unused, index) => playlistItem(index + 1, playlistVideoId(index + 1))),
+			items: playlistItems(count),
 			nextCursor,
 		},
 	},
@@ -39,22 +39,17 @@ const videos = (count: number): Routes =>
 		}),
 	);
 
-const mountPlaylist = async (
-	routes: Routes,
-): Promise<{ wrapper: VueWrapper; sentRequests: () => readonly Request[] }> =>
+const mountPlaylist = async (routes: Routes): Promise<MountedWithApi> =>
 	mountWithApi({ [`/channels/${channel().id}`]: [[HTTP_OK, channel()]], ...routes }, () =>
 		mount(PlaylistView, { props: { id: PLAYLIST_ID }, ...withRouter() }),
 	);
 
 /** The page for a playlist answered with `answers` in turn, and nothing else. */
-const withPlaylist = async (
-	...answers: readonly Answer[]
-): Promise<{ wrapper: VueWrapper; sentRequests: () => readonly Request[] }> =>
+const withPlaylist = async (...answers: readonly Answer[]): Promise<MountedWithApi> =>
 	mountPlaylist({ [PLAYLIST_PATH]: answers });
 
 /** The page for the fixture playlist of two videos, all answered. */
-const twoSwims = async (): Promise<{ wrapper: VueWrapper; sentRequests: () => readonly Request[] }> =>
-	mountPlaylist({ [PLAYLIST_PATH]: [answer(2)], ...videos(2) });
+const twoSwims = async (): Promise<MountedWithApi> => mountPlaylist({ [PLAYLIST_PATH]: [answer(2)], ...videos(2) });
 
 const titlesOf = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('h3').map((title) => title.text());
 
@@ -77,12 +72,12 @@ describe('playlist page', () => {
 		expect(document.title).toBe('Winter swims · Streamy');
 	});
 
-	it('lists its videos in order, numbered, each opening the video', async () => {
+	it('lists its videos in order, numbered, each opening the video within the playlist', async () => {
 		const { wrapper } = await twoSwims();
 
 		expect(wrapper.findAll('.position').map((position) => position.text())).toStrictEqual(['1', '2']);
 		expect(titlesOf(wrapper)).toStrictEqual(['Swim 1', 'Swim 2']);
-		expect(wrapper.get('h3 a').attributes('href')).toBe(`/watch/${playlistVideoId(1)}`);
+		expect(wrapper.get('h3 a').attributes('href')).toBe(`/watch/${playlistVideoId(1)}?list=${PLAYLIST_ID}`);
 	});
 
 	it.each([
@@ -109,11 +104,7 @@ describe('playlist page items', () => {
 		await wrapper.get('button.more').trigger('click');
 		await flushPromises();
 
-		expect(
-			sentRequests()
-				.filter((request) => request.url.includes('/items'))
-				.map((request) => new URL(request.url).search),
-		).toStrictEqual(['?cursor=after-1']);
+		expect(paramsOf(sentRequests(), ['cursor', 'limit'], ITEMS_PATH)).toStrictEqual(['after-1 | ']);
 		expect(titlesOf(wrapper)).toStrictEqual(['Swim 1', 'Swim 2']);
 	});
 

@@ -11,6 +11,7 @@ export const RouteName = {
 
 /** A UUID, as the API identifies videos and playlists: anything else in their URLs is a page that does not exist. */
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const IS_UUID = new RegExp(`^${UUID}$`, 'iu');
 
 export const routes: readonly RouteRecordRaw[] = [
 	{
@@ -23,7 +24,11 @@ export const routes: readonly RouteRecordRaw[] = [
 		path: `/watch/:id(${UUID})`,
 		name: RouteName.Watch,
 		component: async () => import('@/views/WatchView.vue'),
-		props: true,
+		// A video watched within a playlist carries it as ?list=; anything but one UUID there is no playlist.
+		props: (route) => {
+			const { list } = route.query;
+			return { id: route.params['id'], list: typeof list === 'string' && IS_UUID.test(list) ? list : undefined };
+		},
 		meta: { title: 'Watch' },
 	},
 	{

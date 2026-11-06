@@ -51,6 +51,7 @@ const lastStream = (): Stream | undefined => vi.mocked(attachStream).mock.lastCa
 interface PlayerProps {
 	readonly videoId: string;
 	readonly poster?: string | undefined;
+	readonly autoplay?: boolean;
 }
 
 const WITH_POSTER: PlayerProps = { videoId: VIDEO_ID, poster: POSTER };
@@ -227,5 +228,17 @@ describe('video player, reporting the viewing', () => {
 			'POST /playback/sessions',
 			`DELETE /playback/sessions/${session.id}`,
 		]);
+	});
+});
+
+describe('video player, starting and ending', () => {
+	it('starts by itself when asked to, and says when the video has ended', async () => {
+		streamsAttach();
+		const { wrapper } = renderPlayer(PLAYABLE, { ...WITH_POSTER, autoplay: true });
+		await flushPromises();
+		await wrapper.get('video').trigger('ended');
+
+		expect(wrapper.get('video').attributes()).toHaveProperty('autoplay');
+		expect(wrapper.emitted('ended')).toHaveLength(1);
 	});
 });

@@ -3,7 +3,7 @@ import { config, flushPromises, type VueWrapper } from '@vue/test-utils';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Routes } from '@/api/testing/stub-fetch';
 
-interface MountedWithApi {
+export interface MountedWithApi {
 	readonly wrapper: VueWrapper;
 	readonly sentRequests: () => readonly Request[];
 }

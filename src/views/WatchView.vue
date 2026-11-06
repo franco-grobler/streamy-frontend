@@ -6,11 +6,15 @@ import PageProblem from '@/components/PageProblem.vue';
 import UpNext from '@/components/UpNext.vue';
 import VideoComments from '@/components/VideoComments.vue';
 import VideoDetails from '@/components/VideoDetails.vue';
-import VideoPlayer from '@/components/VideoPlayer.vue';
+import WatchStage from '@/components/WatchStage.vue';
 import { useAsync } from '@/composables/use-async';
 import { usePageTitle } from '@/composables/use-page-title';
 
-const { id } = defineProps<{ id: string }>();
+const { id, list } = defineProps<{
+	id: string;
+	/** The playlist the video is watched within, played through from it. */
+	list?: string | undefined;
+}>();
 
 const api = useApi();
 // Both start at once, and again when the route moves to another video.
@@ -36,8 +40,9 @@ const retry = (): void => {
 <template>
 	<div v-if="video.status === 'ready'" class="watch-layout">
 		<article class="watch" aria-labelledby="watch-title">
-			<VideoPlayer :video-id="id" :poster="video.data.thumbnailUrl" />
-			<VideoDetails :video="video.data" :counts="counts" />
+			<WatchStage :video-id="id" :poster="video.data.thumbnailUrl" :list="list">
+				<VideoDetails :video="video.data" :counts="counts" />
+			</WatchStage>
 			<VideoComments :video-id="id" />
 		</article>
 		<UpNext :video-id="id" />

@@ -70,6 +70,7 @@ describe('watch page content', () => {
 		expect(wrapper.getComponent(VideoPlayer).props()).toStrictEqual({
 			videoId: VIDEO_ID,
 			poster: video().thumbnailUrl,
+			autoplay: false,
 		});
 		expect(wrapper.get('h1').text()).toBe('Night swim in the Atlantic');
 		expect(wrapper.get('.byline').text()).toBe('Cold Water Club@coldwaterclub');
@@ -97,7 +98,11 @@ describe('watch page content', () => {
 		const bare = { ...video(), thumbnailUrl: undefined, publishedAt: undefined, description: undefined };
 		const { wrapper } = await mountWatch({ ...answered(), [VIDEO_PATH]: [[HTTP_OK, bare]] });
 
-		expect(wrapper.getComponent(VideoPlayer).props()).toStrictEqual({ videoId: VIDEO_ID, poster: undefined });
+		expect(wrapper.getComponent(VideoPlayer).props()).toStrictEqual({
+			videoId: VIDEO_ID,
+			poster: undefined,
+			autoplay: false,
+		});
 		expect(wrapper.find('time').exists()).toBe(false);
 		expect(wrapper.find('.description').exists()).toBe(false);
 	});

@@ -108,6 +108,7 @@ button,
 	background-color: var(--color-accent);
 	color: var(--color-on-accent);
 	font-weight: var(--weight-semibold);
+	text-decoration: none;
 	transition: background-color var(--duration-quick) var(--ease-standard);
 }
 

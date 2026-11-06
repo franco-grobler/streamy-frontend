@@ -2,7 +2,7 @@
 import { useApi } from '@/api/plugin';
 import type { PlaylistPage } from '@/api/types';
 import PagedList from '@/components/PagedList.vue';
-import PlaylistVideo from '@/components/PlaylistVideo.vue';
+import PlaylistEntry from '@/components/PlaylistEntry.vue';
 import { usePages } from '@/composables/use-pages';
 
 const { playlistId, firstPage } = defineProps<{
@@ -22,24 +22,8 @@ const now = new Date();
 <template>
 	<PagedList :pages="pages" noun="videos">
 		<template #item="{ item, index }">
-			<div class="playlist-entry gutter-row">
-				<span class="position secondary">{{ index + 1 }}</span>
-				<!-- A deleted or private video keeps its place, so the list does not silently lose it. -->
-				<p v-if="item.unavailable" class="secondary">This video is unavailable.</p>
-				<PlaylistVideo v-else :video-id="item.videoId" :now="now" />
-			</div>
+			<PlaylistEntry :item="item" :position="index + 1" :playlist-id="playlistId" :now="now" />
 		</template>
 		<template #empty>This playlist has no videos yet.</template>
 	</PagedList>
 </template>
-
-<style scoped>
-.playlist-entry {
-	align-items: center;
-}
-
-.position {
-	font-variant-numeric: tabular-nums;
-	text-align: center;
-}
-</style>

@@ -4,7 +4,12 @@ import { useApi } from '@/api/plugin';
 import VideoRow from '@/components/VideoRow.vue';
 import { useAsync } from '@/composables/use-async';
 
-const { videoId, now } = defineProps<{ videoId: string; now: Date }>();
+const { videoId, playlistId, now } = defineProps<{
+	videoId: string;
+	/** The playlist the video is watched within, if any. */
+	playlistId?: string | undefined;
+	now: Date;
+}>();
 
 const api = useApi();
 // A playlist's items name their videos and nothing more, and the API has no batch lookup: each fetches its own.
@@ -18,6 +23,7 @@ const { state } = useAsync(
 	<VideoRow
 		v-if="state.status === 'ready'"
 		:video-id="videoId"
+		:playlist-id="playlistId"
 		:title="state.data.title"
 		:thumbnail-url="state.data.thumbnailUrl"
 		:duration-seconds="state.data.durationSeconds"
