@@ -14,5 +14,5 @@ export class ApiError<TBody = unknown> extends Error {
 	}
 }
 
-/** Whether `error` is the API saying there is no such thing, or that the caller may not know it exists. */
+/** Whether `error` is the API answering that there is no such thing, or none the caller may see. */
 export const isNotFound = (error: unknown): boolean => error instanceof ApiError && error.status === HTTP_NOT_FOUND;

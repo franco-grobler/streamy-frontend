@@ -241,7 +241,8 @@ button:hover,
 	font-size: var(--text-2xl);
 }
 
-/* Text its author broke into lines and paragraphs, such as a description: the breaks are kept. */
-.kept-lines {
+/* Text as its author typed it, in a description or a comment: their line breaks are kept, and long links wrap. */
+.as-typed {
+	overflow-wrap: anywhere;
 	white-space: pre-line;
 }

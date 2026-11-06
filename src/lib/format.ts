@@ -35,6 +35,13 @@ export const formatReplies = counted('reply', 'replies');
 
 export const formatVideos = counted('video', 'videos');
 
+export const formatSubscribers = counted('subscriber', 'subscribers');
+
+const monthYear = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
+
+/** When a channel was made: `Joined October 2024`. */
+export const formatJoined = (iso: string): string => `Joined ${monthYear.format(new Date(iso))}`;
+
 /** Each unit and how many seconds it holds, largest first: an age is told in the largest unit it fills. */
 const UNITS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
 	['year', SECONDS_PER_YEAR],

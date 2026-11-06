@@ -6,12 +6,16 @@ export const RouteName = {
 	Watch: 'watch',
 	Search: 'search',
 	Playlist: 'playlist',
+	Channel: 'channel',
 	NotFound: 'not-found',
 } as const;
 
 /** A UUID, as the API identifies videos and playlists: anything else in their URLs is a page that does not exist. */
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const IS_UUID = new RegExp(`^${UUID}$`, 'iu');
+
+/** A channel's handle, as the API allows them: anything else after a `/@` is a page that does not exist. */
+const HANDLE = '@[A-Za-z0-9._-]{3,30}';
 
 export const routes: readonly RouteRecordRaw[] = [
 	{
@@ -48,6 +52,13 @@ export const routes: readonly RouteRecordRaw[] = [
 			return { q: typeof q === 'string' ? q.trim() : '' };
 		},
 		meta: { title: 'Search' },
+	},
+	{
+		path: `/:handle(${HANDLE})`,
+		name: RouteName.Channel,
+		component: async () => import('@/views/ChannelView.vue'),
+		props: true,
+		meta: { title: 'Channel' },
 	},
 	{
 		path: '/:pathMatch(.*)*',

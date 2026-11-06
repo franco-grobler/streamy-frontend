@@ -2,18 +2,15 @@
 import { useApi } from '@/api/plugin';
 import PagedList from '@/components/PagedList.vue';
 import VideoCard from '@/components/VideoCard.vue';
-import { usePages } from '@/composables/use-pages';
-import { videoResults } from '@/lib/search-results';
+import { mapPage, usePages } from '@/composables/use-pages';
+import { videoResults } from '@/lib/video-cards';
 
 const { q } = defineProps<{ q: string }>();
 
 const api = useApi();
 // Videos only, for now: channels and playlists come with pages of their own to link to.
 const pages = usePages(
-	async (query) => {
-		const page = await api.search.search({ ...query, q, type: 'video' });
-		return { items: videoResults(page.items), nextCursor: page.nextCursor };
-	},
+	async (query) => mapPage(await api.search.search({ ...query, q, type: 'video' }), videoResults),
 	() => q,
 );
 const now = new Date();

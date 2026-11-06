@@ -4,10 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { channel, playlist, playlistItem, playlistItems, playlistVideoId, video } from '@/api/testing/fixtures';
 import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
-import { stubApi } from '@/api/testing/stub-api';
 import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
 import PageProblem from '@/components/PageProblem.vue';
-import { memoryRouter, withRouter } from '@/router/testing';
+import { withRouter, withRouterAndApi } from '@/router/testing';
 import PlaylistView from '@/views/PlaylistView.vue';
 
 const PLAYLIST_ID = playlist().id;
@@ -55,10 +54,7 @@ const titlesOf = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('h3
 
 describe('playlist page', () => {
 	it('says it is loading until the playlist arrives', () => {
-		const wrapper = mount(PlaylistView, {
-			props: { id: PLAYLIST_ID },
-			global: { plugins: [memoryRouter(), stubApi({}).plugin] },
-		});
+		const wrapper = mount(PlaylistView, { props: { id: PLAYLIST_ID }, ...withRouterAndApi() });
 		expect(wrapper.text()).toBe('Loading the playlist…');
 	});
 
@@ -68,7 +64,7 @@ describe('playlist page', () => {
 		expect(wrapper.get('h1').text()).toBe('Winter swims');
 		expect(wrapper.get('.byline').text()).toContain('Cold Water Club');
 		expect(wrapper.get('.facts').text()).toBe('2 videos');
-		expect(wrapper.get('.kept-lines').text()).toBe(playlist().description);
+		expect(wrapper.get('.as-typed').text()).toBe(playlist().description);
 		expect(document.title).toBe('Winter swims · Streamy');
 	});
 

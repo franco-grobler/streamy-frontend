@@ -30,7 +30,7 @@ const { comment, now, replyingTo } = defineProps<{
 					<span v-if="comment.hearted">Hearted by the creator</span>
 				</p>
 				<p v-if="replyingTo" class="reply-to secondary">Replying to {{ replyingTo }}</p>
-				<p class="text">{{ comment.text }}</p>
+				<p class="text as-typed">{{ comment.text }}</p>
 				<p class="counts facts secondary">
 					<span>{{ formatLikes(comment.likes) }}</span>
 					<span v-if="comment.replyCount">{{ formatReplies(comment.replyCount) }}</span>
@@ -50,11 +50,5 @@ const { comment, now, replyingTo } = defineProps<{
 
 .author {
 	font-weight: var(--weight-semibold);
-}
-
-/* Commenters break their text into lines, and paste long links: the breaks are kept, the links wrap. */
-.text {
-	overflow-wrap: anywhere;
-	white-space: pre-line;
 }
 </style>

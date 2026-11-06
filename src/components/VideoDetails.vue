@@ -21,7 +21,7 @@ const now = new Date();
 			<time v-if="video.publishedAt" :datetime="video.publishedAt">{{ formatAge(video.publishedAt, now) }}</time>
 			<span v-if="counts">{{ formatLikes(counts.likes) }}</span>
 		</p>
-		<p v-if="video.description" class="description kept-lines">{{ video.description }}</p>
+		<p v-if="video.description" class="description as-typed">{{ video.description }}</p>
 	</section>
 </template>
 

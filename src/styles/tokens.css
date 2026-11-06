@@ -130,6 +130,9 @@
 	/* The header's search box: wide enough for a long search, not so wide that it reads as the page's content. */
 	--search-max-inline: 36rem;
 
+	/* A channel's banner: a wide strip across the top of its page. */
+	--ratio-banner: 6 / 1;
+
 	/* Radius follows hierarchy: tight on controls, softer on media, round on chips. */
 	--radius-control: 0.375rem;
 	--radius-media: 0.625rem;

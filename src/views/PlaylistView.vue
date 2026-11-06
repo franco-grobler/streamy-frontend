@@ -28,7 +28,7 @@ usePageTitle(() => (state.value.status === 'ready' ? state.value.data.playlist.t
 				<span v-if="state.data.playlist.visibility === 'unlisted'">Unlisted</span>
 				<span v-else-if="state.data.playlist.visibility === 'private'">Private</span>
 			</p>
-			<p v-if="state.data.playlist.description" class="kept-lines">{{ state.data.playlist.description }}</p>
+			<p v-if="state.data.playlist.description" class="as-typed">{{ state.data.playlist.description }}</p>
 		</header>
 		<PlaylistItems :playlist-id="id" :first-page="state.data.items" />
 	</article>

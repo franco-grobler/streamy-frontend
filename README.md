@@ -88,9 +88,10 @@ stylelint enforces both rules: a literal value where a token belongs, or a `var(
 fails `lint:css`. `src/styles/base.css` styles bare elements from the semantic tokens; the reset is exempt, as it only
 normalises browsers. `base.css` also holds the patterns more than one component uses, so jscpd never finds them twice:
 `.display` and `.control`, `.linked-card` with its `.card-link`, `.facts`, `.secondary`, `.notice`, `.well`, `.scrim`,
-`.avatar`, `.quiet` (a button that reads as a link), `.video-grid`, `.field` (a text field), and the two title styles:
-`.card-title` for a title on a card or a list row (body type, two lines at most) and `.long-title` for a page heading
-that holds someone's title, such as a video's or a playlist's (one step below the page heading size, never cut short).
+`.avatar`, `.quiet` (a button that reads as a link), `.video-grid`, `.field` (a text field), `.as-typed` (text with its
+author's line breaks), and the two title styles: `.card-title` for a title on a card or a list row (body type, two lines
+at most) and `.long-title` for a page heading that holds someone's title, such as a video's or a playlist's (one step
+below the page heading size, never cut short).
 
 Type is Bricolage Grotesque for display and Instrument Sans for text, self-hosted from Fontsource.
 

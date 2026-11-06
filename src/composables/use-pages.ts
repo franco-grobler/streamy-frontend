@@ -77,3 +77,9 @@ export const usePages = <TItem>(
 	);
 	return { items, status, hasMore: computed(() => next.value !== undefined), loadMore };
 };
+
+/** `page` with its items turned into what the list shows, by `mapItems`: its cursor is kept. */
+export const mapPage = <TFrom, TTo>(
+	page: Readonly<{ items: readonly TFrom[]; nextCursor?: string | undefined }>,
+	mapItems: (items: readonly TFrom[]) => TTo[],
+): Page<TTo> => ({ items: mapItems(page.items), nextCursor: page.nextCursor });

@@ -26,7 +26,7 @@ describe('app shell', () => {
 
 	it('renders the not-found page, linking home, for an unknown path', async () => {
 		const { wrapper } = await mountAt('/missing');
-		expect(wrapper.get('main h1').text()).toBe('Page not found');
+		expect(wrapper.get('main h1').text()).toBe("This page isn't available");
 		expect(wrapper.get('main a').attributes('href')).toBe('/');
 	});
 

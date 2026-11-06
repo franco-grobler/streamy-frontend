@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
 	formatAge,
 	formatDuration,
+	formatJoined,
 	formatLanguage,
 	formatLikes,
 	formatReplies,
+	formatSubscribers,
 	formatVideos,
 	formatViews,
 } from '@/lib/format';
@@ -47,7 +49,18 @@ describe('likes, replies and videos', () => {
 			formatReplies(3),
 			formatVideos(1),
 			formatVideos(12),
-		]).toStrictEqual(['1 like', '1.3K likes', '1 reply', '3 replies', '1 video', '12 videos']);
+			formatSubscribers(1),
+			formatSubscribers(48_200),
+		]).toStrictEqual([
+			'1 like',
+			'1.3K likes',
+			'1 reply',
+			'3 replies',
+			'1 video',
+			'12 videos',
+			'1 subscriber',
+			'48.2K subscribers',
+		]);
 	});
 });
 
@@ -77,4 +90,10 @@ describe(formatLanguage, () => {
 		['qaa', 'qaa'],
 		['not a language', 'not a language'],
 	])('names %s as %s', expectShows(formatLanguage));
+});
+
+describe(formatJoined, () => {
+	it('tells the month and year a channel was made', () => {
+		expect(formatJoined('2024-10-03T12:00:00Z')).toBe('Joined October 2024');
+	});
 });

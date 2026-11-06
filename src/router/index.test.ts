@@ -39,7 +39,27 @@ describe(createAppRouter, () => {
 		await router.push('/playlist/4d5e6f70-8192-4a3b-9c4d-5e6f708192a3');
 		expect(router.currentRoute.value.name).toBe(RouteName.Playlist);
 	});
+});
 
+describe('createAppRouter, for channels', () => {
+	it("resolves a channel's handle to the channel route, with the handle as its parameter", async () => {
+		const router = createAppRouter(createMemoryHistory());
+		await router.push('/@coldwaterclub');
+		expect(router.currentRoute.value.name).toBe(RouteName.Channel);
+		expect(router.currentRoute.value.params).toStrictEqual({ handle: '@coldwaterclub' });
+	});
+
+	it.each([
+		['too short', '/@ab'],
+		['with a space', '/@cold%20water'],
+	])('resolves a handle that is %s to the not-found route', async (_case, path) => {
+		const router = createAppRouter(createMemoryHistory());
+		await router.push(path);
+		expect(router.currentRoute.value.name).toBe(RouteName.NotFound);
+	});
+});
+
+describe('createAppRouter, for other paths', () => {
 	it('resolves an unknown path to the not-found route', async () => {
 		const router = createAppRouter(createMemoryHistory());
 		await router.push('/no/such/page');
