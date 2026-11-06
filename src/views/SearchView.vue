@@ -1,17 +1,13 @@
 <script setup lang="ts">
-import { watchEffect } from 'vue';
-
 import SearchResults from '@/components/SearchResults.vue';
-import { documentTitle } from '@/router';
+import { usePageTitle } from '@/composables/use-page-title';
 
 const { q } = defineProps<{
 	/** What was searched for, trimmed; empty when nothing was. */
 	q: string;
 }>();
 
-watchEffect(() => {
-	document.title = documentTitle(q === '' ? 'Search' : `${q} · Search`);
-});
+usePageTitle(() => (q === '' ? 'Search' : `${q} · Search`));
 </script>
 
 <template>

@@ -5,10 +5,11 @@ export const RouteName = {
 	Home: 'home',
 	Watch: 'watch',
 	Search: 'search',
+	Playlist: 'playlist',
 	NotFound: 'not-found',
 } as const;
 
-/** A UUID, as the API identifies videos: anything else in a watch URL is a page that does not exist. */
+/** A UUID, as the API identifies videos and playlists: anything else in their URLs is a page that does not exist. */
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
 export const routes: readonly RouteRecordRaw[] = [
@@ -24,6 +25,13 @@ export const routes: readonly RouteRecordRaw[] = [
 		component: async () => import('@/views/WatchView.vue'),
 		props: true,
 		meta: { title: 'Watch' },
+	},
+	{
+		path: `/playlist/:id(${UUID})`,
+		name: RouteName.Playlist,
+		component: async () => import('@/views/PlaylistView.vue'),
+		props: true,
+		meta: { title: 'Playlist' },
 	},
 	{
 		path: '/search',

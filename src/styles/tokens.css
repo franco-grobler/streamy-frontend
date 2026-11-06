@@ -105,6 +105,12 @@
 	/* The narrowest a video card gets before the grid drops a column. */
 	--card-min-inline: 17rem;
 
+	/* A video's thumbnail in a list, where its title sits beside it rather than under it. */
+	--row-thumbnail-inline: 10rem;
+
+	/* A page that is a list of rows, such as a playlist: narrower than the watch page, which has a player to fit. */
+	--list-max-inline: 56rem;
+
 	/* Video frames: the shape of a card's thumbnail and of the player. */
 	--ratio-video: 16 / 9;
 

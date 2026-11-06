@@ -1,0 +1,13 @@
+// The fixture for http-status.yml, tested by scripts/sast.sh (a .txt, so no linter reads it as code).
+
+// ruleid: http-status
+const HTTP_NOT_FOUND = 404;
+
+// ruleid: http-status
+export const HTTP_TEAPOT = 418;
+
+// ok: http-status
+import { HTTP_NOT_FOUND } from '@/api/http-status';
+
+// ok: http-status
+const NOT_A_STATUS = 404;

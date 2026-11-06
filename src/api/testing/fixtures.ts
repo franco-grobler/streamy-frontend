@@ -1,4 +1,4 @@
-import type { Channel, Comment, FeedItem, Playback, Video, VideoStats } from '@/api/types';
+import type { Channel, Comment, FeedItem, Playback, Playlist, PlaylistItem, Video, VideoStats } from '@/api/types';
 
 const VIDEO_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6';
 const CHANNEL_ID = '0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e';
@@ -91,3 +91,31 @@ export const comment = (
 		avatarUrl: 'https://cdn.streamy.test/avatars/harbour-lights.webp',
 	},
 });
+
+const PLAYLIST_ID = '4d5e6f70-8192-4a3b-9c4d-5e6f708192a3';
+
+/** A public playlist of the Cold Water Club's, holding `itemCount` videos. */
+export const playlist = (itemCount = 3): Playlist => ({
+	id: PLAYLIST_ID,
+	createdAt: CREATED_AT,
+	updatedAt: CREATED_AT,
+	title: 'Winter swims',
+	description: 'Every cold-water swim this season.\nOldest first.',
+	channelId: CHANNEL_ID,
+	kind: 'user',
+	visibility: 'public',
+	itemCount,
+});
+
+/** The item at `index` (from 1) in the fixture playlist, holding the video `videoId`. */
+export const playlistItem = (index: number, videoId: string): PlaylistItem => ({
+	id: `5e6f7081-92a3-4b4c-8d5e-6f708192a3b${String(index)}`,
+	createdAt: CREATED_AT,
+	updatedAt: CREATED_AT,
+	videoId,
+	position: String(index),
+	unavailable: false,
+});
+
+/** The id of the video at `index` (from 1) in the fixture playlist. */
+export const playlistVideoId = (index: number): string => `6f1c2a9e-3b4d-4c5e-8f60-71829300000${String(index)}`;

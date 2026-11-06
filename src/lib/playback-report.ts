@@ -1,4 +1,4 @@
-import { ApiError } from '@/api/api-error';
+import { isNotFound } from '@/api/api-error';
 import type { PlaybackApi } from '@/api/domains/playback-api.gen';
 import { clientId } from '@/lib/client-id';
 
@@ -12,7 +12,6 @@ const DEFAULT_INTERVAL_SECONDS = 10;
 const MILLISECONDS_PER_SECOND = 1000;
 /** The fastest playback rate a heartbeat may carry: browsers allow faster than the API accepts. */
 const MAX_PLAYBACK_RATE = 4;
-const HTTP_NOT_FOUND = 404;
 
 /**
  * Reports one video's viewing to the playback API. A session opens when the video first plays, so a visit where play is
@@ -134,7 +133,7 @@ export class PlaybackReport {
 			);
 		} catch (error) {
 			// The server's sweep closed the session, as after the computer slept: the viewing goes on in a new one.
-			if (error instanceof ApiError && error.status === HTTP_NOT_FOUND) {
+			if (isNotFound(error)) {
 				this.#session = this.#open();
 			}
 		}

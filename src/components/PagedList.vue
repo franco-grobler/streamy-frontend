@@ -20,7 +20,8 @@ const {
 }>();
 
 defineSlots<{
-	item: (scope: { item: TItem }) => unknown;
+	/** An item, and where it is in the list, counting from 0. */
+	item: (scope: { item: TItem; index: number }) => unknown;
 	/** What to say when the list has nothing in it; "No {noun} yet." by default. */
 	empty?: () => unknown;
 }>();
@@ -55,8 +56,8 @@ const showMore = async (): Promise<void> => {
 
 <template>
 	<ol v-if="items.length > 0" ref="list" :class="grid ? 'video-grid' : 'paged-list'" role="list">
-		<li v-for="item in items" :key="item.id" tabindex="-1">
-			<slot name="item" :item="item" />
+		<li v-for="(item, index) in items" :key="item.id" tabindex="-1">
+			<slot name="item" :item="item" :index="index" />
 		</li>
 	</ol>
 	<p v-else-if="status === 'loading'" role="status">Loading {{ noun }}…</p>

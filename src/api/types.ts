@@ -3,6 +3,7 @@ import type {
 	ListCommentsResponse,
 	SearchResponse,
 	GetPlaybackResponse,
+	GetPlaylistResponse,
 	GetTrendingFeedResponse,
 	GetVideoResponse,
 	GetVideoStatsResponse,
@@ -28,3 +29,12 @@ export type Comment = ListCommentsResponse['items'][number];
 
 /** One search result: a video, a channel or a playlist, by its `type`. */
 export type SearchResult = SearchResponse['items'][number];
+
+/** A playlist's own record: title, description, owner and how many videos it holds. */
+export type Playlist = GetPlaylistResponse['playlist'];
+
+/** A page of a playlist's items, in order. */
+export type PlaylistPage = GetPlaylistResponse['items'];
+
+/** A video's place in a playlist; `unavailable` once the video has been deleted or made private. */
+export type PlaylistItem = PlaylistPage['items'][number];

@@ -1,0 +1,7 @@
+# What `semgrep scan` skips (scripts/sast.sh). A .semgrepignore replaces
+# semgrep's built-in list, so the usual skips come from .gitignore.
+:include .gitignore
+
+# Rule fixtures break their rules on purpose: scripts/sast.sh tests each one
+# against its rule on its own.
+.semgrep/

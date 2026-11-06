@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue';
+import { computed } from 'vue';
 
-import { ApiError } from '@/api/api-error';
 import { useApi } from '@/api/plugin';
+import PageProblem from '@/components/PageProblem.vue';
 import UpNext from '@/components/UpNext.vue';
 import VideoComments from '@/components/VideoComments.vue';
 import VideoDetails from '@/components/VideoDetails.vue';
 import VideoPlayer from '@/components/VideoPlayer.vue';
-import VideoUnavailable from '@/components/VideoUnavailable.vue';
 import { useAsync } from '@/composables/use-async';
-import { documentTitle } from '@/router';
+import { usePageTitle } from '@/composables/use-page-title';
 
 const { id } = defineProps<{ id: string }>();
-
-const HTTP_NOT_FOUND = 404;
 
 const api = useApi();
 // Both start at once, and again when the route moves to another video.
@@ -28,19 +25,7 @@ const { state: stats, reload: reloadStats } = useAsync(
 // The counters are extra: without them the page still shows the video, and leaves the numbers out.
 const counts = computed(() => (stats.value.status === 'ready' ? stats.value.data : undefined));
 
-// A private video is reported as absent, not forbidden, so the API does not confirm that it exists.
-const missing = computed(
-	() =>
-		video.value.status === 'error' &&
-		video.value.error instanceof ApiError &&
-		video.value.error.status === HTTP_NOT_FOUND,
-);
-
-watchEffect(() => {
-	if (video.value.status === 'ready') {
-		document.title = documentTitle(video.value.data.title);
-	}
-});
+usePageTitle(() => (video.value.status === 'ready' ? video.value.data.title : undefined));
 
 const retry = (): void => {
 	void reloadVideo();
@@ -58,7 +43,7 @@ const retry = (): void => {
 		<UpNext :video-id="id" />
 	</div>
 	<p v-else-if="video.status === 'loading'" role="status">Loading the video…</p>
-	<VideoUnavailable v-else :missing="missing" @retry="retry" />
+	<PageProblem v-else thing="video" :error="video.error" @retry="retry" />
 </template>
 
 <style scoped>

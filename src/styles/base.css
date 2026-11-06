@@ -211,3 +211,36 @@ button:hover,
 	background-color: var(--color-surface);
 	box-shadow: var(--shadow-overlay);
 }
+
+/*
+ * A video's title on a card or in a list: a heading for structure but body text to read, so it takes the body's type,
+ * and runs to two lines at most.
+ */
+.card-title {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	font: inherit;
+	font-weight: var(--weight-semibold);
+	letter-spacing: inherit;
+	line-height: var(--leading-tight);
+}
+
+/* A narrow leading column, for an avatar or a position, beside what it marks; kept even when empty, so rows line up. */
+.gutter-row {
+	display: grid;
+	grid-template-columns: var(--space-8) minmax(0, 1fr);
+	column-gap: var(--space-3);
+}
+
+/* A video's or a playlist's title as its page's heading: they run long, so a step below the page heading size. */
+.long-title {
+	font-size: var(--text-2xl);
+}
+
+/* Text its author broke into lines and paragraphs, such as a description: the breaks are kept. */
+.kept-lines {
+	white-space: pre-line;
+}

@@ -21,7 +21,7 @@
 		"spellcheck": "typos",
 		"verify": "pnpm run api:check && pnpm run format:check && pnpm run lint && pnpm run lint:css && pnpm run lint:md && pnpm run duplication && pnpm run knip && pnpm run spellcheck && pnpm run secrets && pnpm run sast && pnpm run typecheck && pnpm run test:coverage && pnpm run build",
 		"secrets": "gitleaks git --redact --no-banner .",
-		"sast": "semgrep scan --config p/default --error --metrics=off --exclude node_modules",
+		"sast": "scripts/sast.sh",
 		"hooks:install": "prek install",
 		"generate:api": "scripts/generate-api.sh",
 		"api:check": "scripts/generate-api.sh && git diff --exit-code -- src/api/generated src/api/domains"

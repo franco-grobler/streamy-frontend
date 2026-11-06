@@ -33,7 +33,7 @@ devbox run -- pnpm dev  # start the dev server
   | `knip`          | unused files, exports and dependencies                    |
   | `spellcheck`    | typos (the binary comes from devbox)                      |
   | `secrets`       | gitleaks over the full git history                        |
-  | `sast`          | semgrep with the `p/default` rules                        |
+  | `sast`          | semgrep with the `p/default` rules and the repo's own     |
   | `generate:api`  | the API SDK, from `openapi/streamy.yaml`                  |
   | `api:check`     | fails if the committed SDK is not what the spec generates |
   | `verify`        | every gate above, in the order CI reports                 |
@@ -88,7 +88,9 @@ stylelint enforces both rules: a literal value where a token belongs, or a `var(
 fails `lint:css`. `src/styles/base.css` styles bare elements from the semantic tokens; the reset is exempt, as it only
 normalises browsers. `base.css` also holds the patterns more than one component uses, so jscpd never finds them twice:
 `.display` and `.control`, `.linked-card` with its `.card-link`, `.facts`, `.secondary`, `.notice`, `.well`, `.scrim`,
-`.avatar`, `.quiet` (a button that reads as a link), `.video-grid` and `.field` (a text field).
+`.avatar`, `.quiet` (a button that reads as a link), `.video-grid`, `.field` (a text field), and the two title styles:
+`.card-title` for a title on a card or a list row (body type, two lines at most) and `.long-title` for a page heading
+that holds someone's title, such as a video's or a playlist's (one step below the page heading size, never cut short).
 
 Type is Bricolage Grotesque for display and Instrument Sans for text, self-hosted from Fontsource.
 
@@ -107,6 +109,10 @@ Beyond the linter:
   names, so once names are ignored, any few declarations match any others. Both runs skip `import` statements: two files
   importing the same modules share no logic, and there is nothing to extract. Extract the shared code; never raise the
   threshold.
+- **Repo rules.** `.semgrep/` holds rules for what the general linters can't see: `pnpm sast` (`scripts/sast.sh`, which
+  CI runs too) tests each against its fixture, then runs them over `src/`, with `.semgrepignore` keeping the fixtures
+  out. `http-status`: an HTTP status is named once, in `src/api/http-status.ts`. A status constant is a handful of
+  tokens, far below what jscpd compares, so a copy in each component would otherwise pass.
 - **Dead code.** knip fails on unused files, exports, types and dependencies.
 - **CSS.** stylelint's standard config, plus no IDs, no `!important`, no named colours and a specificity cap. A
   `stylelint-disable` must say why (`-- reason`), and one that disables nothing fails.

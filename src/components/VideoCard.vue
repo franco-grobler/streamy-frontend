@@ -3,7 +3,8 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import type { FeedItem } from '@/api/types';
-import { formatAge, formatDuration, formatViews } from '@/lib/format';
+import VideoThumbnail from '@/components/VideoThumbnail.vue';
+import { formatAge, formatViews } from '@/lib/format';
 import { RouteName } from '@/router/routes';
 
 const { item, now } = defineProps<{
@@ -22,16 +23,11 @@ const meta = computed(() =>
 
 <template>
 	<article class="video-card linked-card">
-		<div class="frame well">
-			<img v-if="item.thumbnailUrl" class="thumbnail" :src="item.thumbnailUrl" alt="" loading="lazy" />
-			<span v-if="item.durationSeconds !== undefined" class="duration scrim">
-				{{ formatDuration(item.durationSeconds) }}
-			</span>
-		</div>
+		<VideoThumbnail :url="item.thumbnailUrl" :duration-seconds="item.durationSeconds" />
 		<div class="details">
 			<img v-if="item.channelAvatarUrl" class="avatar" :src="item.channelAvatarUrl" alt="" loading="lazy" />
 			<div class="text">
-				<h2 class="title">
+				<h2 class="card-title">
 					<RouterLink class="card-link" :to="{ name: RouteName.Watch, params: { id: item.videoId } }">
 						{{ item.title }}
 					</RouterLink>
@@ -52,29 +48,6 @@ const meta = computed(() =>
 	border-radius: var(--radius-media);
 }
 
-.frame {
-	position: relative;
-	overflow: hidden;
-	aspect-ratio: var(--ratio-video);
-}
-
-.thumbnail {
-	inline-size: 100%;
-	block-size: 100%;
-	object-fit: cover;
-}
-
-.duration {
-	position: absolute;
-	inset-block-end: var(--space-2);
-	inset-inline-end: var(--space-2);
-	padding-inline: var(--space-1);
-	border-radius: var(--radius-control);
-	font-size: var(--text-sm);
-	font-weight: var(--weight-semibold);
-	font-variant-numeric: tabular-nums;
-}
-
 .details {
 	display: flex;
 	gap: var(--space-3);
@@ -84,18 +57,5 @@ const meta = computed(() =>
 	display: grid;
 	gap: var(--space-1);
 	min-inline-size: 0;
-}
-
-/* A card title is a heading for structure but body text to read: it takes the body's type, not the display's. */
-.title {
-	display: -webkit-box;
-	overflow: hidden;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	line-clamp: 2;
-	font: inherit;
-	font-weight: var(--weight-semibold);
-	letter-spacing: inherit;
-	line-height: var(--leading-tight);
 }
 </style>

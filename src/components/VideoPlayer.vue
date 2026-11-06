@@ -2,6 +2,7 @@
 import { computed, shallowRef, useTemplateRef, watch } from 'vue';
 
 import { ApiError } from '@/api/api-error';
+import { HTTP_CONFLICT, HTTP_FORBIDDEN, HTTP_NOT_FOUND } from '@/api/http-status';
 import { useApi } from '@/api/plugin';
 import type { Playback } from '@/api/types';
 import { useAsync } from '@/composables/use-async';
@@ -22,10 +23,6 @@ interface Problem {
 	readonly message: string;
 	readonly canRetry: boolean;
 }
-
-const HTTP_FORBIDDEN = 403;
-const HTTP_NOT_FOUND = 404;
-const HTTP_CONFLICT = 409;
 
 /** The answers the API refuses a playback with. */
 const REFUSALS: ReadonlyMap<number, Problem> = new Map([

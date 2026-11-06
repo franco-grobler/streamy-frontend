@@ -34,6 +34,12 @@ describe(createAppRouter, () => {
 		expect(router.currentRoute.value.name).toBe(RouteName.NotFound);
 	});
 
+	it('resolves a playlist path to the playlist route, with the playlist as its id', async () => {
+		const router = createAppRouter(createMemoryHistory());
+		await router.push('/playlist/4d5e6f70-8192-4a3b-9c4d-5e6f708192a3');
+		expect(router.currentRoute.value.name).toBe(RouteName.Playlist);
+	});
+
 	it('resolves an unknown path to the not-found route', async () => {
 		const router = createAppRouter(createMemoryHistory());
 		await router.push('/no/such/page');

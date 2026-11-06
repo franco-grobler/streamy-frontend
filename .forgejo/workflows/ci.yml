@@ -189,9 +189,8 @@ jobs:
           apt-get update -qq && apt-get install -y -qq python3-venv
           python3 -m venv /opt/semgrep
           /opt/semgrep/bin/pip install --quiet "semgrep==${SEMGREP_VERSION}"
-      - run:
-          /opt/semgrep/bin/semgrep scan --config p/default --error --metrics=off --exclude node_modules 2>&1 | tee
-          /tmp/check.log
+      # The same script as `pnpm sast`: the repo's rules are tested, then they and p/default scan the code.
+      - run: PATH="/opt/semgrep/bin:$PATH" scripts/sast.sh 2>&1 | tee /tmp/check.log
         shell: bash
       - name: Report failure
         if: failure() && github.event.pull_request

@@ -12,7 +12,7 @@ const { comment, now, replyingTo } = defineProps<{
 </script>
 
 <template>
-	<article class="comment">
+	<article class="comment gutter-row">
 		<!-- A deleted comment keeps its place, so the replies under it still have something to answer. -->
 		<p v-if="comment.state === 'deleted'" class="removed secondary">This comment was deleted.</p>
 		<template v-else>
@@ -41,13 +41,6 @@ const { comment, now, replyingTo } = defineProps<{
 </template>
 
 <style scoped>
-/* The avatar's column is kept even without one, so every comment's text lines up. */
-.comment {
-	display: grid;
-	grid-template-columns: var(--space-8) minmax(0, 1fr);
-	column-gap: var(--space-3);
-}
-
 .body,
 .removed {
 	display: grid;

@@ -4,18 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { feedItem } from '@/api/testing/fixtures';
 import type { FeedItem } from '@/api/types';
 import VideoCard from '@/components/VideoCard.vue';
-import { memoryRouter } from '@/router/testing';
+import { withRouter } from '@/router/testing';
 
 const NOW = new Date('2026-10-30T18:00:00Z');
 
 const mountCard = (item: Readonly<FeedItem>): VueWrapper =>
-	mount(VideoCard, { props: { item, now: NOW }, global: { plugins: [memoryRouter()] } });
+	mount(VideoCard, { props: { item, now: NOW }, ...withRouter() });
 
 describe('video card', () => {
 	it('shows the thumbnail, length, title, channel, views and age', () => {
 		const wrapper = mountCard(feedItem());
 
-		expect(wrapper.get('.thumbnail').attributes()).toMatchObject({
+		expect(wrapper.get('.video-thumbnail .image').attributes()).toMatchObject({
 			src: 'https://cdn.streamy.test/thumbnails/night-swim.webp',
 			alt: '',
 		});

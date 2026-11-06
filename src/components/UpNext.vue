@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PagedList from '@/components/PagedList.vue';
-import VideoCard from '@/components/VideoCard.vue';
+import VideoRow from '@/components/VideoRow.vue';
 import { useVideoPages } from '@/composables/use-video-pages';
 import { relatedVideos } from '@/lib/feed-items';
 
@@ -12,10 +12,19 @@ const now = new Date();
 
 <template>
 	<aside class="up-next" aria-labelledby="up-next-title">
-		<h2 id="up-next-title" class="title">Up next</h2>
+		<h2 id="up-next-title">Up next</h2>
 		<PagedList :pages="pages" noun="videos" quiet>
 			<template #item="{ item }">
-				<VideoCard :item="item" :now="now" />
+				<!-- Rows, thumbnail beside title: a column this narrow would make each card mostly thumbnail. -->
+				<VideoRow
+					:video-id="item.videoId"
+					:title="item.title"
+					:thumbnail-url="item.thumbnailUrl"
+					:duration-seconds="item.durationSeconds"
+					:channel-title="item.channelTitle"
+					:published-at="item.publishedAt"
+					:now="now"
+				/>
 			</template>
 			<template #empty>Nothing to suggest for this video yet.</template>
 		</PagedList>
@@ -29,9 +38,5 @@ const now = new Date();
 	flex: 1 1 var(--up-next-inline);
 	align-content: start;
 	gap: var(--space-4);
-}
-
-.title {
-	font-size: var(--text-xl);
 }
 </style>

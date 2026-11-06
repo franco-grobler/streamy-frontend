@@ -1,0 +1,17 @@
+rules:
+  - id: http-status
+    languages: [regex]
+    severity: ERROR
+    message: >-
+      An HTTP status is named once, in src/api/http-status.ts: import it from '@/api/http-status' instead of declaring
+      it here.
+    # A regex rule reads every file it is given, so it is held to source code (and its own fixture, which
+    # scripts/sast.sh tests by itself and .semgrepignore keeps out of the scan).
+    paths:
+      include:
+        - /src/**/*.ts
+        - /src/**/*.vue
+        - /.semgrep/http-status.txt
+      exclude:
+        - /src/api/http-status.ts
+    pattern-regex: \bconst\s+HTTP_[A-Z_]+\s*=\s*\d+
