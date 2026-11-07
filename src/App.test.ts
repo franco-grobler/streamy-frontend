@@ -64,6 +64,15 @@ describe('focus after navigation', () => {
 		expect(document.activeElement).toBe(wrapper.get('main').element);
 	});
 
+	it('leaves focus on the control that made a navigation that keeps the page', async () => {
+		const { wrapper, router } = await mountAt('/');
+		const skip = wrapper.get<HTMLElement>('.skip-link').element;
+		skip.focus();
+		await router.push('/?category=music');
+		await flushPromises();
+		expect(document.activeElement).toBe(skip);
+	});
+
 	it('does nothing if the app unmounts while a navigation is settling', async () => {
 		const { wrapper, router } = await mountAt('/');
 		// Runs right after the app's own afterEach, which is still waiting for the new page to render.

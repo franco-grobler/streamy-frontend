@@ -30,6 +30,15 @@ export const routes: readonly RouteRecordRaw[] = [
 		path: '/',
 		name: RouteName.Home,
 		component: async () => import('@/views/HomeView.vue'),
+		/*
+		 * Trending in one category, by its slug in the query, so it can be shared: trimmed and lower-cased, as a hand-typed
+		 * or mangled link may have it. Anything but one non-empty string is every category.
+		 */
+		props: (route) => {
+			const slug = route.query['category'];
+			const category = typeof slug === 'string' ? slug.trim().toLowerCase() : '';
+			return { category: category === '' ? undefined : category };
+		},
 		meta: { title: 'Home' },
 	},
 	{

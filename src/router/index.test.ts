@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { createMemoryHistory, type Router } from 'vue-router';
 
-import { createAppRouter, documentTitle } from '@/router';
+import { createAppRouter, documentTitle, keepsPage } from '@/router';
 import { RouteName } from '@/router/routes';
 import { routerAt } from '@/router/testing';
 import { testSession } from '@/session/testing';
@@ -161,5 +161,42 @@ describe('the pages for signing in and making an account, for someone already si
 		const router = await routerAt('/sign-in?next=%2Fprivate', session);
 
 		expect(router.currentRoute.value.name).toBe(RouteName.SignIn);
+	});
+});
+
+/** Whether going from `from` to `to` keeps the page, as the router has them once both views are loaded. */
+const keeps = async (from: string, to: string): Promise<boolean> => {
+	const router = await routerAt(from);
+	let kept = false;
+	router.afterEach((next, previous) => {
+		kept = keepsPage(next, previous);
+	});
+	await router.push(to);
+	return kept;
+};
+
+describe(keepsPage, () => {
+	it.each([
+		{
+			going: 'to another query on the same route',
+			from: '/search?q=rye',
+			to: '/search?q=rye&type=channel',
+			kept: true,
+		},
+		{
+			going: 'to another tab of the same channel',
+			from: '/@coldwaterclub',
+			to: '/@coldwaterclub/playlists',
+			kept: true,
+		},
+		{
+			going: 'to the same view for another video',
+			from: '/watch/6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6',
+			to: '/watch/7a2d3b0f-4c5e-4d6f-9a71-829304b5c6d7',
+			kept: false,
+		},
+		{ going: 'to another page', from: '/', to: '/search?q=rye', kept: false },
+	] as const)('says whether going $going keeps the page', async ({ from, to, kept }) => {
+		await expect(keeps(from, to)).resolves.toBe(kept);
 	});
 });

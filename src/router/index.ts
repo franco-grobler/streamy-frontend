@@ -1,5 +1,11 @@
 import { watch } from 'vue';
-import { createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router';
+import {
+	createRouter,
+	createWebHistory,
+	type RouteLocationNormalizedGeneric,
+	type Router,
+	type RouterHistory,
+} from 'vue-router';
 
 import { localPath } from '@/router/local-path';
 import { RouteName, routes } from '@/router/routes';
@@ -9,6 +15,23 @@ const APP_NAME = 'Streamy';
 
 /** The document title for a route: its own title, then the app's name. */
 export const documentTitle = (title?: string): string => (title === undefined ? APP_NAME : `${title} · ${APP_NAME}`);
+
+/** The view a route shows: its last matched record's component, once loaded. */
+const viewOf = (route: RouteLocationNormalizedGeneric): unknown => route.matched.at(-1)?.components?.['default'];
+
+/** A route's parameters, in a form two routes can be compared by: in the order its path names them. */
+const paramsOf = (route: RouteLocationNormalizedGeneric): string =>
+	Object.entries(route.params)
+		.map((entry: readonly [string, unknown]) => `${entry[0]}=${String(entry[1])}`)
+		.join('&');
+
+/**
+ * Whether going from `from` to `to` keeps the page: the same view, with the same parameters, in another of its states,
+ * such as another tab of a channel or another query (a category, a kind of result). The view stays, and so should
+ * focus.
+ */
+export const keepsPage = (to: RouteLocationNormalizedGeneric, from: RouteLocationNormalizedGeneric): boolean =>
+	viewOf(to) !== undefined && viewOf(to) === viewOf(from) && paramsOf(to) === paramsOf(from);
 
 /** What the router asks of the session: whether someone is signed in, once a kept session has been restored. */
 export type SignedIn = Pick<Session, 'ready' | 'signedIn'>;

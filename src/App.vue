@@ -4,15 +4,17 @@ import { RouterView, useRouter } from 'vue-router';
 
 import AppHeader from '@/components/AppHeader.vue';
 import SkipLink from '@/components/SkipLink.vue';
+import { keepsPage } from '@/router';
 
 const main = useTemplateRef<HTMLElement>('main');
 
 /*
  * After a client-side navigation, focus moves to the new page, as a full page load would put it: otherwise a keyboard
- * or screen reader user is left on the link they followed. The first load is left alone.
+ * or screen reader user is left on the link they followed. The first load is left alone, and so is a navigation that
+ * keeps the page (another tab, another category): focus stays on the choice that made it, to make another.
  */
-const stopFocusing = useRouter().afterEach(async (_to, from) => {
-	if (from.matched.length > 0) {
+const stopFocusing = useRouter().afterEach(async (to, from) => {
+	if (from.matched.length > 0 && !keepsPage(to, from)) {
 		await nextTick();
 		main.value?.focus();
 	}

@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { feedItem } from '@/api/testing/fixtures';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
-import type { Answer } from '@/api/testing/stub-fetch';
+import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
 import { memoryRouter } from '@/router/testing';
+import { visitSignedOut } from '@/session/testing';
 import HomeView from '@/views/HomeView.vue';
 
 /** The home page, with the trending feed answering `answers` in turn. */
@@ -26,7 +27,12 @@ describe('home page', () => {
 		const { wrapper, sentRequests } = mountHome([HTTP_OK, { items }]);
 		await flushPromises();
 
-		expect(sentRequests().map((request) => new URL(request.url).pathname)).toStrictEqual(['/feed/trending']);
+		// Both at once: every category's trending doesn't wait for the list of categories.
+		expect(
+			sentRequests()
+				.map((request) => new URL(request.url).pathname)
+				.toSorted(),
+		).toStrictEqual(['/categories', '/feed/trending']);
 		expect(wrapper.findAll('li h2').map((title) => title.text())).toStrictEqual([
 			'Night swim in the Atlantic',
 			'Second',
@@ -47,5 +53,86 @@ describe('home page', () => {
 		await wrapper.get('button').trigger('click');
 		await flushPromises();
 		expect(wrapper.findAll('li')).toHaveLength(1);
+	});
+});
+
+const MUSIC = '7e6d5c4b-3a29-4180-8f7e-6d5c4b3a2918';
+const CATEGORIES: Answer = [
+	HTTP_OK,
+	{
+		items: [
+			{ id: MUSIC, name: 'Music', slug: 'music' },
+			{ id: '8f7e6d5c-4b3a-4291-8a0f-7e6d5c4b3a29', name: 'Sport', slug: 'sport' },
+		],
+	},
+];
+
+/** The whole app at `path`, with the categories answered by `categories` in turn and trending by empty pages. */
+const visitHome = async (
+	path: string,
+	...categories: readonly Answer[]
+): Promise<{ wrapper: VueWrapper; trending: () => readonly string[] }> => {
+	const routes: Routes = {
+		'/categories': categories.length === 0 ? [CATEGORIES] : categories,
+		'/feed/trending': [
+			[HTTP_OK, { items: [] }],
+			[HTTP_OK, { items: [] }],
+		],
+	};
+	const { wrapper, sentRequests } = await visitSignedOut(path, routes);
+	return { wrapper, trending: () => paramsOf(sentRequests(), ['categoryId'], '/feed/trending') };
+};
+
+describe('home page categories', () => {
+	it('are offered as choices after All, which is current', async () => {
+		const { wrapper, trending } = await visitHome('/');
+
+		expect(
+			wrapper.findAll('.choice').map((choice) => `${choice.text()} ${String(choice.attributes('href'))}`),
+		).toStrictEqual(['All /', 'Music /?category=music', 'Sport /?category=sport']);
+		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('All');
+		expect(trending()).toStrictEqual(['']);
+	});
+
+	it('narrow trending to the one in the address, whatever its case or spaces', async () => {
+		const { wrapper, trending } = await visitHome('/?category=%20Music%20');
+
+		expect(trending()).toStrictEqual([MUSIC]);
+		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('Music');
+	});
+
+	it('name the one shown in the heading, the document title and the empty state', async () => {
+		const { wrapper } = await visitHome('/?category=music');
+
+		expect(wrapper.get('h1').text()).toBe('Trending in Music');
+		expect(document.title).toBe('Trending in Music · Streamy');
+		expect(wrapper.get('.home > p').text()).toBe('Nothing in Music is trending yet.');
+	});
+});
+
+describe('home page categories, when the address names one the page cannot find', () => {
+	it('say there is none by that name, show all of trending, and mark no choice current', async () => {
+		const { wrapper, trending } = await visitHome('/?category=knitting');
+
+		expect(trending()).toStrictEqual(['']);
+		expect(wrapper.get('.notice').text()).toBe("There's no category called “knitting”. Showing all of trending.");
+		expect(wrapper.find('.choice[aria-current="page"]').exists()).toBe(false);
+	});
+
+	it('say the list could not be loaded, rather than pass all of trending off as the one asked for', async () => {
+		const { wrapper, trending } = await visitHome('/?category=music', UNAVAILABLE);
+
+		expect(trending()).toStrictEqual(['']);
+		expect(wrapper.get('.notice p').text()).toBe("Categories couldn't be loaded, so this is all of trending.");
+		expect(wrapper.find('.choices').exists()).toBe(false);
+	});
+
+	it('ask for the list again on "Try again", narrowing trending and offering the choices once it arrives', async () => {
+		const { wrapper, trending } = await visitHome('/?category=music', UNAVAILABLE, CATEGORIES);
+		await wrapper.get('.notice button').trigger('click');
+		await flushPromises();
+
+		expect(trending()).toStrictEqual(['', MUSIC]);
+		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('Music');
 	});
 });

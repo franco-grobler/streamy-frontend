@@ -1,5 +1,6 @@
 import type {
 	GetChannelResponse,
+	ListCategoriesResponse,
 	ListCommentsResponse,
 	SearchResponse,
 	GetPlaybackResponse,
@@ -38,3 +39,6 @@ export type PlaylistPage = GetPlaylistResponse['items'];
 
 /** A video's place in a playlist; `unavailable` once the video has been deleted or made private. */
 export type PlaylistItem = PlaylistPage['items'][number];
+
+/** A category on the platform's fixed list. */
+export type Category = ListCategoriesResponse['items'][number];
