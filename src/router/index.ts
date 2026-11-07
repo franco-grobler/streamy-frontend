@@ -34,8 +34,8 @@ export const createAppRouter = (
 		if (to.meta.requiresSignIn === true) {
 			return (await isSignedIn(session)) || { name: RouteName.SignIn, query: { next: to.fullPath } };
 		}
-		// Someone already signed in has no use for the sign-in page: on to where signing in would have taken them.
-		if (to.name === RouteName.SignIn && (await isSignedIn(session))) {
+		// Someone already signed in has no use for signing in or making an account: on to where that would have led.
+		if (to.meta.signedOutOnly === true && (await isSignedIn(session))) {
 			return localPath(to.query['next']) ?? { name: RouteName.Home };
 		}
 		return true;

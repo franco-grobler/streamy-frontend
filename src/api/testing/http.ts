@@ -3,6 +3,7 @@ import type { Answer } from '@/api/testing/stub-fetch';
 
 /* Tests answer with the app's own statuses. */
 export {
+	HTTP_BAD_REQUEST,
 	HTTP_CONFLICT,
 	HTTP_CREATED,
 	HTTP_FORBIDDEN,

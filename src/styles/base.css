@@ -260,3 +260,19 @@ button:hover,
 	overflow-wrap: anywhere;
 	white-space: pre-line;
 }
+
+/* A form: its fields one under another, and its button at its own width. */
+.form {
+	display: grid;
+	gap: var(--space-4);
+}
+
+.form > button {
+	justify-self: start;
+}
+
+/* What went wrong with a form as a whole, above its fields. */
+.form-problem {
+	color: var(--color-danger);
+	font-weight: var(--weight-semibold);
+}

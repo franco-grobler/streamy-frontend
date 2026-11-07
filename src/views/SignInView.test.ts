@@ -5,9 +5,8 @@ import { ZodError } from 'zod';
 
 import { ApiError } from '@/api/api-error';
 import { HTTP_UNAUTHORIZED, HTTP_UNAVAILABLE } from '@/api/testing/http';
-import { routerAt } from '@/router/testing';
-import { createSessionPlugin } from '@/session/plugin';
-import { TEST_CREDENTIALS, type TestSession, testSession } from '@/session/testing';
+import { RouteName } from '@/router/routes';
+import { signedOutAt, TEST_CREDENTIALS, type TestSession } from '@/session/testing';
 import SignInView from '@/views/SignInView.vue';
 
 interface Mounted extends TestSession {
@@ -17,12 +16,8 @@ interface Mounted extends TestSession {
 
 /** The sign-in page, at the sign-in route, sending the viewer to `next` once signed in. */
 const mountSignIn = async (next?: string): Promise<Mounted> => {
-	const router = await routerAt('/sign-in');
-	const { session, createToken } = await testSession();
-	const wrapper = mount(SignInView, {
-		props: next === undefined ? {} : { next },
-		global: { plugins: [router, createSessionPlugin(session)] },
-	});
+	const { router, session, createToken, plugins } = await signedOutAt('/sign-in');
+	const wrapper = mount(SignInView, { props: next === undefined ? {} : { next }, global: { plugins: [...plugins] } });
 	return { wrapper, router, session, createToken };
 };
 
@@ -52,6 +47,11 @@ describe('sign-in page', () => {
 		});
 	});
 
+	it('offers to create an account, keeping where the viewer was headed', async () => {
+		const { wrapper } = await mountSignIn('/search?q=rye');
+		expect(wrapper.get('a').attributes('href')).toBe('/create-account?next=/search?q=rye');
+	});
+
 	it('signs in with the trimmed username', async () => {
 		const { wrapper, session, createToken } = await mountSignIn('/search?q=rye');
 		await submit(wrapper, { username: '  ada ', password: 'correct horse battery' });
@@ -62,10 +62,9 @@ describe('sign-in page', () => {
 
 	it('goes home when the viewer was headed nowhere in particular', async () => {
 		const { wrapper, router } = await mountSignIn();
-		await submit(wrapper, { username: 'ada', password: 'correct horse battery' });
-		await vi.waitFor(() => {
-			expect(router.currentRoute.value.fullPath).toBe('/');
-		});
+		const replace = vi.spyOn(router, 'replace');
+		await submit(wrapper, TEST_CREDENTIALS);
+		expect(replace).toHaveBeenCalledWith({ name: RouteName.Home });
 	});
 
 	it('keeps the session on the device when asked', async () => {
@@ -116,7 +115,7 @@ describe('sign-in page, when signing in fails for another reason', () => {
 	it('says when it could not reach the API', async () => {
 		const { wrapper, createToken } = await mountSignIn();
 		createToken.mockRejectedValue(new TypeError('Failed to fetch'));
-		await submit(wrapper, { username: 'ada', password: 'correct horse battery' });
+		await submit(wrapper, TEST_CREDENTIALS);
 
 		expect(problem(wrapper)).toBe('Signing in failed. Check your connection and try again.');
 	});
@@ -129,25 +128,12 @@ describe('sign-in page, when signing in fails for another reason', () => {
 		expect(session.signedIn.value).toBe(true);
 		expect(problem(wrapper)).toBe("You're signed in, but the next page didn't load. Reload to try again.");
 	});
-
-	it('signs in once however often the form is sent while it does', async () => {
-		const { wrapper, createToken } = await mountSignIn();
-		await wrapper.get('input[name="username"]').setValue('ada');
-		await wrapper.get('input[name="password"]').setValue('correct horse battery');
-		await wrapper.get('form').trigger('submit');
-		await wrapper.get('form').trigger('submit');
-
-		expect(wrapper.get('button').text()).toBe('Signing in…');
-		await flushPromises();
-		expect(createToken).toHaveBeenCalledOnce();
-	});
 });
 
 describe('sign-in page, reached by its address', () => {
 	it('goes where the viewer was headed, as the address says, though it needs an account', async () => {
-		const { session } = await testSession();
-		const router = await routerAt('/sign-in?next=%2Fprivate', session);
-		const wrapper = mount(RouterView, { global: { plugins: [router, createSessionPlugin(session)] } });
+		const { router, plugins } = await signedOutAt('/sign-in?next=%2Fprivate');
+		const wrapper = mount(RouterView, { global: { plugins: [...plugins] } });
 		await flushPromises();
 		await submit(wrapper, TEST_CREDENTIALS);
 

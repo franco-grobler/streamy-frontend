@@ -147,11 +147,12 @@ describe('a route that requires signing in', () => {
 	});
 });
 
-describe('the sign-in route, for someone already signed in', () => {
+describe('the pages for signing in and making an account, for someone already signed in', () => {
 	it.each([
 		['where signing in would have taken them', '/sign-in?next=%2Fsearch%3Fq%3Drye', '/search?q=rye'],
 		['the home page, without anywhere to go', '/sign-in', '/'],
-	])('sends them on: to %s', async (_case, path, destination) => {
+		['where making an account would have taken them', '/create-account?next=%2Fsearch%3Fq%3Drye', '/search?q=rye'],
+	])('send them on: to %s', async (_case, path, destination) => {
 		const { session } = await testSession(true);
 		const router = await routerAt(path, session);
 

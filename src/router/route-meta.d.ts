@@ -10,5 +10,7 @@ declare module 'vue-router' {
 		title?: string;
 		/** Only for someone signed in: anyone else is sent to sign in first, and brought back after. */
 		requiresSignIn?: boolean;
+		/** Only for someone signed out (signing in, making an account): anyone signed in is sent on to `next`, or home. */
+		signedOutOnly?: boolean;
 	}
 }

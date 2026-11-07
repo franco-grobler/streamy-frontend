@@ -1,4 +1,6 @@
-import { HTTP_NOT_FOUND } from '@/api/http-status';
+import { z } from 'zod';
+
+import { HTTP_CONFLICT, HTTP_NOT_FOUND, HTTP_UNAUTHORIZED } from '@/api/http-status';
 
 /** A response the API answered with a non-2xx status, carrying the status and the body it sent. */
 export class ApiError<TBody = unknown> extends Error {
@@ -14,5 +16,30 @@ export class ApiError<TBody = unknown> extends Error {
 	}
 }
 
+/** A check that an error is the API answering with `status`. */
+const answered =
+	(status: number) =>
+	(error: unknown): boolean =>
+		error instanceof ApiError && error.status === status;
+
 /** Whether `error` is the API answering that there is no such thing, or none the caller may see. */
-export const isNotFound = (error: unknown): boolean => error instanceof ApiError && error.status === HTTP_NOT_FOUND;
+export const isNotFound = answered(HTTP_NOT_FOUND);
+
+/** Whether `error` is the API refusing who the caller says they are: a wrong password, or a token it no longer honours. */
+export const isUnauthorized = answered(HTTP_UNAUTHORIZED);
+
+/** Whether `error` is the API refusing a request that clashes with what exists, such as a username already taken. */
+export const isConflict = answered(HTTP_CONFLICT);
+
+/** The body of an API error that names the fields at fault: `{ message, fields: { username: ['…'] } }`. */
+const MESSAGES = z.array(z.string());
+const FIELD_ERRORS = z.object({ fields: z.record(z.string(), MESSAGES) });
+
+/** What the API said is wrong with each field of a request, by field name; none when it named no field. */
+export const fieldErrors = (error: unknown): Readonly<Record<string, readonly string[]>> => {
+	if (!(error instanceof ApiError)) {
+		return {};
+	}
+	const parsed = FIELD_ERRORS.safeParse(error.body);
+	return parsed.success ? parsed.data.fields : {};
+};

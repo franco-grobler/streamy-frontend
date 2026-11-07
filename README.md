@@ -90,6 +90,9 @@ storage until the site's data is cleared.
   header offers "Sign in" (coming back to the page after) or the account menu with "Sign out".
 - **Pages that need an account.** A route with `meta: { requiresSignIn: true }` sends anyone signed out to sign in, with
   `next` set to come back after. `next` is followed only when it is a path within the app.
+- **Creating an account.** `/create-account` registers, signs in to the new account and carries on to `next`. Fields use
+  `TextField` with the API's limits from `ACCOUNT_FIELDS` (`src/lib/fields.ts`); `fieldErrors(error)` reads what an API
+  error says against each field.
 - **Tests.** `testSession(signedIn?)` (`src/session/testing.ts`) gives a session over fake token calls, and
   `signedOutPlugin()` one to install where the header is mounted; `routerAt(path, session)` signs the router in too.
 

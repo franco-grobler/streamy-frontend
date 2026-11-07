@@ -1,6 +1,6 @@
 import { type Ref, shallowRef } from 'vue';
 
-import { ApiError } from '@/api/api-error';
+import { isUnauthorized } from '@/api/api-error';
 import type { AuthenticationApi } from '@/api/domains/authentication-api.gen';
 import { HTTP_UNAUTHORIZED } from '@/api/http-status';
 import type { TokenStore } from '@/session/token-store';
@@ -137,7 +137,7 @@ export class Session {
 
 	/** An expired or unknown refresh token ends the session; any other failure (offline) leaves it to try later. */
 	#endIfRefused(error: unknown): void {
-		if (error instanceof ApiError && error.status === HTTP_UNAUTHORIZED) {
+		if (isUnauthorized(error)) {
 			this.signOut();
 		}
 	}

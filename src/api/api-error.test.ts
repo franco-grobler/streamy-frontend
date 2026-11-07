@@ -1,18 +1,45 @@
 import { describe, expect, it } from 'vitest';
 
-import { ApiError, isNotFound } from '@/api/api-error';
-import { HTTP_NOT_FOUND, HTTP_UNAVAILABLE } from '@/api/testing/http';
+import { ApiError, fieldErrors, isConflict, isNotFound, isUnauthorized } from '@/api/api-error';
+import {
+	HTTP_BAD_REQUEST,
+	HTTP_CONFLICT,
+	HTTP_NOT_FOUND,
+	HTTP_UNAUTHORIZED,
+	HTTP_UNAVAILABLE,
+} from '@/api/testing/http';
 
-describe(isNotFound, () => {
-	it('is true for a 404 from the API', () => {
-		expect(isNotFound(new ApiError(HTTP_NOT_FOUND, { message: 'No such channel.' }))).toBe(true);
+describe.each([
+	{ check: 'isNotFound', is: isNotFound, status: HTTP_NOT_FOUND },
+	{ check: 'isUnauthorized', is: isUnauthorized, status: HTTP_UNAUTHORIZED },
+	{ check: 'isConflict', is: isConflict, status: HTTP_CONFLICT },
+] as const)('$check', ({ is, status }) => {
+	it('is true for its status from the API', () => {
+		expect(is(new ApiError(status, { message: 'No.' }))).toBe(true);
 	});
 
 	it('is false for any other status', () => {
-		expect(isNotFound(new ApiError(HTTP_UNAVAILABLE, { message: 'Try again later.' }))).toBe(false);
+		expect(is(new ApiError(HTTP_UNAVAILABLE, { message: 'Try again later.' }))).toBe(false);
 	});
 
 	it('is false for a failure that never reached the API', () => {
-		expect(isNotFound(new TypeError('Failed to fetch'))).toBe(false);
+		expect(is(new TypeError('Failed to fetch'))).toBe(false);
+	});
+});
+
+describe(fieldErrors, () => {
+	it('gives the messages the API named for each field', () => {
+		const error = new ApiError(HTTP_BAD_REQUEST, {
+			message: 'The request body failed validation.',
+			fields: { username: ['must be at most 150 characters'] },
+		});
+		expect(fieldErrors(error)).toStrictEqual({ username: ['must be at most 150 characters'] });
+	});
+
+	it.each([
+		['an API error that names no field', (): Error => new ApiError(HTTP_BAD_REQUEST, { message: 'No.' })],
+		['an error that is not the API’s', (): Error => new TypeError('Failed to fetch')],
+	])('gives none for %s', (_case, error) => {
+		expect(fieldErrors(error())).toStrictEqual({});
 	});
 });

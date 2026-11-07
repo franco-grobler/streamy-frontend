@@ -1,6 +1,8 @@
 import { type Mock, vi } from 'vitest';
 import type { Plugin } from 'vue';
+import type { Router } from 'vue-router';
 
+import { routerAt } from '@/router/testing';
 import { createSessionPlugin } from '@/session/plugin';
 import { Session, type TokenCalls } from '@/session/session';
 
@@ -47,4 +49,17 @@ export const testSession = async (signedIn = false): Promise<TestSession> => {
 export const signedOutPlugin = async (): Promise<Plugin> => {
 	const { session } = await testSession();
 	return createSessionPlugin(session);
+};
+
+interface SignedOutPage extends TestSession {
+	readonly router: Router;
+	/** The router and the session, to install where a page is mounted. */
+	readonly plugins: readonly [Router, Plugin];
+}
+
+/** A signed-out test session and the app's router at `path`, for mounting a page that signs in or out. */
+export const signedOutAt = async (path: string): Promise<SignedOutPage> => {
+	const { session, createToken } = await testSession();
+	const router = await routerAt(path, session);
+	return { session, createToken, router, plugins: [router, createSessionPlugin(session)] };
 };
