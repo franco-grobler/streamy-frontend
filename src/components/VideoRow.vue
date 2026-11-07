@@ -26,7 +26,7 @@ const { videoId, playlistId, title, thumbnailUrl, durationSeconds, channel, publ
 	<!-- A video in a list: its thumbnail beside its title, rather than above it as on a card. -->
 	<article class="video-row linked-card">
 		<VideoThumbnail :url="thumbnailUrl" :duration-seconds="durationSeconds" />
-		<div class="text">
+		<div class="card-text">
 			<h3 class="card-title">
 				<RouterLink class="card-link plain-link" :to="watchLocation(videoId, playlistId)">
 					{{ title }}
@@ -49,10 +49,5 @@ const { videoId, playlistId, title, thumbnailUrl, durationSeconds, channel, publ
 	gap: var(--space-3);
 	align-items: start;
 	border-radius: var(--radius-media);
-}
-
-.text {
-	display: grid;
-	gap: var(--space-1);
 }
 </style>

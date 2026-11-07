@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { formatDuration } from '@/lib/format';
 
-const { url, durationSeconds } = defineProps<{
+const { url, durationSeconds, caption } = defineProps<{
 	url?: string | undefined;
 	durationSeconds?: number | undefined;
+	/** Text for the corner in place of a length, such as a playlist's video count. */
+	caption?: string | undefined;
 }>();
 </script>
 
@@ -11,7 +13,8 @@ const { url, durationSeconds } = defineProps<{
 	<!-- The frame keeps the video's shape whether or not there is a thumbnail to fill it. -->
 	<div class="video-thumbnail well">
 		<img v-if="url" class="image" :src="url" alt="" loading="lazy" />
-		<span v-if="durationSeconds !== undefined" class="duration scrim">{{ formatDuration(durationSeconds) }}</span>
+		<span v-if="caption" class="duration scrim">{{ caption }}</span>
+		<span v-else-if="durationSeconds !== undefined" class="duration scrim">{{ formatDuration(durationSeconds) }}</span>
 	</div>
 </template>
 

@@ -74,15 +74,6 @@ const closeFromKeyboard = (): void => {
 	display: none;
 }
 
-/* Without an avatar, the name's first letter, quiet: the accent is kept for actions. */
-.initial {
-	display: grid;
-	place-items: center;
-	background-color: var(--color-surface-sunken);
-	color: var(--color-text-muted);
-	font-weight: var(--weight-semibold);
-}
-
 /* Below the avatar, against the edge it sits by; .popup gives it the outline and lifts it over the page. */
 .panel {
 	position: absolute;

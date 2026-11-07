@@ -188,6 +188,20 @@ describe('search box searches', () => {
 		await expect(submit()).resolves.toBe('/search?q=rye+bread');
 	});
 
+	it('keeping the kind of result chosen on a results page', async () => {
+		const { wrapper, router, submit } = await mountBox();
+		await router.push('/search?q=rye&type=channel');
+		await wrapper.get('input').setValue('cold water');
+		await expect(submit()).resolves.toBe('/search?q=cold+water&type=channel');
+	});
+
+	it('for every kind from anywhere but a results page', async () => {
+		const { wrapper, router, submit } = await mountBox();
+		await router.push('/?type=channel');
+		await wrapper.get('input').setValue('cold water');
+		await expect(submit()).resolves.toBe('/search?q=cold+water');
+	});
+
 	it('for nothing when the box is empty', async () => {
 		const { wrapper, submit } = await mountBox();
 		await wrapper.get('input').setValue('   ');

@@ -61,14 +61,15 @@ const showMore = async (): Promise<void> => {
 		</li>
 	</ol>
 	<p v-else-if="status === 'loading'" role="status">Loading {{ noun }}…</p>
-	<p v-else-if="status === 'ready'">
+	<!-- Nothing to show is only nothing once there is nothing more: a page whose items were all left out may have more. -->
+	<p v-else-if="status === 'ready' && !hasMore">
 		<slot name="empty">No {{ noun }} yet.</slot>
 	</p>
 	<p v-if="status === 'error'" role="alert">
 		{{ items.length === 0 ? 'The' : 'More' }} {{ noun }} could not be loaded. Check your connection and try again.
 	</p>
 	<button
-		v-if="status === 'error' || (items.length > 0 && hasMore)"
+		v-if="status === 'error' || (hasMore && (items.length > 0 || status === 'ready'))"
 		type="button"
 		class="more"
 		:class="{ quiet }"

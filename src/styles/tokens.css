@@ -102,6 +102,9 @@
 	--layout-max-inline: 90rem;
 	--gutter: clamp(var(--space-4), 4vw, var(--space-8));
 
+	/* A channel's avatar where a card's thumbnail would be, among search results. */
+	--channel-portrait-inline: 6rem;
+
 	/* The narrowest a video card gets before the grid drops a column. */
 	--card-min-inline: 17rem;
 

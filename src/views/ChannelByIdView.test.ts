@@ -11,6 +11,8 @@ import { routerAt } from '@/router/testing';
 import ChannelByIdView from '@/views/ChannelByIdView.vue';
 
 const ID = channel().id;
+/** Long enough for a lazily loaded page's first import, short of the test's own timeout. */
+const LAZY_PAGE_MS = 4000;
 
 interface Visit {
 	readonly wrapper: VueWrapper;
@@ -37,10 +39,16 @@ describe('channel by id', () => {
 	it("moves to the channel's handle, in place of the id in the history", async () => {
 		const { router, replace } = await visit([HTTP_OK, channel()]);
 
-		// The channel's page is loaded lazily, so the move settles after it arrives.
-		await vi.waitFor(() => {
-			expect(router.currentRoute.value.fullPath).toBe('/@coldwaterclub');
-		});
+		/*
+		 * The channel's page is loaded lazily, so the move settles after it arrives: on a first, cold import that can take
+		 * longer than waitFor's one-second default.
+		 */
+		await vi.waitFor(
+			() => {
+				expect(router.currentRoute.value.fullPath).toBe('/@coldwaterclub');
+			},
+			{ timeout: LAZY_PAGE_MS },
+		);
 		expect(replace).toHaveBeenCalledOnce();
 	});
 

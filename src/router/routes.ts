@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router';
 
+import { isSearchType } from '@/lib/search-items';
 import { localPath } from '@/router/local-path';
 
 /** Route names, so navigation never depends on a path string. */
@@ -54,8 +55,8 @@ export const routes: readonly RouteRecordRaw[] = [
 		component: async () => import('@/views/SearchView.vue'),
 		// The search is in the query, so a results page can be bookmarked and shared; anything but one string is none.
 		props: (route) => {
-			const { q } = route.query;
-			return { q: typeof q === 'string' ? q.trim() : '' };
+			const { q, type } = route.query;
+			return { q: typeof q === 'string' ? q.trim() : '', type: isSearchType(type) ? type : undefined };
 		},
 		meta: { title: 'Search' },
 	},

@@ -23,11 +23,11 @@ const meta = computed(() =>
 </script>
 
 <template>
-	<article class="video-card linked-card">
+	<article class="video-card card linked-card">
 		<VideoThumbnail :url="item.thumbnailUrl" :duration-seconds="item.durationSeconds" />
 		<div class="details">
 			<img v-if="item.channelAvatarUrl" class="avatar" :src="item.channelAvatarUrl" alt="" loading="lazy" />
-			<div class="text">
+			<div class="card-text">
 				<h2 class="card-title">
 					<RouterLink class="card-link plain-link" :to="{ name: RouteName.Watch, params: { id: item.videoId } }">
 						{{ item.title }}
@@ -45,20 +45,8 @@ const meta = computed(() =>
 </template>
 
 <style scoped>
-.video-card {
-	display: grid;
-	gap: var(--space-3);
-	border-radius: var(--radius-media);
-}
-
 .details {
 	display: flex;
 	gap: var(--space-3);
-}
-
-.text {
-	display: grid;
-	gap: var(--space-1);
-	min-inline-size: 0;
 }
 </style>

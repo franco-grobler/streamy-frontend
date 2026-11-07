@@ -1,11 +1,14 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { createMemoryHistory } from 'vue-router';
+import { createMemoryHistory, type Router } from 'vue-router';
 
 import { createAppRouter, documentTitle } from '@/router';
 import { RouteName } from '@/router/routes';
 import { routerAt } from '@/router/testing';
 import { testSession } from '@/session/testing';
+
+/** Where the app's router takes `path`: matched, without loading the page, which these tests are not about. */
+const resolved = (path: string): ReturnType<Router['resolve']> => createAppRouter(createMemoryHistory()).resolve(path);
 
 describe(documentTitle, () => {
 	it('puts the page title before the app name', () => {
@@ -18,26 +21,24 @@ describe(documentTitle, () => {
 });
 
 describe(createAppRouter, () => {
-	it('resolves the root path to the home route', async () => {
-		const router = createAppRouter(createMemoryHistory());
-		await router.push('/');
-		expect(router.currentRoute.value.name).toBe(RouteName.Home);
+	it('resolves the root path to the home route', () => {
+		const route = resolved('/');
+		expect(route.name).toBe(RouteName.Home);
 	});
 
-	it('resolves a watch path to the watch route, with the video as its id', async () => {
-		const router = createAppRouter(createMemoryHistory());
-		await router.push('/watch/6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6');
-		expect(router.currentRoute.value.name).toBe(RouteName.Watch);
-		expect(router.currentRoute.value.params).toStrictEqual({ id: '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6' });
+	it('resolves a watch path to the watch route, with the video as its id', () => {
+		const route = resolved('/watch/6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6');
+		expect(route.name).toBe(RouteName.Watch);
+		expect(route.params).toStrictEqual({ id: '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6' });
 	});
 
-	it('resolves a watch path whose id is not a UUID to the not-found route', async () => {
-		const router = createAppRouter(createMemoryHistory());
-		await router.push('/watch/not-a-video');
-		expect(router.currentRoute.value.name).toBe(RouteName.NotFound);
+	it('resolves a watch path whose id is not a UUID to the not-found route', () => {
+		const route = resolved('/watch/not-a-video');
+		expect(route.name).toBe(RouteName.NotFound);
 	});
 
-	it('resolves a playlist path to the playlist route, with the playlist as its id', async () => {
+	it('opens the playlist page at a playlist path, with the playlist as its id', async () => {
+		// Navigated, not only resolved: no other test opens the playlist page through its route.
 		const router = createAppRouter(createMemoryHistory());
 		await router.push('/playlist/4d5e6f70-8192-4a3b-9c4d-5e6f708192a3');
 		expect(router.currentRoute.value.name).toBe(RouteName.Playlist);
@@ -45,35 +46,31 @@ describe(createAppRouter, () => {
 });
 
 describe('createAppRouter, for channels', () => {
-	it("resolves a channel's handle to the channel route, with the handle as its parameter", async () => {
-		const router = createAppRouter(createMemoryHistory());
-		await router.push('/@coldwaterclub');
-		expect(router.currentRoute.value.name).toBe(RouteName.Channel);
-		expect(router.currentRoute.value.params).toStrictEqual({ handle: '@coldwaterclub' });
+	it("resolves a channel's handle to the channel route, with the handle as its parameter", () => {
+		const route = resolved('/@coldwaterclub');
+		expect(route.name).toBe(RouteName.Channel);
+		expect(route.params).toStrictEqual({ handle: '@coldwaterclub' });
 	});
 
-	it('resolves a channel by its id to the route that looks it up', async () => {
-		const router = createAppRouter(createMemoryHistory());
-		await router.push('/channel/0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e');
-		expect(router.currentRoute.value.name).toBe(RouteName.ChannelById);
+	it('resolves a channel by its id to the route that looks it up', () => {
+		const route = resolved('/channel/0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e');
+		expect(route.name).toBe(RouteName.ChannelById);
 	});
 
 	it.each([
 		['with a handle too short', '/@ab'],
 		['with a space in its handle', '/@cold%20water'],
 		['with an id that is not a UUID', '/channel/cold-water-club'],
-	])('resolves a channel address %s to the not-found route', async (_case, path) => {
-		const router = createAppRouter(createMemoryHistory());
-		await router.push(path);
-		expect(router.currentRoute.value.name).toBe(RouteName.NotFound);
+	])('resolves a channel address %s to the not-found route', (_case, path) => {
+		const route = resolved(path);
+		expect(route.name).toBe(RouteName.NotFound);
 	});
 });
 
 describe('createAppRouter, for other paths', () => {
-	it('resolves an unknown path to the not-found route', async () => {
-		const router = createAppRouter(createMemoryHistory());
-		await router.push('/no/such/page');
-		expect(router.currentRoute.value.name).toBe(RouteName.NotFound);
+	it('resolves an unknown path to the not-found route', () => {
+		const route = resolved('/no/such/page');
+		expect(route.name).toBe(RouteName.NotFound);
 	});
 
 	it('titles the document after the route it navigated to', async () => {
@@ -89,12 +86,12 @@ describe('createAppRouter, for other paths', () => {
 });
 
 /** The props the watch route gives its view at `path`. */
-const watchProps = async (path: string): Promise<unknown> => {
-	const router = createAppRouter(createMemoryHistory());
-	await router.push(path);
-	const [record] = router.currentRoute.value.matched;
+const watchProps = (path: string): unknown => {
+	const { name, ...route } = resolved(path);
+	const [record] = route.matched;
 	const props = record?.props['default'];
-	return typeof props === 'function' ? props(router.currentRoute.value) : props;
+	// A route's props() takes the location it was navigated to, whose name, unlike a resolved one's, is never null.
+	return typeof props === 'function' && name !== null ? props({ ...route, name }) : props;
 };
 
 describe('watch route', () => {
@@ -102,8 +99,8 @@ describe('watch route', () => {
 		['a playlist', '?list=4d5e6f70-8192-4a3b-9c4d-5e6f708192a3', '4d5e6f70-8192-4a3b-9c4d-5e6f708192a3'],
 		['no playlist', '', undefined],
 		['a list that is not a playlist id', '?list=junk', undefined],
-	])('gives the watch page the video and %s', async (_case, search, list) => {
-		await expect(watchProps(`/watch/6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6${search}`)).resolves.toStrictEqual({
+	])('gives the watch page the video and %s', (_case, search, list) => {
+		expect(watchProps(`/watch/6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6${search}`)).toStrictEqual({
 			id: '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6',
 			list,
 		});

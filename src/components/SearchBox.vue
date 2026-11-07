@@ -3,6 +3,7 @@ import { computed, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useApi } from '@/api/plugin';
+import { isSearchType } from '@/lib/search-items';
 import { RouteName } from '@/router/routes';
 
 /** How long typing must pause before suggestions are asked for, so a request is not spent on every key. */
@@ -91,7 +92,10 @@ const searchFor = async (terms: string): Promise<void> => {
 	const trimmed = terms.trim();
 	if (trimmed !== '') {
 		query.value = trimmed;
-		await router.push({ name: RouteName.Search, query: { q: trimmed } });
+		// A new search keeps the kind of result chosen on a results page, as its filter shows; anywhere else, every kind.
+		const kind =
+			route.name === RouteName.Search && isSearchType(route.query['type']) ? { type: route.query['type'] } : {};
+		await router.push({ name: RouteName.Search, query: { q: trimmed, ...kind } });
 	}
 };
 
