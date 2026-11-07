@@ -1,5 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router';
 
+import { localPath } from '@/router/local-path';
+
 /** Route names, so navigation never depends on a path string. */
 export const RouteName = {
 	Home: 'home',
@@ -8,6 +10,7 @@ export const RouteName = {
 	Playlist: 'playlist',
 	Channel: 'channel',
 	ChannelById: 'channel-by-id',
+	SignIn: 'sign-in',
 	NotFound: 'not-found',
 } as const;
 
@@ -68,6 +71,13 @@ export const routes: readonly RouteRecordRaw[] = [
 		component: async () => import('@/views/ChannelByIdView.vue'),
 		props: true,
 		meta: { title: 'Channel' },
+	},
+	{
+		path: '/sign-in',
+		name: RouteName.SignIn,
+		component: async () => import('@/views/SignInView.vue'),
+		props: (route) => ({ next: localPath(route.query['next']) }),
+		meta: { title: 'Sign in' },
 	},
 	{
 		path: '/:pathMatch(.*)*',

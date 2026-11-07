@@ -86,6 +86,12 @@ storage until the site's data is cleared.
   fetch, answers a 401 to a request that carried a token by exchanging the refresh token once, however many requests
   were refused together, and sending each again with the new token. A refresh token the API refuses ends the session.
 - **Signing out.** The API has no revocation: signing out forgets both tokens here, and they expire on their own.
+- **In components.** `useSession()` gives the session: `session.signedIn.value` says whether someone is signed in. The
+  header offers "Sign in" (coming back to the page after) or the account menu with "Sign out".
+- **Pages that need an account.** A route with `meta: { requiresSignIn: true }` sends anyone signed out to sign in, with
+  `next` set to come back after. `next` is followed only when it is a path within the app.
+- **Tests.** `testSession(signedIn?)` (`src/session/testing.ts`) gives a session over fake token calls, and
+  `signedOutPlugin()` one to install where the header is mounted; `routerAt(path, session)` signs the router in too.
 
 ## Design tokens
 
@@ -100,11 +106,11 @@ storage until the site's data is cleared.
 stylelint enforces both rules: a literal value where a token belongs, or a `var(--primitive-…)` outside `tokens.css`,
 fails `lint:css`. `src/styles/base.css` styles bare elements from the semantic tokens; the reset is exempt, as it only
 normalises browsers. `base.css` also holds the patterns more than one component uses, so jscpd never finds them twice:
-`.display` and `.control`, `.linked-card` with its `.card-link`, `.facts`, `.secondary`, `.notice`, `.well`, `.scrim`,
-`.avatar`, `.quiet` (a button that reads as a link), `.video-grid`, `.field` (a text field), `.as-typed` (text with its
-author's line breaks), and the two title styles: `.card-title` for a title on a card or a list row (body type, two lines
-at most) and `.long-title` for a page heading that holds someone's title, such as a video's or a playlist's (one step
-below the page heading size, never cut short).
+`.display` and `.control`, `.linked-card` with its `.card-link`, `.cluster` (a row that wraps), `.facts`, `.secondary`,
+`.notice`, `.well`, `.scrim`, `.avatar`, `.quiet` (a button that reads as a link), `.video-grid`, `.field` (a text
+field), `.as-typed` (text with its author's line breaks), and the two title styles: `.card-title` for a title on a card
+or a list row (body type, two lines at most) and `.long-title` for a page heading that holds someone's title, such as a
+video's or a playlist's (one step below the page heading size, never cut short).
 
 Type is Bricolage Grotesque for display and Instrument Sans for text, self-hosted from Fontsource.
 

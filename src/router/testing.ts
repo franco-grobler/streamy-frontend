@@ -1,14 +1,14 @@
 import { config, type VueWrapper } from '@vue/test-utils';
 import type { Plugin } from 'vue';
-import { createMemoryHistory, type Router } from 'vue-router';
+import { createMemoryHistory, type Router, type RouteRecordRaw } from 'vue-router';
 
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Routes } from '@/api/testing/stub-fetch';
-import { createAppRouter } from '@/router';
+import { createAppRouter, type SignedIn } from '@/router';
 
-/** The app's router over an in-memory history, for tests that render links or navigate. */
-export const memoryRouter = (): Router => createAppRouter(createMemoryHistory());
+/** The app's router over an in-memory history, for tests that render links or navigate; signed in as `session` says. */
+export const memoryRouter = (session?: SignedIn): Router => createAppRouter(createMemoryHistory(), session);
 
 /** Mounting options that install the app's router over an in-memory history, for a component that renders links. */
 export const withRouter = (): { readonly global: { readonly plugins: Router[] } } => ({
@@ -20,9 +20,22 @@ export const withRouterAndApi = (routes: Routes = {}): { readonly global: { read
 	global: { plugins: [memoryRouter(), stubApi(routes).plugin] },
 });
 
-/** The app's router over an in-memory history, already at `path`. */
-export const routerAt = async (path: string): Promise<Router> => {
-	const router = memoryRouter();
+/** A page only someone signed in may see, at `/private`, for testing what requires signing in. */
+const privateRoute: RouteRecordRaw = {
+	path: '/private',
+	name: 'private',
+	// Any page will do: what is tested is whether the viewer may reach it.
+	component: async () => import('@/views/NotFoundView.vue'),
+	meta: { requiresSignIn: true },
+};
+
+/**
+ * The app's router over an in-memory history, already at `path`, with `privateRoute` added; signed in as `session`
+ * says.
+ */
+export const routerAt = async (path: string, session?: SignedIn): Promise<Router> => {
+	const router = memoryRouter(session);
+	router.addRoute(privateRoute);
 	await router.push(path);
 	return router;
 };

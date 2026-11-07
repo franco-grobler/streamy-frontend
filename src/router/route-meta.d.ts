@@ -8,5 +8,7 @@ declare module 'vue-router' {
 	interface RouteMeta {
 		/** Shown in the document title, before the app's name. */
 		title?: string;
+		/** Only for someone signed in: anyone else is sent to sign in first, and brought back after. */
+		requiresSignIn?: boolean;
 	}
 }

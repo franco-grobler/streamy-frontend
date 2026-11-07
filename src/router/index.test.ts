@@ -1,8 +1,11 @@
+import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { createMemoryHistory } from 'vue-router';
 
 import { createAppRouter, documentTitle } from '@/router';
 import { RouteName } from '@/router/routes';
+import { routerAt } from '@/router/testing';
+import { testSession } from '@/session/testing';
 
 describe(documentTitle, () => {
 	it('puts the page title before the app name', () => {
@@ -104,5 +107,61 @@ describe('watch route', () => {
 			id: '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6',
 			list,
 		});
+	});
+});
+
+/** Where a page that needs an account, `/private?tab=videos`, sends someone signed out. */
+const SIGN_IN_TO_COME_BACK = '/sign-in?next=/private?tab=videos';
+
+describe('a route that requires signing in', () => {
+	it('sends someone signed out to sign in, to come back afterwards', async () => {
+		const { session } = await testSession();
+		const router = await routerAt('/private?tab=videos', session);
+
+		expect(router.currentRoute.value.fullPath).toBe(SIGN_IN_TO_COME_BACK);
+	});
+
+	it('lets someone signed in through', async () => {
+		const { session } = await testSession(true);
+		const router = await routerAt('/private', session);
+
+		expect(router.currentRoute.value.name).toBe('private');
+	});
+
+	it('sends everyone to sign in when the router has no session', async () => {
+		const router = await routerAt('/private');
+
+		expect(router.currentRoute.value.name).toBe(RouteName.SignIn);
+	});
+
+	it.each([
+		['is left for signing in again, to come back to it', '/private?tab=videos', SIGN_IN_TO_COME_BACK],
+		['is the only kind of page left', '/search?q=rye', '/search?q=rye'],
+	])('when the session ends there, however it ends: %s', async (_case, path, after) => {
+		const { session } = await testSession(true);
+		const router = await routerAt(path, session);
+		session.signOut();
+		await flushPromises();
+
+		expect(router.currentRoute.value.fullPath).toBe(after);
+	});
+});
+
+describe('the sign-in route, for someone already signed in', () => {
+	it.each([
+		['where signing in would have taken them', '/sign-in?next=%2Fsearch%3Fq%3Drye', '/search?q=rye'],
+		['the home page, without anywhere to go', '/sign-in', '/'],
+	])('sends them on: to %s', async (_case, path, destination) => {
+		const { session } = await testSession(true);
+		const router = await routerAt(path, session);
+
+		expect(router.currentRoute.value.fullPath).toBe(destination);
+	});
+
+	it('shows the form to someone signed out', async () => {
+		const { session } = await testSession();
+		const router = await routerAt('/sign-in?next=%2Fprivate', session);
+
+		expect(router.currentRoute.value.name).toBe(RouteName.SignIn);
 	});
 });

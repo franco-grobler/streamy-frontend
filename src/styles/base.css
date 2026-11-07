@@ -126,6 +126,13 @@ button:hover,
 	color: var(--color-on-accent);
 }
 
+/* A row that wraps onto more rows when it runs out of room: the header's parts, a panel's heading and its buttons. */
+.cluster {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+}
+
 /* Facts about a video (views, age, likes) set apart by space rather than punctuation, wrapping on a narrow screen. */
 .facts {
 	display: flex;

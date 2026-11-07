@@ -28,7 +28,7 @@ const now = new Date();
 
 <template>
 	<section class="playlist-panel well" aria-labelledby="playlist-panel-title">
-		<header class="heading">
+		<header class="heading cluster">
 			<h2 id="playlist-panel-title" class="name">
 				<RouterLink :to="{ name: RouteName.Playlist, params: { id: playlist.id } }">{{ playlist.title }}</RouterLink>
 			</h2>
@@ -63,9 +63,6 @@ const now = new Date();
 }
 
 .heading {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
 	gap: var(--space-2) var(--space-4);
 }
 

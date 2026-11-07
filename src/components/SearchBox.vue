@@ -155,7 +155,7 @@ const submit = async (): Promise<void> => searchFor(suggestions.value[active.val
 </template>
 
 <style scoped>
-/* Between the wordmark and the edge, as wide as a long search needs; on a phone, whatever the wordmark leaves. */
+/* As wide as a long search needs, in whatever room the header leaves it beside the account. */
 .search-box {
 	position: relative;
 	display: flex;

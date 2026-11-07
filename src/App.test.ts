@@ -6,6 +6,7 @@ import { HTTP_OK } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
 import App from '@/App.vue';
 import { memoryRouter, type Routed, routerAt } from '@/router/testing';
+import { signedOutPlugin } from '@/session/testing';
 
 /** The home page loads the trending feed; an empty one is all these tests need. */
 const emptyFeed = (): Plugin => stubApi({ '/feed/trending': [[HTTP_OK, { items: [] }]] }).plugin;
@@ -13,7 +14,10 @@ const emptyFeed = (): Plugin => stubApi({ '/feed/trending': [[HTTP_OK, { items: 
 const mountAt = async (path: string): Promise<Routed> => {
 	const router = await routerAt(path);
 	// Attached to the document, so focus can move; vitest.setup.ts unmounts it after the test.
-	const wrapper = mount(App, { global: { plugins: [router, emptyFeed()] }, attachTo: document.body });
+	const wrapper = mount(App, {
+		global: { plugins: [router, emptyFeed(), await signedOutPlugin()] },
+		attachTo: document.body,
+	});
 	await flushPromises();
 	return { wrapper, router };
 };
@@ -46,7 +50,7 @@ describe('focus after navigation', () => {
 	it('leaves focus alone on the first page load', async () => {
 		// As in main.ts: the router makes its initial navigation after the app has mounted.
 		const router = memoryRouter();
-		mount(App, { global: { plugins: [router, emptyFeed()] }, attachTo: document.body });
+		mount(App, { global: { plugins: [router, emptyFeed(), await signedOutPlugin()] }, attachTo: document.body });
 		await router.isReady();
 		await flushPromises();
 		expect(router.currentRoute.value.path).toBe('/');

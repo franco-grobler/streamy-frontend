@@ -130,8 +130,17 @@
 	/* The header's search box: wide enough for a long search, not so wide that it reads as the page's content. */
 	--search-max-inline: 36rem;
 
+	/* The least room the header's search and account take beside the wordmark; with less, they get a row of their own. */
+	--header-tools-min-inline: 16rem;
+
 	/* A channel's banner: a wide strip across the top of its page. */
 	--ratio-banner: 6 / 1;
+
+	/* Forms (signing in, creating an account): a comfortable line for a field, however wide the page. */
+	--form-max-inline: 24rem;
+
+	/* A menu opened from the header: wide enough for a name and an action. */
+	--menu-min-inline: 14rem;
 
 	/* Radius follows hierarchy: tight on controls, softer on media, round on chips. */
 	--radius-control: 0.375rem;

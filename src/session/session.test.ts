@@ -3,6 +3,7 @@ import { describe, expect, it, type Mock, vi } from 'vitest';
 import { ApiError } from '@/api/api-error';
 import { HTTP_OK, HTTP_UNAUTHORIZED } from '@/api/testing/http';
 import { Session, type TokenCalls } from '@/session/session';
+import { TEST_CREDENTIALS } from '@/session/testing';
 import type { TokenStore } from '@/session/token-store';
 
 const SIGNED_IN = { access: 'access-1', refresh: 'refresh-1' };
@@ -119,7 +120,7 @@ describe('session sign-in and sign-out', () => {
 		const { session, createToken, kept } = setUp();
 		await session.signIn('ada', 'correct horse battery', true);
 
-		expect(createToken).toHaveBeenCalledWith({ username: 'ada', password: 'correct horse battery' });
+		expect(createToken).toHaveBeenCalledWith(TEST_CREDENTIALS);
 		expect(session.signedIn.value).toBe(true);
 		expect(session.accessToken()).toBe('access-1');
 		expect(kept()).toStrictEqual(['refresh-1', true]);

@@ -6,6 +6,7 @@ import { mountWithApi } from '@/api/testing/mount-with-api';
 import { type Answer, paramsOf } from '@/api/testing/stub-fetch';
 import App from '@/App.vue';
 import { routerAt } from '@/router/testing';
+import { signedOutPlugin } from '@/session/testing';
 
 /** A page of results: a video for each of `titles`, followed by another page when `nextCursor` is given. */
 const results = (titles: readonly string[], nextCursor?: string): Answer => [
@@ -28,8 +29,9 @@ interface Visited {
 /** The app at `path`, with the search API answering `answers` in turn. */
 const visit = async (path: string, ...answers: readonly Answer[]): Promise<Visited> => {
 	const router = await routerAt(path);
+	const session = await signedOutPlugin();
 	const { wrapper, sentRequests } = await mountWithApi({ '/search': answers }, () =>
-		mount(App, { global: { plugins: [router] } }),
+		mount(App, { global: { plugins: [router, session] } }),
 	);
 	return {
 		wrapper,

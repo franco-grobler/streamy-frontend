@@ -11,6 +11,7 @@ import App from '@/App.vue';
 import { readConfig } from '@/config';
 import { createAppRouter } from '@/router';
 import { createSession } from '@/session/create';
+import { createSessionPlugin } from '@/session/plugin';
 
 const config = readConfig(import.meta.env);
 
@@ -18,4 +19,8 @@ const config = readConfig(import.meta.env);
 const session = createSession(config.apiBaseUrl);
 const api = createStreamyApi({ baseUrl: config.apiBaseUrl, accessToken: session.accessToken, fetch: session.fetch });
 
-createApp(App).use(createAppRouter()).use(createApiPlugin(api)).mount('#app');
+createApp(App)
+	.use(createAppRouter(undefined, session))
+	.use(createApiPlugin(api))
+	.use(createSessionPlugin(session))
+	.mount('#app');
