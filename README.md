@@ -155,6 +155,10 @@ a failure names its gate and the others still report, plus typos, the dash check
 versions in it equal the `devbox.json` pins: change them together. `devbox run -- pnpm verify` runs the same gates
 locally.
 
+A stacked pull request (one whose base is another pull request's branch) gets the quick gates only: the commit
+convention, `format:check`, `lint`, `typecheck`, `test:coverage`, typos and the dash check. Everything runs for a pull
+request into `main`, and a stacked one is retargeted to `main` before it can land, so nothing lands unchecked.
+
 ## Commits
 
 Conventional Commits, enforced by [committed](https://github.com/crate-ci/committed) with the rules in `committed.toml`:
