@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkRegistrable, couldBeCredentials } from '@/api/credentials';
+import { checkChannel, checkRegistrable, couldBeCredentials } from '@/api/credentials';
 
 describe(couldBeCredentials, () => {
 	it('accepts a username and a password the API would check', () => {
@@ -15,18 +15,43 @@ describe(couldBeCredentials, () => {
 	});
 });
 
-describe(checkRegistrable, () => {
-	const ACCOUNT = { displayName: 'Ada Swims', username: 'ada', password: 'correct horse battery' } as const;
+const ACCOUNT = { displayName: 'Ada Swims', username: 'ada', password: 'correct horse battery' } as const;
+const ACCOUNT_NEEDS = { displayName: 'Enter a name.', username: 'Enter a username.', password: 'Too short.' } as const;
+const CHANNEL = { handle: '@coldwaterclub', title: 'Cold Water Club' } as const;
+const CHANNEL_NEEDS = { handle: 'Not a handle.', title: 'Enter a channel name.' } as const;
 
-	it('lets an account the API would register through', () => {
-		expect(() => {
-			checkRegistrable(ACCOUNT);
-		}).not.toThrow();
+describe('the checks of a request body before it is sent', () => {
+	it.each([
+		[
+			'an account',
+			(): void => {
+				checkRegistrable(ACCOUNT, ACCOUNT_NEEDS);
+			},
+		],
+		[
+			'a channel',
+			(): void => {
+				checkChannel(CHANNEL, CHANNEL_NEEDS);
+			},
+		],
+	])('let %s the API would take through', (_case, check) => {
+		expect(check).not.toThrow();
 	});
 
-	it('names each field the API would refuse', () => {
+	it('say what each field of an account the API would refuse needs', () => {
 		expect(() => {
-			checkRegistrable({ ...ACCOUNT, displayName: '', password: 'short' });
-		}).toThrow(expect.objectContaining({ name: 'RefusedAccountError', fields: ['displayName', 'password'] }));
+			checkRegistrable({ ...ACCOUNT, displayName: '', password: 'short' }, ACCOUNT_NEEDS);
+		}).toThrow(
+			expect.objectContaining({
+				name: 'RefusedFieldsError',
+				fields: { displayName: ['Enter a name.'], password: ['Too short.'] },
+			}),
+		);
+	});
+
+	it('say what each field of a channel the API would refuse needs', () => {
+		expect(() => {
+			checkChannel({ ...CHANNEL, title: '' }, CHANNEL_NEEDS);
+		}).toThrow(expect.objectContaining({ name: 'RefusedFieldsError', fields: { title: ['Enter a channel name.'] } }));
 	});
 });

@@ -1,5 +1,7 @@
 import { type Ref, shallowRef } from 'vue';
 
+import { fieldErrors } from '@/api/api-error';
+
 export interface Submission {
 	/** Whether the form is being sent. */
 	readonly pending: Readonly<Ref<boolean>>;
@@ -36,8 +38,8 @@ export const useSubmission = (
 	return { pending, problem, submit };
 };
 
-/** After signing in, when only the next page failed to load: the viewer is signed in, and a reload carries on. */
-export const NEXT_PAGE_FAILED = "You're signed in, but the next page didn't load. Reload to try again.";
+/** When what a form did was `done` ("You're signed in") and only the next page failed to load: a reload carries on. */
+export const nextPageFailed = (done: string): string => `${done}, but the next page didn't load. Reload to try again.`;
 
 /**
  * Why `failed` (a sentence such as "Signing in failed"), for the viewer. Only a request that never arrived (a network
@@ -46,3 +48,35 @@ export const NEXT_PAGE_FAILED = "You're signed in, but the next page didn't load
  */
 export const failureMessage = (failed: string, error: unknown): string =>
 	`${failed}. ${error instanceof TypeError ? 'Check your connection and try again.' : 'Try again in a moment.'}`;
+
+export interface FieldErrors {
+	/** What is wrong with each field, by name. */
+	readonly fields: Readonly<Ref<Readonly<Record<string, readonly string[]>>>>;
+	/** Says `message` against `field` alone. */
+	readonly against: (field: string, message: string) => void;
+	/**
+	 * Says what was found wrong against each field named, and sums it up for above the form; when no field was named,
+	 * that the form's `subject` failed, and why, as failureMessage puts it.
+	 */
+	readonly describe: (error: unknown) => string;
+	/** Forgets what was said, as a form is sent again. */
+	readonly clear: () => void;
+}
+
+/** What a form's fields were found to have wrong with them, and how to say it. */
+export const useFieldErrors = (subject: string): FieldErrors => {
+	const fields = shallowRef<Readonly<Record<string, readonly string[]>>>({});
+	return {
+		fields,
+		against: (field, message) => {
+			fields.value = { [field]: [message] };
+		},
+		describe: (error) => {
+			fields.value = fieldErrors(error);
+			return Object.keys(fields.value).length > 0 ? 'Some details need changing.' : failureMessage(subject, error);
+		},
+		clear: () => {
+			fields.value = {};
+		},
+	};
+};

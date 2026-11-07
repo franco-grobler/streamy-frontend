@@ -6,7 +6,7 @@ import { isUnauthorized } from '@/api/api-error';
 import { couldBeCredentials } from '@/api/credentials';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
-import { failureMessage, NEXT_PAGE_FAILED, useSubmission } from '@/composables/use-submission';
+import { failureMessage, nextPageFailed, useSubmission } from '@/composables/use-form';
 import { ACCOUNT_FIELDS } from '@/lib/fields';
 import { RouteName } from '@/router/routes';
 import { useSession } from '@/session/plugin';
@@ -37,7 +37,7 @@ class UncheckableCredentialsError extends Error {
  */
 const messageFor = (error: unknown): string => {
 	if (session.signedIn.value) {
-		return NEXT_PAGE_FAILED;
+		return nextPageFailed("You're signed in");
 	}
 	if (error instanceof UncheckableCredentialsError || isUnauthorized(error)) {
 		return "That username and password don't match an account.";

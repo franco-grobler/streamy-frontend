@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onUnmounted, useTemplateRef } from 'vue';
-import { useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 
 import { useApi } from '@/api/plugin';
 import { useAsync } from '@/composables/use-async';
+import { RouteName } from '@/router/routes';
 import { useSession } from '@/session/plugin';
 
 const api = useApi();
@@ -46,6 +47,11 @@ const closeFromKeyboard = (): void => {
 		</summary>
 		<div class="panel popup">
 			<p class="name">{{ name }}</p>
+			<!--
+				TODO(franco-grobler/streamy-backend#9): offered to everyone, as the API can't say yet whether the viewer has a
+				channel; once it can, link to theirs instead for someone who has one.
+			-->
+			<RouterLink :to="{ name: RouteName.CreateChannel }">Create your channel</RouterLink>
 			<button type="button" class="quiet" @click="session.signOut()">Sign out</button>
 		</div>
 	</details>

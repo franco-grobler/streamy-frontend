@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { zCreateTokenBody, zRegisterBody } from '@/api/generated/zod.gen';
+import { zCreateChannelBody, zCreateTokenBody, zRegisterBody } from '@/api/generated/zod.gen';
+import { RefusedFieldsError } from '@/api/refused-fields-error';
 
 /**
  * Whether the API would check these credentials at all. A username or password outside what it accepts (a password
@@ -9,35 +10,39 @@ import { zCreateTokenBody, zRegisterBody } from '@/api/generated/zod.gen';
 export const couldBeCredentials = (username: string, password: string): boolean =>
 	zCreateTokenBody.safeParse({ username, password }).success;
 
-const ACCOUNT_FIELDS = ['displayName', 'username', 'password'] as const;
-
 /** A field of a new account. */
-export type AccountField = (typeof ACCOUNT_FIELDS)[number];
+export type AccountField = 'displayName' | 'username' | 'password';
 
-/** A new account, as the API registers it. */
-interface NewAccount {
-	readonly displayName: string;
-	readonly username: string;
-	readonly password: string;
+/** A field of a new channel. */
+export type ChannelField = 'handle' | 'title';
+
+/** A request body's schema, as far as a check needs it: something that parses a body and says what it found wrong. */
+interface BodySchema {
+	readonly safeParse: (body: unknown) => { readonly error?: z.ZodError };
 }
 
-/** An account the API would refuse to register outright (a blank name, say), found before asking it. */
-export class RefusedAccountError extends Error {
-	/** The fields at fault. */
-	public readonly fields: readonly AccountField[];
-
-	public constructor(fields: readonly AccountField[]) {
-		super(`The API would refuse to register an account with these fields: ${fields.join(', ')}.`);
-		this.name = 'RefusedAccountError';
-		this.fields = fields;
-	}
-}
-
-/** Throws a RefusedAccountError, naming the fields at fault, when the API would refuse to register `account`. */
-export const checkRegistrable = (account: NewAccount): void => {
-	const { error } = zRegisterBody.safeParse(account);
-	if (error !== undefined) {
+/**
+ * A check of a request body against `schema` before it is sent: it throws a RefusedFieldsError when the API would
+ * refuse the body, saying `needed[field]` against each field at fault.
+ */
+const checkAgainst =
+	<Field extends string>(schema: BodySchema) =>
+	(body: Readonly<Record<Field, string>>, needed: Readonly<Record<Field, string>>): void => {
+		const { error } = schema.safeParse(body);
+		if (error === undefined) {
+			return;
+		}
 		const { fieldErrors } = z.flattenError(error);
-		throw new RefusedAccountError(ACCOUNT_FIELDS.filter((field) => fieldErrors[field] !== undefined));
-	}
-};
+		const said = Object.entries<string>(needed).filter((entry: readonly [string, string]) =>
+			Object.hasOwn(fieldErrors, entry[0]),
+		);
+		throw new RefusedFieldsError(
+			Object.fromEntries(said.map(([field, message]: readonly [string, string]) => [field, [message]])),
+		);
+	};
+
+/** Throws a RefusedFieldsError when the API would refuse to register an account, saying what each field at fault needs. */
+export const checkRegistrable = checkAgainst<AccountField>(zRegisterBody);
+
+/** Throws a RefusedFieldsError when the API would refuse to create a channel, saying what each field at fault needs. */
+export const checkChannel = checkAgainst<ChannelField>(zCreateChannelBody);

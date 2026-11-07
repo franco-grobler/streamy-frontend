@@ -1,4 +1,5 @@
-import { type Mock, vi } from 'vitest';
+import type { VueWrapper } from '@vue/test-utils';
+import { type Mock, type MockInstance, vi } from 'vitest';
 import type { Plugin } from 'vue';
 import type { Router } from 'vue-router';
 
@@ -63,3 +64,14 @@ export const signedOutAt = async (path: string): Promise<SignedOutPage> => {
 	const router = await routerAt(path, session);
 	return { session, createToken, router, plugins: [router, createSessionPlugin(session)] };
 };
+
+/** A form page mounted for a test: where it sent the viewer once done, and what it sent the API. */
+export interface FormPage {
+	readonly wrapper: VueWrapper;
+	readonly replace: MockInstance<Router['replace']>;
+	/** The JSON body of each request the page sent. */
+	readonly sentBodies: () => Promise<readonly unknown[]>;
+}
+
+/** What a form says went wrong as a whole, above its fields; a page's failure notice is failureHeading's. */
+export const formProblem = (wrapper: VueWrapper): string => wrapper.get('[role="alert"]').text();

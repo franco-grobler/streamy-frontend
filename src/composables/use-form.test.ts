@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/api/api-error';
 import { HTTP_UNAVAILABLE } from '@/api/testing/http';
-import { failureMessage, useSubmission } from '@/composables/use-submission';
+import { failureMessage, useSubmission } from '@/composables/use-form';
 
 describe(useSubmission, () => {
 	it('sends once however often it is asked to while it does, and says it is sending', async () => {

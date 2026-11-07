@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { HTTP_CONFLICT, HTTP_NOT_FOUND, HTTP_UNAUTHORIZED } from '@/api/http-status';
+import { RefusedFieldsError } from '@/api/refused-fields-error';
 
 /** A response the API answered with a non-2xx status, carrying the status and the body it sent. */
 export class ApiError<TBody = unknown> extends Error {
@@ -35,8 +36,14 @@ export const isConflict = answered(HTTP_CONFLICT);
 const MESSAGES = z.array(z.string());
 const FIELD_ERRORS = z.object({ fields: z.record(z.string(), MESSAGES) });
 
-/** What the API said is wrong with each field of a request, by field name; none when it named no field. */
+/**
+ * What is wrong with each field of a request, by field name, as the API said or as a check before asking it found; none
+ * when nothing named a field.
+ */
 export const fieldErrors = (error: unknown): Readonly<Record<string, readonly string[]>> => {
+	if (error instanceof RefusedFieldsError) {
+		return error.fields;
+	}
 	if (!(error instanceof ApiError)) {
 		return {};
 	}

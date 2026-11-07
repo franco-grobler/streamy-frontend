@@ -6,7 +6,14 @@ import type { Routes } from '@/api/testing/stub-fetch';
 export interface MountedWithApi {
 	readonly wrapper: VueWrapper;
 	readonly sentRequests: () => readonly Request[];
+	/** The JSON body of each request sent, in order. */
+	readonly sentBodies: () => Promise<readonly unknown[]>;
 }
+
+const bodyOf = async (request: Request): Promise<unknown> => {
+	const body: unknown = await request.json();
+	return body;
+};
 
 /**
  * Mounts a component, with `mounting`, while the API answers from `routes`, and lets the requests it makes settle. The
@@ -18,7 +25,11 @@ export const mountWithApi = async (routes: Routes, mounting: () => VueWrapper): 
 	try {
 		const wrapper = mounting();
 		await flushPromises();
-		return { wrapper, sentRequests };
+		return {
+			wrapper,
+			sentRequests,
+			sentBodies: async () => Promise.all(sentRequests().map(async (request) => bodyOf(request))),
+		};
 	} finally {
 		config.global.plugins.pop();
 	}

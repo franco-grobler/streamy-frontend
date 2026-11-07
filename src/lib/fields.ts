@@ -5,6 +5,8 @@ export interface FieldInput {
 	readonly autocomplete: string;
 	readonly minlength?: number;
 	readonly maxlength?: number;
+	/** A pattern the whole value must match, as the API's own. */
+	readonly pattern?: string;
 	/** A value typed exactly, such as a username: no capitalising, no spellchecking. */
 	readonly plain?: boolean;
 }
@@ -15,4 +17,17 @@ export const ACCOUNT_FIELDS = {
 	username: { name: 'username', autocomplete: 'username', maxlength: 150, plain: true },
 	currentPassword: { name: 'password', type: 'password', autocomplete: 'current-password', maxlength: 256 },
 	newPassword: { name: 'password', type: 'password', autocomplete: 'new-password', minlength: 12, maxlength: 256 },
+} as const satisfies Record<string, FieldInput>;
+
+/** A channel's fields, with the API's limits on each (the `createChannel` request body). */
+export const CHANNEL_FIELDS = {
+	// The API's handle pattern, with the `@` optional to type: asHandle adds it.
+	handle: {
+		name: 'handle',
+		autocomplete: 'off',
+		maxlength: 31,
+		pattern: String.raw`@?[A-Za-z0-9._\-]{3,30}`,
+		plain: true,
+	},
+	title: { name: 'title', autocomplete: 'off', maxlength: 100 },
 } as const satisfies Record<string, FieldInput>;

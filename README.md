@@ -93,6 +93,8 @@ storage until the site's data is cleared.
 - **Creating an account.** `/create-account` registers, signs in to the new account and carries on to `next`. Fields use
   `TextField` with the API's limits from `ACCOUNT_FIELDS` (`src/lib/fields.ts`); `fieldErrors(error)` reads what an API
   error says against each field.
+- **Creating a channel.** `/channel/new` (signed in only) claims a handle and names the channel. The account menu links
+  to it. The API cannot say whether the viewer already has a channel, so the page says so when the API refuses a second.
 - **Tests.** `testSession(signedIn?)` (`src/session/testing.ts`) gives a session over fake token calls, and
   `signedOutPlugin()` one to install where the header is mounted; `routerAt(path, session)` signs the router in too.
 

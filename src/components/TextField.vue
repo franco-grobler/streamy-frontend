@@ -42,6 +42,7 @@ const describedBy = computed(() => {
 			:autocomplete="input.autocomplete"
 			:minlength="input.minlength"
 			:maxlength="input.maxlength"
+			:pattern="input.pattern"
 			:autocapitalize="input.plain === true ? 'none' : undefined"
 			:spellcheck="input.plain === true ? false : undefined"
 			:aria-invalid="errors.length > 0 ? 'true' : undefined"

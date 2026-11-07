@@ -12,6 +12,7 @@ export const RouteName = {
 	ChannelById: 'channel-by-id',
 	SignIn: 'sign-in',
 	CreateAccount: 'create-account',
+	CreateChannel: 'create-channel',
 	NotFound: 'not-found',
 } as const;
 
@@ -86,6 +87,13 @@ export const routes: readonly RouteRecordRaw[] = [
 		component: async () => import('@/views/CreateAccountView.vue'),
 		props: (route) => ({ next: localPath(route.query['next']) }),
 		meta: { title: 'Create an account', signedOutOnly: true },
+	},
+	{
+		path: '/channel/new',
+		name: RouteName.CreateChannel,
+		component: async () => import('@/views/CreateChannelView.vue'),
+		props: (route) => ({ next: localPath(route.query['next']) }),
+		meta: { title: 'Create your channel', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

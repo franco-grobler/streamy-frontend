@@ -62,6 +62,11 @@ describe('account controls, signed in', () => {
 		expect(wrapper.get('.name').text()).toBe('Ada Swims');
 	});
 
+	it('offer to create a channel', async () => {
+		const { wrapper } = await mountNav('/', true);
+		expect(wrapper.get('.panel a').attributes('href')).toBe('/channel/new');
+	});
+
 	it('show an initial for someone without an avatar', async () => {
 		const { wrapper } = await mountNav('/', true, [HTTP_OK, { ...PROFILE, avatarUrl: undefined }]);
 		expect(wrapper.get('.initial').text()).toBe('A');

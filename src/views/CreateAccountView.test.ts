@@ -1,12 +1,12 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it, type Mock, type MockInstance, vi } from 'vitest';
+import { describe, expect, it, type Mock, vi } from 'vitest';
 import { type Router, RouterView } from 'vue-router';
 
 import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_CREATED, UNAVAILABLE } from '@/api/testing/http';
 import { mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer } from '@/api/testing/stub-fetch';
 import { RouteName } from '@/router/routes';
-import { signedOutAt, TEST_CREDENTIALS } from '@/session/testing';
+import { type FormPage, formProblem, signedOutAt, TEST_CREDENTIALS } from '@/session/testing';
 import CreateAccountView from '@/views/CreateAccountView.vue';
 
 const PROFILE = {
@@ -16,21 +16,11 @@ const PROFILE = {
 	displayName: 'Ada Swims',
 };
 
-interface Mounted {
-	readonly wrapper: VueWrapper;
+interface Mounted extends FormPage {
 	readonly router: Router;
 	readonly signedIn: () => boolean;
 	readonly createToken: Mock;
-	/** Where the page sent the viewer once done. */
-	readonly replace: MockInstance<Router['replace']>;
-	/** The bodies sent to register, as JSON. */
-	readonly registered: () => Promise<readonly unknown[]>;
 }
-
-const bodyOf = async (request: Request): Promise<unknown> => {
-	const body: unknown = await request.json();
-	return body;
-};
 
 /** Everything a field is described by (its hint, then any error), as `aria-describedby` points to it. */
 const descriptionOf = (wrapper: VueWrapper, name: string): string => {
@@ -44,7 +34,7 @@ const descriptionOf = (wrapper: VueWrapper, name: string): string => {
  */
 const mountPage = async (answer: Answer | 'offline', next?: string): Promise<Mounted> => {
 	const { router, session, createToken, plugins } = await signedOutAt('/create-account');
-	const { wrapper, sentRequests } = await mountWithApi({ '/users': answer === 'offline' ? [] : [answer] }, () =>
+	const { wrapper, sentBodies } = await mountWithApi({ '/users': answer === 'offline' ? [] : [answer] }, () =>
 		mount(CreateAccountView, { props: next === undefined ? {} : { next }, global: { plugins: [...plugins] } }),
 	);
 	return {
@@ -53,7 +43,7 @@ const mountPage = async (answer: Answer | 'offline', next?: string): Promise<Mou
 		replace: vi.spyOn(router, 'replace'),
 		signedIn: () => session.signedIn.value,
 		createToken,
-		registered: async () => Promise.all(sentRequests().map(async (request) => bodyOf(request))),
+		sentBodies,
 	};
 };
 
@@ -86,10 +76,10 @@ describe('create-account page', () => {
 	});
 
 	it('creates the account, signs in to it, and goes where the viewer was headed', async () => {
-		const { wrapper, replace, signedIn, registered } = await mountPage(CREATED, '/search?q=rye');
+		const { wrapper, replace, signedIn, sentBodies } = await mountPage(CREATED, '/search?q=rye');
 		await submit(wrapper);
 
-		await expect(registered()).resolves.toStrictEqual([{ ...TEST_CREDENTIALS, displayName: 'Ada Swims' }]);
+		await expect(sentBodies()).resolves.toStrictEqual([{ ...TEST_CREDENTIALS, displayName: 'Ada Swims' }]);
 		expect(signedIn()).toBe(true);
 		expect(replace).toHaveBeenCalledWith('/search?q=rye');
 	});
@@ -133,19 +123,19 @@ describe('create-account page, when the account cannot be made', () => {
 		]);
 		await submit(wrapper);
 
-		expect(wrapper.get('[role="alert"]').text()).toBe('Some details need changing.');
+		expect(formProblem(wrapper)).toBe('Some details need changing.');
 		expect(wrapper.get('.field-error').text()).toBe('must not be blank');
 	});
 });
 
 describe('create-account page, when the account cannot be made for another reason', () => {
 	it('asks for a name, without asking the API, when the name is nothing but spaces', async () => {
-		const { wrapper, registered } = await mountPage(CREATED);
+		const { wrapper, sentBodies } = await mountPage(CREATED);
 		await submit(wrapper, '   ');
 
-		expect(wrapper.get('[role="alert"]').text()).toBe('Some details need changing.');
+		expect(formProblem(wrapper)).toBe('Some details need changing.');
 		expect(descriptionOf(wrapper, 'displayName')).toBe('Shown with what you post. | Enter a name.');
-		await expect(registered()).resolves.toStrictEqual([]);
+		await expect(sentBodies()).resolves.toStrictEqual([]);
 	});
 
 	it.each([
@@ -155,7 +145,7 @@ describe('create-account page, when the account cannot be made for another reaso
 		const { wrapper, signedIn } = await mountPage(answer);
 		await submit(wrapper);
 
-		expect(wrapper.get('[role="alert"]').text()).toBe(message);
+		expect(formProblem(wrapper)).toBe(message);
 		expect(signedIn()).toBe(false);
 	});
 
@@ -165,9 +155,7 @@ describe('create-account page, when the account cannot be made for another reaso
 		await submit(wrapper);
 
 		expect(signedIn()).toBe(true);
-		expect(wrapper.get('[role="alert"]').text()).toBe(
-			"You're signed in, but the next page didn't load. Reload to try again.",
-		);
+		expect(formProblem(wrapper)).toBe("You're signed in, but the next page didn't load. Reload to try again.");
 	});
 });
 
