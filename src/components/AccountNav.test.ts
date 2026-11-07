@@ -5,10 +5,8 @@ import type { Router } from 'vue-router';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { mountWithApi } from '@/api/testing/mount-with-api';
 import AccountNav from '@/components/AccountNav.vue';
-import { routerAt } from '@/router/testing';
-import { createSessionPlugin } from '@/session/plugin';
 import type { Session } from '@/session/session';
-import { testSession } from '@/session/testing';
+import { sessionAt } from '@/session/testing';
 
 const PROFILE = {
 	id: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
@@ -33,12 +31,19 @@ const mountNav = async (
 	signedIn: boolean,
 	profile: readonly [status: number, body?: unknown] = [HTTP_OK, PROFILE],
 ): Promise<Mounted> => {
-	const { session } = await testSession(signedIn);
-	const router = await routerAt(path, session);
+	const { session, router, plugins } = await sessionAt(path, signedIn);
 	const { wrapper } = await mountWithApi({ '/users/me': [profile] }, () =>
-		mount(AccountNav, { attachTo: document.body, global: { plugins: [router, createSessionPlugin(session)] } }),
+		mount(AccountNav, { attachTo: document.body, global: { plugins: [...plugins] } }),
 	);
 	return { wrapper, router, session };
+};
+
+/** The account menu, opened as a click on its summary would: the element opens, and says so with a toggle event. */
+const openMenu = async (wrapper: VueWrapper): Promise<HTMLDetailsElement> => {
+	const menu = wrapper.get<HTMLDetailsElement>('details');
+	menu.element.open = true;
+	await menu.trigger('toggle');
+	return menu.element;
 };
 
 describe('account controls, signed out', () => {
@@ -62,9 +67,21 @@ describe('account controls, signed in', () => {
 		expect(wrapper.get('.name').text()).toBe('Ada Swims');
 	});
 
-	it('offer to create a channel', async () => {
+	it('lead to the library, and offer to create a channel', async () => {
 		const { wrapper } = await mountNav('/', true);
-		expect(wrapper.get('.panel a').attributes('href')).toBe('/channel/new');
+		expect(wrapper.findAll('.panel a').map((link) => [link.text(), link.attributes('href')])).toStrictEqual([
+			['Subscriptions', '/subscriptions'],
+			['Create your channel', '/channel/new'],
+		]);
+	});
+
+	it('close once one of their links has been followed', async () => {
+		const { wrapper, router } = await mountNav('/', true);
+		const menu = await openMenu(wrapper);
+		await router.push('/subscriptions');
+		await flushPromises();
+
+		expect(menu.open).toBe(false);
 	});
 
 	it('show an initial for someone without an avatar', async () => {
@@ -99,24 +116,7 @@ describe('account controls, signing out', () => {
 	});
 });
 
-/** The account menu, opened. */
-const openMenu = async (wrapper: VueWrapper): Promise<HTMLDetailsElement> => {
-	const menu = wrapper.get<HTMLDetailsElement>('details').element;
-	menu.open = true;
-	await flushPromises();
-	return menu;
-};
-
 describe('account menu', () => {
-	it('closes once a link has been followed, rather than staying open over the next page', async () => {
-		const { wrapper, router } = await mountNav('/', true);
-		const menu = await openMenu(wrapper);
-		await router.push('/search?q=rye');
-		await flushPromises();
-
-		expect(menu.open).toBe(false);
-	});
-
 	it('closes on Escape, handing focus back to its opener', async () => {
 		const { wrapper } = await mountNav('/', true);
 		const menu = await openMenu(wrapper);

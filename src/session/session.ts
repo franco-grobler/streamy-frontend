@@ -60,7 +60,7 @@ export class Session {
 	 * once however many requests failed together, and is sent again.
 	 */
 	public readonly fetch = async (input: RequestInfo | URL): Promise<Response> => {
-		const request = new Request(input);
+		const request = await this.#signed(new Request(input));
 		const retry = request.clone();
 		const response = await this.#send(request);
 		const sent = request.headers.get('Authorization');
@@ -85,6 +85,35 @@ export class Session {
 		this.#refresh = undefined;
 		this.#store.clear();
 		this.#signedIn.value = false;
+	}
+
+	/**
+	 * `request`, carrying the access token when it has none of its own and the session holds only its refresh token, as
+	 * while a kept session is restored or after a restore made offline: the exchange is made first, so the request goes
+	 * out signed in. Should the exchange fail for want of a network, so does the request, as the network failure it is,
+	 * rather than going out signed out and coming back a 401. A refused exchange ends the session, and the request goes
+	 * out as a signed-out one.
+	 */
+	async #signed(request: Request): Promise<Request> {
+		if (request.headers.has('Authorization') || this.accessToken() !== undefined || !this.#keepsRefresh()) {
+			return request;
+		}
+		// Read through methods: the exchange changes both tokens while this waits for it.
+		const exchanged = await this.#exchange();
+		const access = this.accessToken();
+		if (exchanged && access !== undefined) {
+			request.headers.set('Authorization', bearer(access));
+			return request;
+		}
+		if (this.#keepsRefresh()) {
+			throw new TypeError('Failed to fetch: the session could not be restored without a network.');
+		}
+		return request;
+	}
+
+	/** Whether the session still holds its refresh token. */
+	#keepsRefresh(): boolean {
+		return this.#refresh !== undefined;
 	}
 
 	#hold({ access, refresh }: Readonly<TokenPair>): void {

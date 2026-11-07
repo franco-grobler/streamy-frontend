@@ -3,56 +3,97 @@ import { describe, expect, it } from 'vitest';
 
 import { feedItem } from '@/api/testing/fixtures';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { stubApi } from '@/api/testing/stub-api';
+import { mountWithApi } from '@/api/testing/mount-with-api';
 import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
 import { memoryRouter } from '@/router/testing';
-import { visitSignedOut } from '@/session/testing';
+import { createSessionPlugin } from '@/session/plugin';
+import { testSession, visitAs } from '@/session/testing';
 import HomeView from '@/views/HomeView.vue';
 
-/** The home page, with the trending feed answering `answers` in turn. */
-const mountHome = (...answers: readonly Answer[]): { wrapper: VueWrapper; sentRequests: () => readonly Request[] } => {
-	const { plugin, sentRequests } = stubApi({ '/feed/trending': answers });
-	const router = memoryRouter();
-	return { wrapper: mount(HomeView, { global: { plugins: [router, plugin] } }), sentRequests };
+const SECOND = feedItem({ videoId: '9d8e7f60-5a4b-4c3d-9e2f-1a0b9c8d7e6f', title: 'Second' });
+const FEED: Answer = [HTTP_OK, { items: [feedItem(), SECOND] }];
+const EMPTY: Answer = [HTTP_OK, { items: [] }];
+
+interface Viewer {
+	readonly signedIn?: boolean;
+	readonly feed?: 'for-you' | 'trending';
+}
+
+/** The home page for a viewer signed in or not, with the feeds answering from `routes`, once its requests settle. */
+const mountHome = async (routes: Routes, { signedIn = false, feed }: Viewer = {}): Promise<VueWrapper> => {
+	const { session } = await testSession(signedIn);
+	const { wrapper } = await mountWithApi(routes, () =>
+		mount(HomeView, {
+			props: feed === undefined ? {} : { feed },
+			global: { plugins: [memoryRouter(), createSessionPlugin(session)] },
+		}),
+	);
+	return wrapper;
 };
 
-describe('home page', () => {
-	it('says it is loading until the trending feed arrives', () => {
-		const { wrapper } = mountHome([HTTP_OK, { items: [] }]);
-		expect(wrapper.get('[role="status"]').text()).toBe('Loading trending videos…');
-	});
+/** The home page for someone signed in, with their own feed answered by `answer`. */
+const mountOwnFeed = async (answer: Answer): Promise<VueWrapper> =>
+	mountHome({ '/feed/home': [answer] }, { signedIn: true });
 
-	it('shows a card per trending video', async () => {
-		const items = [feedItem(), feedItem({ videoId: '9d8e7f60-5a4b-4c3d-9e2f-1a0b9c8d7e6f', title: 'Second' })];
-		const { wrapper, sentRequests } = mountHome([HTTP_OK, { items }]);
-		await flushPromises();
+const titlesOf = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('li h2').map((title) => title.text());
 
-		// Both at once: every category's trending doesn't wait for the list of categories.
-		expect(
-			sentRequests()
-				.map((request) => new URL(request.url).pathname)
-				.toSorted(),
-		).toStrictEqual(['/categories', '/feed/trending']);
-		expect(wrapper.findAll('li h2').map((title) => title.text())).toStrictEqual([
-			'Night swim in the Atlantic',
-			'Second',
-		]);
+describe('home page, signed out', () => {
+	it('shows a card per trending video, under no choice of feed', async () => {
+		const wrapper = await mountHome({ '/feed/trending': [FEED] });
+
+		expect(wrapper.get('h1').text()).toBe('Trending');
+		expect(titlesOf(wrapper)).toStrictEqual(['Night swim in the Atlantic', 'Second']);
+		expect(wrapper.find('nav').exists()).toBe(false);
 	});
 
 	it('says so when nothing is trending', async () => {
-		const { wrapper } = mountHome([HTTP_OK, { items: [] }]);
-		await flushPromises();
-		expect(wrapper.get('p').text()).toBe('Nothing is trending yet. Check back soon.');
+		const wrapper = await mountHome({ '/feed/trending': [EMPTY] });
+		expect(wrapper.get('h1 + p').text()).toBe('Nothing is trending yet. Check back soon.');
 	});
 
 	it('reports a failure, and loads again on "Try again"', async () => {
-		const { wrapper } = mountHome(UNAVAILABLE, [HTTP_OK, { items: [feedItem()] }]);
-		await flushPromises();
+		const wrapper = await mountHome({ '/feed/trending': [UNAVAILABLE, FEED] });
 		expect(wrapper.get('[role="alert"]').text()).toContain('Trending videos could not be loaded.');
 
-		await wrapper.get('button').trigger('click');
+		await wrapper.get('[role="alert"] button').trigger('click');
 		await flushPromises();
-		expect(wrapper.findAll('li')).toHaveLength(1);
+		expect(titlesOf(wrapper)).toHaveLength(2);
+	});
+});
+
+describe('home page, signed in', () => {
+	it("shows the viewer's own feed, marked as the current one", async () => {
+		const wrapper = await mountOwnFeed(FEED);
+
+		expect(wrapper.get('h1').text()).toBe('For you');
+		expect(titlesOf(wrapper)).toStrictEqual(['Night swim in the Atlantic', 'Second']);
+		expect(wrapper.get('nav [aria-current="page"]').text()).toBe('For you');
+	});
+
+	it('shows what is trending when that is the feed chosen, with a way back', async () => {
+		const wrapper = await mountHome({ '/feed/trending': [FEED] }, { signedIn: true, feed: 'trending' });
+
+		expect(wrapper.get('h1').text()).toBe('Trending');
+		expect(wrapper.get('nav [aria-current="page"]').text()).toBe('Trending');
+		expect(wrapper.get('nav a').attributes('href')).toBe('/');
+	});
+
+	it('points an empty feed at what is trending', async () => {
+		const wrapper = await mountOwnFeed(EMPTY);
+		expect(wrapper.get('h1 ~ p').text()).toContain('Your feed fills up as you watch and subscribe.');
+		expect(wrapper.get('h1 ~ p a').attributes('href')).toBe('/?feed=trending');
+	});
+});
+
+describe('home page address', () => {
+	it.each([
+		['/', 'For you'],
+		['/?feed=trending', 'Trending'],
+		['/?feed=anything-else', 'For you'],
+		['/?category=music', 'Trending'],
+	])('at %s shows %s', async (path, heading) => {
+		const { wrapper } = await visitAs(true, path, { '/feed/home': [EMPTY], '/feed/trending': [EMPTY] });
+		expect(wrapper.get('h1').text()).toBe(heading);
 	});
 });
 
@@ -67,19 +108,22 @@ const CATEGORIES: Answer = [
 	},
 ];
 
-/** The whole app at `path`, with the categories answered by `categories` in turn and trending by empty pages. */
+/** A category among the choices; the feeds are choices too, for someone signed in. */
+const CHOICE = 'nav[aria-label="Categories"] .choice';
+
+interface HomeVisit {
+	/** The categories' answers, in turn. */
+	readonly categories?: readonly Answer[];
+	readonly signedIn?: boolean;
+}
+
+/** The whole app at `path`, with the categories answered by `categories` and trending by empty pages. */
 const visitHome = async (
 	path: string,
-	...categories: readonly Answer[]
+	{ categories = [CATEGORIES], signedIn = false }: HomeVisit = {},
 ): Promise<{ wrapper: VueWrapper; trending: () => readonly string[] }> => {
-	const routes: Routes = {
-		'/categories': categories.length === 0 ? [CATEGORIES] : categories,
-		'/feed/trending': [
-			[HTTP_OK, { items: [] }],
-			[HTTP_OK, { items: [] }],
-		],
-	};
-	const { wrapper, sentRequests } = await visitSignedOut(path, routes);
+	const routes: Routes = { '/categories': categories, '/feed/trending': [EMPTY, EMPTY] };
+	const { wrapper, sentRequests } = await visitAs(signedIn, path, routes);
 	return { wrapper, trending: () => paramsOf(sentRequests(), ['categoryId'], '/feed/trending') };
 };
 
@@ -88,9 +132,10 @@ describe('home page categories', () => {
 		const { wrapper, trending } = await visitHome('/');
 
 		expect(
-			wrapper.findAll('.choice').map((choice) => `${choice.text()} ${String(choice.attributes('href'))}`),
+			wrapper.findAll(CHOICE).map((choice) => `${choice.text()} ${String(choice.attributes('href'))}`),
 		).toStrictEqual(['All /', 'Music /?category=music', 'Sport /?category=sport']);
-		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('All');
+		expect(wrapper.get(`${CHOICE}[aria-current="page"]`).text()).toBe('All');
+		// Exactly one trending request, started at once rather than after the list of categories.
 		expect(trending()).toStrictEqual(['']);
 	});
 
@@ -98,7 +143,7 @@ describe('home page categories', () => {
 		const { wrapper, trending } = await visitHome('/?category=%20Music%20');
 
 		expect(trending()).toStrictEqual([MUSIC]);
-		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('Music');
+		expect(wrapper.get(`${CHOICE}[aria-current="page"]`).text()).toBe('Music');
 	});
 
 	it('name the one shown in the heading, the document title and the empty state', async () => {
@@ -106,7 +151,7 @@ describe('home page categories', () => {
 
 		expect(wrapper.get('h1').text()).toBe('Trending in Music');
 		expect(document.title).toBe('Trending in Music · Streamy');
-		expect(wrapper.get('.home > p').text()).toBe('Nothing in Music is trending yet.');
+		expect(wrapper.get('.home > p:not(.notice)').text()).toBe('Nothing in Music is trending yet.');
 	});
 });
 
@@ -116,23 +161,33 @@ describe('home page categories, when the address names one the page cannot find'
 
 		expect(trending()).toStrictEqual(['']);
 		expect(wrapper.get('.notice').text()).toBe("There's no category called “knitting”. Showing all of trending.");
-		expect(wrapper.find('.choice[aria-current="page"]').exists()).toBe(false);
+		expect(wrapper.find(`${CHOICE}[aria-current="page"]`).exists()).toBe(false);
 	});
 
 	it('say the list could not be loaded, rather than pass all of trending off as the one asked for', async () => {
-		const { wrapper, trending } = await visitHome('/?category=music', UNAVAILABLE);
+		const { wrapper, trending } = await visitHome('/?category=music', { categories: [UNAVAILABLE] });
 
 		expect(trending()).toStrictEqual(['']);
 		expect(wrapper.get('.notice p').text()).toBe("Categories couldn't be loaded, so this is all of trending.");
-		expect(wrapper.find('.choices').exists()).toBe(false);
+		expect(wrapper.find('nav[aria-label="Categories"]').exists()).toBe(false);
 	});
 
 	it('ask for the list again on "Try again", narrowing trending and offering the choices once it arrives', async () => {
-		const { wrapper, trending } = await visitHome('/?category=music', UNAVAILABLE, CATEGORIES);
+		const { wrapper, trending } = await visitHome('/?category=music', { categories: [UNAVAILABLE, CATEGORIES] });
 		await wrapper.get('.notice button').trigger('click');
 		await flushPromises();
 
 		expect(trending()).toStrictEqual(['', MUSIC]);
-		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('Music');
+		expect(wrapper.get(`${CHOICE}[aria-current="page"]`).text()).toBe('Music');
+	});
+});
+
+describe('home page categories, signed in', () => {
+	it('narrow the Trending feed, with All going back to the whole of it', async () => {
+		const { wrapper, trending } = await visitHome('/?category=music', { signedIn: true });
+
+		expect(trending()).toStrictEqual([MUSIC]);
+		expect(wrapper.get('nav[aria-label="Feeds"] [aria-current="page"]').text()).toBe('Trending');
+		expect(wrapper.get(CHOICE).attributes('href')).toBe('/?feed=trending');
 	});
 });

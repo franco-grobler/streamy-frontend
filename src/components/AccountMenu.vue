@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onUnmounted, useTemplateRef } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { computed, shallowRef, useTemplateRef, watch } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
 
 import { useApi } from '@/api/plugin';
 import { useAsync } from '@/composables/use-async';
@@ -9,8 +9,7 @@ import { useSession } from '@/session/plugin';
 
 const api = useApi();
 const session = useSession();
-const router = useRouter();
-const menu = useTemplateRef('menu');
+const route = useRoute();
 const opener = useTemplateRef('opener');
 
 // The profile is asked for once a kept session is restored, so the request carries its token.
@@ -22,31 +21,38 @@ const { state } = useAsync(async () => {
 const profile = computed(() => (state.value.status === 'ready' ? state.value.data : undefined));
 const name = computed(() => profile.value?.displayName ?? 'Your account');
 
-/*
- * A native <details> closes only when its summary is toggled. The header outlives navigation, so the menu is closed
- * after each one, or it would stay open over the next page; Escape closes it too and returns focus to its opener.
- */
-const close = (): void => {
-	menu.value?.removeAttribute('open');
-};
-onUnmounted(router.afterEach(close));
+/** Whether the menu is open: it closes once one of its links has been followed. */
+const open = shallowRef(false);
+watch(
+	() => route.fullPath,
+	() => {
+		open.value = false;
+	},
+);
 
+/** Escape closes the menu too, which a native <details> doesn't, and hands focus back to its opener. */
 const closeFromKeyboard = (): void => {
-	if (menu.value?.open === true) {
-		close();
+	if (open.value) {
+		open.value = false;
 		opener.value?.focus();
 	}
 };
 </script>
 
 <template>
-	<details ref="menu" class="account-menu" @keydown.escape="closeFromKeyboard">
+	<details
+		class="account-menu"
+		:open="open"
+		@toggle="open = ($event.target as HTMLDetailsElement).open"
+		@keydown.escape="closeFromKeyboard"
+	>
 		<summary ref="opener" class="opener" :aria-label="`Account: ${name}`">
 			<img v-if="profile?.avatarUrl" class="avatar" :src="profile.avatarUrl" alt="" />
 			<span v-else class="avatar initial" aria-hidden="true">{{ name.charAt(0) }}</span>
 		</summary>
 		<div class="panel popup">
 			<p class="name">{{ name }}</p>
+			<RouterLink :to="{ name: RouteName.Subscriptions }">Subscriptions</RouterLink>
 			<!--
 				TODO(franco-grobler/streamy-backend#9): offered to everyone, as the API can't say yet whether the viewer has a
 				channel; once it can, link to theirs instead for someone who has one.

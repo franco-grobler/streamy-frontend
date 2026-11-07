@@ -15,6 +15,7 @@ export const RouteName = {
 	SignIn: 'sign-in',
 	CreateAccount: 'create-account',
 	CreateChannel: 'create-channel',
+	Subscriptions: 'subscriptions',
 	NotFound: 'not-found',
 } as const;
 
@@ -31,13 +32,15 @@ export const routes: readonly RouteRecordRaw[] = [
 		name: RouteName.Home,
 		component: async () => import('@/views/HomeView.vue'),
 		/*
-		 * Trending in one category, by its slug in the query, so it can be shared: trimmed and lower-cased, as a hand-typed
-		 * or mangled link may have it. Anything but one non-empty string is every category.
+		 * A signed-in viewer's feed is their own unless ?feed=trending asks for what is trending. Trending can be narrowed
+		 * to one category by its slug, so it can be shared: trimmed and lower-cased, as a hand-typed or mangled link may
+		 * have it. A category means trending; anything but one non-empty string is none.
 		 */
 		props: (route) => {
-			const slug = route.query['category'];
-			const category = typeof slug === 'string' ? slug.trim().toLowerCase() : '';
-			return { category: category === '' ? undefined : category };
+			const { category, feed } = route.query;
+			const slug = typeof category === 'string' ? category.trim().toLowerCase() : '';
+			const narrowed = slug === '' ? undefined : slug;
+			return { feed: feed === 'trending' || narrowed !== undefined ? 'trending' : 'for-you', category: narrowed };
 		},
 		meta: { title: 'Home' },
 	},
@@ -113,6 +116,12 @@ export const routes: readonly RouteRecordRaw[] = [
 		component: async () => import('@/views/CreateChannelView.vue'),
 		props: (route) => ({ next: localPath(route.query['next']) }),
 		meta: { title: 'Create your channel', requiresSignIn: true },
+	},
+	{
+		path: '/subscriptions',
+		name: RouteName.Subscriptions,
+		component: async () => import('@/views/SubscriptionsView.vue'),
+		meta: { title: 'Subscriptions', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

@@ -201,3 +201,49 @@ describe('session fetch with an expired token', () => {
 		expect(session.signedIn.value).toBe(false);
 	});
 });
+
+/** A kept session whose restore failed for want of a network: signed in, with its refresh token and no access token. */
+const restoredOffline = async (): Promise<Setup> => {
+	const setup = setUp('refresh-0', new TypeError('Failed to fetch'));
+	await setup.session.ready;
+	return setup;
+};
+
+describe('session fetch for a kept session without an access token yet', () => {
+	it('waits for the session being restored, and sends the request signed in', async () => {
+		const { session, send, refreshToken, sentTokens } = setUp('refresh-0');
+		send.mockResolvedValue(answer(HTTP_OK));
+		await session.fetch(PROFILE_URL);
+
+		expect(refreshToken).toHaveBeenCalledOnce();
+		expect(sentTokens()).toStrictEqual(['Bearer access-2']);
+	});
+
+	it('tries the exchange again after a restore made offline, and sends the request signed in', async () => {
+		const { session, send, refreshToken, sentTokens } = await restoredOffline();
+		send.mockResolvedValue(answer(HTTP_OK));
+		await session.fetch(PROFILE_URL);
+
+		expect(refreshToken).toHaveBeenCalledTimes(2);
+		expect(sentTokens()).toStrictEqual(['Bearer access-2']);
+	});
+
+	it('fails as a network failure, sending nothing, while it is still offline', async () => {
+		const { session, send, refreshToken } = await restoredOffline();
+		refreshToken.mockRejectedValue(new TypeError('Failed to fetch'));
+
+		await expect(session.fetch(PROFILE_URL)).rejects.toThrow(TypeError);
+		expect(send).not.toHaveBeenCalled();
+		expect(session.signedIn.value).toBe(true);
+	});
+
+	it('ends the session the API refuses, and sends the request signed out', async () => {
+		const { session, send, refreshToken, sentTokens } = await restoredOffline();
+		refreshToken.mockRejectedValue(REFUSED);
+		send.mockResolvedValue(answer(HTTP_OK));
+		await session.fetch(PROFILE_URL);
+
+		expect(session.signedIn.value).toBe(false);
+		expect(sentTokens()).toStrictEqual(['none']);
+	});
+});

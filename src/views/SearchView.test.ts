@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { HTTP_OK } from '@/api/testing/http';
 import { type Answer, paramsOf } from '@/api/testing/stub-fetch';
-import { visitSignedOut } from '@/session/testing';
+import { visitAs } from '@/session/testing';
 
 /** A page of results: a video for each of `titles`, followed by another page when `nextCursor` is given. */
 const results = (titles: readonly string[], nextCursor?: string): Answer => [
@@ -25,7 +25,7 @@ interface Visited {
 
 /** The app at `path`, with the search API answering `answers` in turn. */
 const visit = async (path: string, ...answers: readonly Answer[]): Promise<Visited> => {
-	const { wrapper, sentRequests } = await visitSignedOut(path, { '/search': answers });
+	const { wrapper, sentRequests } = await visitAs(false, path, { '/search': answers });
 	return {
 		wrapper,
 		searches: () => paramsOf(sentRequests(), ['q', 'type', 'cursor']),

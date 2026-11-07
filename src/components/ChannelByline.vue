@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
 
+import { isNotFound } from '@/api/api-error';
 import { useApi } from '@/api/plugin';
 import { useAsync } from '@/composables/use-async';
 import { RouteName } from '@/router/routes';
 
-const { channelId } = defineProps<{ channelId: string }>();
+const { channelId, saysFailure = false } = defineProps<{
+	channelId: string;
+	/** Says so when the channel can't be had, where the byline is all a row shows (a list of channels). */
+	saysFailure?: boolean;
+}>();
 
 const api = useApi();
 const { state } = useAsync(
@@ -15,7 +20,10 @@ const { state } = useAsync(
 </script>
 
 <template>
-	<!-- Until the channel arrives, or if it cannot, the line stays empty: the video reads fine without its byline. -->
+	<!--
+		Until the channel arrives the line stays empty. If it can't be had, it stays empty under a video, which reads fine
+		without its byline; where the byline is the whole row, it says so.
+	-->
 	<div class="byline">
 		<template v-if="state.status === 'ready'">
 			<img v-if="state.data.avatarUrl" class="avatar avatar-large" :src="state.data.avatarUrl" alt="" />
@@ -28,6 +36,13 @@ const { state } = useAsync(
 				<p class="handle secondary">{{ state.data.handle }}</p>
 			</div>
 		</template>
+		<p v-else-if="saysFailure && state.status === 'error'" class="secondary">
+			<template v-if="isNotFound(state.error)">This channel is no longer available.</template>
+			<template v-else>
+				This channel couldn't be loaded.
+				<RouterLink :to="{ name: RouteName.ChannelById, params: { id: channelId } }">Open it</RouterLink>
+			</template>
+		</p>
 	</div>
 </template>
 

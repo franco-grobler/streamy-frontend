@@ -1,77 +1,58 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
+import { computed, shallowRef } from 'vue';
 
-import type { Category } from '@/api/types';
+import HomeFeed from '@/components/HomeFeed.vue';
 import QueryChoices from '@/components/QueryChoices.vue';
-import VideoCard from '@/components/VideoCard.vue';
-import { failureMessage } from '@/composables/use-form';
+import TrendingVideos from '@/components/TrendingVideos.vue';
 import { usePageTitle } from '@/composables/use-page-title';
-import { useTrending } from '@/composables/use-trending';
-import type { DeepReadonly } from '@/lib/deep-readonly';
 import { RouteName } from '@/router/routes';
+import { useSession } from '@/session/plugin';
 
-const { category } = defineProps<{
+const { feed = 'for-you', category } = defineProps<{
+	/** The feed a signed-in viewer chose; someone signed out sees what is trending either way. */
+	feed?: 'for-you' | 'trending';
 	/** The slug of the category trending is narrowed to, from the address; every category when absent. */
 	category?: string | undefined;
 }>();
 
-const { state, categories, named, tryAgain } = useTrending(() => category);
+const session = useSession();
+const forYou = computed(() => session.signedIn.value && feed === 'for-you');
 
-/** The heading, and with a category the document title too, name the category shown, once known. */
-const heading = computed(() => (named.value === undefined ? 'Trending' : `Trending in ${named.value}`));
-usePageTitle(() => (named.value === undefined ? undefined : heading.value));
-
-interface Choice {
-	readonly key: string;
-	readonly label: string;
-	readonly to: RouteLocationRaw;
-	readonly current: boolean;
-}
-
-/** All, then each of `items`: the one current is the address's, and All only when the address names none. */
-const choicesOf = (items: DeepReadonly<Category[]>): Choice[] => [
-	{ key: '', label: 'All', to: { name: RouteName.Home }, current: category === undefined },
-	...items.map(({ slug, name }) => ({
-		key: slug,
-		label: name,
-		to: { name: RouteName.Home, query: { category: slug } },
-		current: slug === category,
-	})),
-];
-
-const choices = computed(() =>
-	categories.value.status === 'ready' ? choicesOf(categories.value.data.items) : undefined,
+/** Trending in every category: the home page itself for someone signed out, the Trending feed for someone signed in. */
+const allTrending = computed(() =>
+	session.signedIn.value ? { name: RouteName.Home, query: { feed: 'trending' } } : { name: RouteName.Home },
 );
-const now = new Date();
+
+/*
+ * Links, not tabs: each feed has its own address, so the back button and a shared link both work. They share the home
+ * page's path, which is what QueryChoices is for.
+ */
+const feeds = computed(() => [
+	{ key: 'for-you', label: 'For you', to: { name: RouteName.Home }, current: forYou.value },
+	{
+		key: 'trending',
+		label: 'Trending',
+		to: { name: RouteName.Home, query: { feed: 'trending' } },
+		current: !forYou.value,
+	},
+]);
+
+/** The category trending shows, by name, once known: the heading and the document title say it. */
+const named = shallowRef<string>();
+const heading = computed(() => {
+	if (forYou.value) {
+		return 'For you';
+	}
+	return named.value === undefined ? 'Trending' : `Trending in ${named.value}`;
+});
+usePageTitle(() => (forYou.value || named.value === undefined ? undefined : heading.value));
 </script>
 
 <template>
 	<section class="home" aria-labelledby="home-title">
 		<h1 id="home-title">{{ heading }}</h1>
-		<QueryChoices v-if="choices" label="Categories" :choices="choices" />
-		<p v-if="state.status === 'loading'" role="status">Loading trending videos…</p>
-		<div v-else-if="state.status === 'error'" class="notice" role="alert">
-			<p>{{ failureMessage('Trending videos could not be loaded', state.error) }}</p>
-			<button type="button" @click="tryAgain">Try again</button>
-		</div>
-		<template v-else>
-			<!-- A shared link to a category the page can't tell apart says so, rather than passing all of trending off as it. -->
-			<p v-if="state.data.shown.kind === 'unknown'" class="notice" role="status">
-				There's no category called “{{ category }}”. Showing all of trending.
-			</p>
-			<div v-else-if="state.data.shown.kind === 'unavailable'" class="notice" role="status">
-				<p>Categories couldn't be loaded, so this is all of trending.</p>
-				<button type="button" @click="tryAgain">Try again</button>
-			</div>
-			<p v-if="state.data.feed.items.length === 0">
-				{{ named === undefined ? 'Nothing is trending yet. Check back soon.' : `Nothing in ${named} is trending yet.` }}
-			</p>
-			<ul v-else class="video-grid" role="list">
-				<li v-for="item in state.data.feed.items" :key="item.videoId">
-					<VideoCard :item="item" :now="now" />
-				</li>
-			</ul>
-		</template>
+		<QueryChoices v-if="session.signedIn.value" label="Feeds" :choices="feeds" />
+		<HomeFeed v-if="forYou" />
+		<TrendingVideos v-else v-model:named="named" :category="category" :all-trending="allTrending" />
 	</section>
 </template>

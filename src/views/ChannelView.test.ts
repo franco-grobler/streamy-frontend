@@ -7,7 +7,7 @@ import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api'
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import { failureHeading, tryAgain } from '@/components/testing';
 import { routerAt, withRouterAndApi } from '@/router/testing';
-import { type SignedOutVisit, visitSignedOut } from '@/session/testing';
+import { type Visit, visitAs } from '@/session/testing';
 import ChannelView from '@/views/ChannelView.vue';
 
 const HANDLE = channel().handle;
@@ -143,8 +143,8 @@ describe('channel page, when it cannot be shown', () => {
 const PLAYLIST_ID = 'c3d4e5f6-0001-4c00-8000-000000000001';
 
 /** The whole app at `path` on the fixture channel, its playlists answered with `playlists`. */
-const visitChannel = async (path: string, playlists: Answer): Promise<SignedOutVisit> =>
-	visitSignedOut(path, { ...answered(), '/playlists': [playlists] });
+const visitChannel = async (path: string, playlists: Answer): Promise<Visit> =>
+	visitAs(false, path, { ...answered(), '/playlists': [playlists] });
 
 const PLAYLISTS: Answer = [
 	HTTP_OK,

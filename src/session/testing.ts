@@ -55,27 +55,33 @@ export const signedOutPlugin = async (): Promise<Plugin> => {
 	return createSessionPlugin(session);
 };
 
-interface SignedOutPage extends TestSession {
+interface SessionPage extends TestSession {
 	readonly router: Router;
 	/** The router and the session, to install where a page is mounted. */
 	readonly plugins: readonly [Router, Plugin];
 }
 
-/** A signed-out test session and the app's router at `path`, for mounting a page that signs in or out. */
-export const signedOutAt = async (path: string): Promise<SignedOutPage> => {
-	const { session, createToken } = await testSession();
+/** A test session, signed in or not, and the app's router at `path`, for mounting what depends on who is signed in. */
+export const sessionAt = async (path: string, signedIn: boolean): Promise<SessionPage> => {
+	const { session, createToken } = await testSession(signedIn);
 	const router = await routerAt(path, session);
 	return { session, createToken, router, plugins: [router, createSessionPlugin(session)] };
 };
 
-/** The whole app, mounted for a test, and its router. */
-export interface SignedOutVisit extends MountedWithApi {
+/** A signed-out test session and the app's router at `path`, for mounting a page that signs in or out. */
+export const signedOutAt = async (path: string): Promise<SessionPage> => sessionAt(path, false);
+
+/** The whole app, mounted for a test, with the requests it sent and its router. */
+export interface Visit extends MountedWithApi {
 	readonly router: Router;
 }
 
-/** The whole app, signed out, at `path`, with the API answering from `routes`, once its requests have settled. */
-export const visitSignedOut = async (path: string, routes: Routes): Promise<SignedOutVisit> => {
-	const { router, plugins } = await signedOutAt(path);
+/**
+ * The whole app at `path`, for someone signed in or not, with the API answering from `routes`, once its requests have
+ * settled.
+ */
+export const visitAs = async (signedIn: boolean, path: string, routes: Routes = {}): Promise<Visit> => {
+	const { router, plugins } = await sessionAt(path, signedIn);
 	const mounted = await mountWithApi(routes, () => mount(App, { global: { plugins: [...plugins] } }));
 	await flushPromises();
 	return { ...mounted, router };
