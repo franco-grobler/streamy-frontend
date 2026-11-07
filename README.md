@@ -74,6 +74,19 @@ when the player goes. A tab that closes without ending it leaves it to the serve
 failed call never reaches the player. A viewer who is not signed in is keyed on a random `clientId`, kept in local
 storage until the site's data is cleared.
 
+## Sessions
+
+`Session` (`src/session/session.ts`) holds who is signed in.
+
+- **Tokens.** The access token (five minutes) lives in memory only. The refresh token (two hours) is kept in session
+  storage for the tab, or in local storage when the viewer asks to stay signed in on the device, so a reload signs them
+  back in. The API sends both tokens in a JSON body and has no cookie mode, so some script-readable store is
+  unavoidable; the tab is the narrower default.
+- **Requests.** Every API request carries the access token (`session.accessToken`). `session.fetch`, the API client's
+  fetch, answers a 401 to a request that carried a token by exchanging the refresh token once, however many requests
+  were refused together, and sending each again with the new token. A refresh token the API refuses ends the session.
+- **Signing out.** The API has no revocation: signing out forgets both tokens here, and they expire on their own.
+
 ## Design tokens
 
 `src/styles/tokens.css` is the only place a raw colour, size, font, radius, shadow, duration or z-index may appear.

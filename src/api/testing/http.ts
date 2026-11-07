@@ -9,6 +9,7 @@ export {
 	HTTP_NO_CONTENT,
 	HTTP_NOT_FOUND,
 	HTTP_OK,
+	HTTP_UNAUTHORIZED,
 	HTTP_UNAVAILABLE,
 } from '@/api/http-status';
 

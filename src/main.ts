@@ -10,10 +10,12 @@ import { createStreamyApi } from '@/api/streamy';
 import App from '@/App.vue';
 import { readConfig } from '@/config';
 import { createAppRouter } from '@/router';
+import { createSession } from '@/session/create';
 
 const config = readConfig(import.meta.env);
 
-createApp(App)
-	.use(createAppRouter())
-	.use(createApiPlugin(createStreamyApi({ baseUrl: config.apiBaseUrl })))
-	.mount('#app');
+// Requests carry the session's access token, and a 401 renews it once through the session.
+const session = createSession(config.apiBaseUrl);
+const api = createStreamyApi({ baseUrl: config.apiBaseUrl, accessToken: session.accessToken, fetch: session.fetch });
+
+createApp(App).use(createAppRouter()).use(createApiPlugin(api)).mount('#app');
