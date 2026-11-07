@@ -153,6 +153,22 @@ jobs:
           FORGEJO_TOKEN: ${{ github.token }}
         run: scripts/ci/report-failure.sh spellcheck /tmp/check.log
 
+  # git grep over the checkout: no toolchain to install either.
+  dashes:
+    runs-on: docker
+    container:
+      image: node:24.12.0-bookworm
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - run: git config --global --add safe.directory "$PWD"
+      - run: scripts/check-dashes.sh 2>&1 | tee /tmp/check.log
+        shell: bash
+      - name: Report failure
+        if: failure() && github.event.pull_request
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: scripts/ci/report-failure.sh dashes /tmp/check.log
+
   # Full history: a secret that was committed and then deleted is still
   # published by the push.
   secrets:

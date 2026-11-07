@@ -361,7 +361,7 @@ export const zGetChannelRealtimePath = z.object({
 /**
  * The last 48 hours at fine granularity, served from a coarse aggregate maintained on ingest and discarded once the
  * daily rollup covers the same period. Rollups run on a schedule, so the first hours of a publication would otherwise
- * be empty — exactly the window a creator watches most closely.
+ * be empty, exactly when a creator watches most closely.
  *
  * It is explicitly approximate, and says so.
  */
@@ -981,7 +981,7 @@ export const zListCommentsResponse = z.object({
 
 /**
  * A new comment or reply. It arrives `held` if the channel's policy holds everything, if it matches a blocked word, or
- * if its author is blocked; otherwise it arrives `published`. Those checks are local rows, not a cross-module call — a
+ * if its author is blocked; otherwise it arrives `published`. Those checks are local rows, not a cross-module call: a
  * moderation decision that needed one would put another module on the write path of every comment on the platform.
  */
 export const zCreateCommentBody = z.object({
@@ -996,7 +996,7 @@ export const zCreateCommentPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zCreateCommentResponse = zTimeStampedModel.and(
 	z.object({
@@ -1047,7 +1047,7 @@ export const zGetCommentPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zGetCommentResponse = zTimeStampedModel.and(
 	z.object({
@@ -1096,7 +1096,7 @@ export const zUpdateCommentPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zUpdateCommentResponse = zTimeStampedModel.and(
 	z.object({
@@ -1185,7 +1185,7 @@ export const zListRepliesResponse = z.object({
 
 /**
  * A new comment or reply. It arrives `held` if the channel's policy holds everything, if it matches a blocked word, or
- * if its author is blocked; otherwise it arrives `published`. Those checks are local rows, not a cross-module call — a
+ * if its author is blocked; otherwise it arrives `published`. Those checks are local rows, not a cross-module call: a
  * moderation decision that needed one would put another module on the write path of every comment on the platform.
  */
 export const zCreateReplyBody = z.object({
@@ -1200,7 +1200,7 @@ export const zCreateReplyPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zCreateReplyResponse = zTimeStampedModel.and(
 	z.object({
@@ -1244,7 +1244,7 @@ export const zDeleteCommentRatingPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zDeleteCommentRatingResponse = zTimeStampedModel.and(
 	z.object({
@@ -1297,7 +1297,7 @@ export const zSetCommentRatingPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zSetCommentRatingResponse = zTimeStampedModel.and(
 	z.object({
@@ -1351,7 +1351,7 @@ export const zUnpinCommentPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zUnpinCommentResponse = zTimeStampedModel.and(
 	z.object({
@@ -1395,7 +1395,7 @@ export const zPinCommentPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zPinCommentResponse = zTimeStampedModel.and(
 	z.object({
@@ -1439,7 +1439,7 @@ export const zUnheartCommentPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zUnheartCommentResponse = zTimeStampedModel.and(
 	z.object({
@@ -1483,7 +1483,7 @@ export const zHeartCommentPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zHeartCommentResponse = zTimeStampedModel.and(
 	z.object({
@@ -1633,7 +1633,7 @@ export const zApproveCommentPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zApproveCommentResponse = zTimeStampedModel.and(
 	z.object({
@@ -1682,7 +1682,7 @@ export const zRejectCommentPath = z.object({
 /**
  * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
  * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read path
- * bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+ * bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
  */
 export const zRejectCommentResponse = zTimeStampedModel.and(
 	z.object({
@@ -1745,7 +1745,7 @@ export const zDeleteVideoRatingResponse = z.object({
 });
 
 /**
- * A statement of desired state, not an action — which is why the endpoint is `PUT`. A double-tapped like on a flaky
+ * A statement of desired state, not an action, which is why the endpoint is `PUT`. A double-tapped like on a flaky
  * connection must not toggle.
  */
 export const zSetVideoRatingBody = z.object({
@@ -1815,7 +1815,7 @@ export const zSubscribePath = z.object({
 
 /**
  * A viewer's subscription to a channel. Subscriptions live here rather than in `users` because a subscription is not a
- * property of a channel — it is a relationship created by a viewer, written at viewer scale rather than channel scale.
+ * property of a channel; it is a relationship created by a viewer, written at viewer scale rather than channel scale.
  *
  * It carries no notification level. A subscription and a bell level look like one fact and are two: this module owns
  * the relationship, and `notifications` owns the delivery preference, which only means anything to the module doing the
@@ -2336,7 +2336,7 @@ export const zGetPlaybackPath = z.object({
  *
  * The rendition set here is served from a cache. The access decision behind it is not, and never is: a cached `true`
  * for a video that has since been made private is a privacy failure that persists for the life of the cache entry. In
- * micro-services that means every playback start carries one unavoidable network call to `video` — a genuine, permanent
+ * micro-services that means every playback start carries one unavoidable network call to `video`: a genuine, permanent
  * cost of the boundary, measured rather than cached away.
  */
 export const zGetPlaybackResponse = z.object({
@@ -2431,7 +2431,7 @@ export const zSetResumePositionResponse = z.object({
 
 /**
  * Opens a viewing session. Anonymous viewing is the common case, so a session is keyed on `clientId` when there is no
- * token — enough to count a view, and not enough to build a profile.
+ * token: enough to count a view, and not enough to build a profile.
  */
 export const zCreateSessionBody = z.object({
 	videoId: zUuid,
@@ -2788,8 +2788,8 @@ export const zGetLikedVideosResponse = z.object({
 });
 
 /**
- * What the platform thinks a viewer is interested in. Deliberately small — a bounded number of categories and channels,
- * weighted and decayed — because it is read on every feed request, and a model that grew with watch history would make
+ * What the platform thinks a viewer is interested in. Deliberately small (a bounded number of categories and channels,
+ * weighted and decayed) because it is read on every feed request, and a model that grew with watch history would make
  * the hot path scale with how long someone has been on the platform.
  *
  * It is a summary of behaviour, not a copy of it. `engagement` owns watch history; duplicating it here would mean two
@@ -2825,8 +2825,8 @@ export const zResetOwnSignalsResponse = z.object({
 });
 
 /**
- * What the platform thinks a viewer is interested in. Deliberately small — a bounded number of categories and channels,
- * weighted and decayed — because it is read on every feed request, and a model that grew with watch history would make
+ * What the platform thinks a viewer is interested in. Deliberately small (a bounded number of categories and channels,
+ * weighted and decayed) because it is read on every feed request, and a model that grew with watch history would make
  * the hot path scale with how long someone has been on the platform.
  *
  * It is a summary of behaviour, not a copy of it. `engagement` owns watch history; duplicating it here would mean two
@@ -2909,7 +2909,7 @@ export const zListRankingProfilesResponse = z.object({
 	),
 });
 
-/** Switches the active ranking profile — the experiment arm. */
+/** Switches the active ranking profile (the experiment arm). */
 export const zSetActiveRankingProfileBody = z.object({
 	name: z.string().min(1).max(100),
 });
@@ -2946,7 +2946,7 @@ export const zRecomputeBody = z.object({
 });
 
 /**
- * A rebuild in progress. Workers take a lease with an expiry — the same mechanism `transcode` and `notifications` use —
+ * A rebuild in progress. Workers take a lease with an expiry (the same mechanism `transcode` and `notifications` use),
  * so a worker that dies holds a lease that expires rather than leaving the job running forever.
  */
 export const zRecomputeResponse = z.object({
@@ -3098,7 +3098,7 @@ export const zSuggestQuery = z.object({
 
 /**
  * Prefix completions, for a query as it is typed. `personalised` says whether the order came from `recommendations` or
- * from the local fallback, so a client — and a measurement — can tell the two apart rather than inferring it.
+ * from the local fallback, so a client (and a measurement) can tell the two apart rather than inferring it.
  */
 export const zSuggestResponse = z.object({
 	items: z.array(z.string()),
@@ -3136,7 +3136,7 @@ export const zGetIndexDocumentPath = z.object({
 
 /**
  * One indexed document, for debugging staleness. `lastEventAt` is the `occurred_at` of the last event applied: events
- * arrive unordered, so an update carrying an older timestamp than this is discarded rather than applied — otherwise a
+ * arrive unordered, so an update carrying an older timestamp than this is discarded rather than applied. Otherwise a
  * redelivered `video.updated` from before a title change would silently revert it.
  */
 export const zGetIndexDocumentResponse = z.object({
@@ -3487,8 +3487,8 @@ export const zCancelJobResponse = zTimeStampedModel.and(
 );
 
 /**
- * Queue depth and in-flight work. `depth` against `wait` is what reveals starvation — in the monolith, encoding shares
- * a process with request handling, and a queue of encodes should show up as latency on unrelated endpoints.
+ * Queue depth and in-flight work. `depth` against `wait` is what reveals starvation: in the monolith, encoding shares a
+ * process with request handling, and a queue of encodes should show up as latency on unrelated endpoints.
  */
 export const zGetQueueResponse = z.object({
 	depth: z.coerce
@@ -3634,7 +3634,7 @@ export const zRegisterBody = z.object({
 	country: z.string().length(2).optional(),
 });
 
-/** The caller's own profile — a person, as opposed to what they publish. */
+/** The caller's own profile (a person, as opposed to what they publish). */
 export const zRegisterResponse = zTimeStampedModel.and(
 	z.object({
 		displayName: z.string().max(100),
@@ -3652,7 +3652,7 @@ export const zDeleteOwnAccountResponse = z.object({
 	message: z.string(),
 });
 
-/** The caller's own profile — a person, as opposed to what they publish. */
+/** The caller's own profile (a person, as opposed to what they publish). */
 export const zGetOwnProfileResponse = zTimeStampedModel.and(
 	z.object({
 		displayName: z.string().max(100),
@@ -3672,7 +3672,7 @@ export const zUpdateOwnProfileBody = z.object({
 	country: z.string().length(2).optional(),
 });
 
-/** The caller's own profile — a person, as opposed to what they publish. */
+/** The caller's own profile (a person, as opposed to what they publish). */
 export const zUpdateOwnProfileResponse = zTimeStampedModel.and(
 	z.object({
 		displayName: z.string().max(100),
@@ -3884,8 +3884,8 @@ export const zReplaceBrandingResponse = zTimeStampedModel.and(
 /**
  * Asks for a pre-signed URL to upload a channel's avatar or banner to. The key is derived from the channel, never
  * chosen by the client. `sizeBytes` is advisory: object storage cannot enforce it on a pre-signed PUT, so `PUT
- * /channels/{id}/branding` checks the stored object against the same limits — 6 MiB for an avatar, 10 MiB for a banner
- * — and rejects one over.
+ * /channels/{id}/branding` checks the stored object against the same limits (6 MiB for an avatar, 10 MiB for a banner)
+ * and rejects one over.
  */
 export const zCreateBrandingUploadBody = z.object({
 	kind: z.enum(['avatar', 'banner']),
@@ -4093,7 +4093,7 @@ export const zGetVideoPath = z.object({
 
 /**
  * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries no
- * counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+ * counters: views, likes and comment counts belong to the modules that own the underlying interactions.
  */
 export const zGetVideoResponse = zTimeStampedModel.and(
 	z.object({
@@ -4129,7 +4129,7 @@ export const zUpdateVideoPath = z.object({
 
 /**
  * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries no
- * counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+ * counters: views, likes and comment counts belong to the modules that own the underlying interactions.
  */
 export const zUpdateVideoResponse = zTimeStampedModel.and(
 	z.object({
@@ -4166,7 +4166,7 @@ export const zPublishVideoPath = z.object({
 
 /**
  * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries no
- * counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+ * counters: views, likes and comment counts belong to the modules that own the underlying interactions.
  */
 export const zPublishVideoResponse = zTimeStampedModel.and(
 	z.object({
@@ -4198,7 +4198,7 @@ export const zSetVisibilityPath = z.object({
 
 /**
  * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries no
- * counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+ * counters: views, likes and comment counts belong to the modules that own the underlying interactions.
  */
 export const zSetVisibilityResponse = zTimeStampedModel.and(
 	z.object({
@@ -4226,7 +4226,7 @@ export const zGetVideoTranscodeStatusPath = z.object({
 
 /**
  * Processing status for a video, proxied from `transcode` through its `GetJobStatus` port. Creators reach `transcode`
- * here rather than directly, so the studio talks to one module about a video — and the extra hop is itself a
+ * here rather than directly, so the studio talks to one module about a video, and the extra hop is itself a
  * measurement: a port call in micro-services, a function call in the monolith.
  */
 export const zGetVideoTranscodeStatusResponse = z.object({

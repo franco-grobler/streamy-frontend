@@ -45,7 +45,7 @@ import {
 
 /**
  * The playlists module owns ordered collections of videos: the ones a user builds deliberately, and the ones the
- * platform maintains on their behalf — Watch Later and Liked Videos.
+ * platform maintains on their behalf (Watch Later and Liked Videos).
  */
 export class PlaylistsApi extends BaseApi {
 	/** The caller's playlists, or a channel's public ones */

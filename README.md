@@ -32,6 +32,7 @@ devbox run -- pnpm dev  # start the dev server
   | `duplication`   | jscpd: any clone of 30+ tokens fails                      |
   | `knip`          | unused files, exports and dependencies                    |
   | `spellcheck`    | typos (the binary comes from devbox)                      |
+  | `dashes`        | fails on an em or en dash in any file, generated included |
   | `secrets`       | gitleaks over the full git history                        |
   | `sast`          | semgrep with the `p/default` rules and the repo's own     |
   | `generate:api`  | the API SDK, from `openapi/streamy.yaml`                  |
@@ -150,8 +151,9 @@ Versions in `package.json` are exact. pnpm will not resolve a release younger th
 ## CI
 
 `.forgejo/workflows/ci.yml` runs on every pull request (including a retitle) and on `main`: one job per gate script, so
-a failure names its gate and the others still report, plus typos, gitleaks and semgrep. The tool versions in it equal
-the `devbox.json` pins: change them together. `devbox run -- pnpm verify` runs the same gates locally.
+a failure names its gate and the others still report, plus typos, the dash check, gitleaks and semgrep. The tool
+versions in it equal the `devbox.json` pins: change them together. `devbox run -- pnpm verify` runs the same gates
+locally.
 
 ## Commits
 

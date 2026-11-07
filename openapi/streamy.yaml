@@ -27,7 +27,7 @@ tags:
       answers questions over those rollups.
 
       This is audience behaviour, not platform observability. Traces, latency and
-      error rates — the measurement of the architectures themselves — are
+      error rates (the measurement of the architectures themselves) are
       telemetry, a deliberately separate system with different retention,
       different consumers, and a different definition of correct: a dropped span
       is acceptable, a dropped view is not.
@@ -50,7 +50,7 @@ tags:
 
       The tree is two levels, not arbitrarily deep. A reply to a reply attaches to
       the same top-level parent and records who it answers. That is what makes the
-      read path bounded — one indexed query for parents and one for their replies,
+      read path bounded: one indexed query for parents and one for their replies,
       never a recursive walk of unknown depth.
 
       Comment ratings live here rather than in `engagement`, so that reading a
@@ -79,8 +79,8 @@ tags:
       It does not rank. Candidate generation, scoring, viewer signals and trending
       computation belong to `recommendations`, which returns identifiers and
       scores; this module turns those into a page. What is left is the widest
-      hydration fan-out in the platform — five modules, five batched calls, before
-      a single row is rendered — and the design rule that matters most here is
+      hydration fan-out in the platform (five modules, five batched calls, before
+      a single row is rendered), and the design rule that matters most here is
       that it stays five, whatever the page size.
 
       A failed hydration call degrades the page rather than failing it: the
@@ -88,8 +88,8 @@ tags:
       providers that failed are named in `degraded`. Two calls are exceptions.
       `video.IsVisibleTo` drops the candidate when it cannot answer, because the
       failure mode of guessing wrong is exposing a private video. And
-      `recommendations.Recommend` is the only serial call on the page — without an
-      order there is nothing to hydrate — so it falls back to the cached page if
+      `recommendations.Recommend` is the only serial call on the page (without an
+      order there is nothing to hydrate), so it falls back to the cached page if
       one is held and returns `503` if not.
 
       All feeds are cursor-paginated, never offset-paginated.
@@ -102,7 +102,7 @@ tags:
 
       It is purely event-driven on the way in, and carries the largest write
       amplification in the platform on the way out: one event about one video
-      becomes a row per subscriber. This HTTP surface is the reading half — the
+      becomes a row per subscriber. This HTTP surface is the reading half. The
       fan-out itself is a leased, resumable job walking
       `engagement.GetSubscriberIDs` a page at a time, not a loop inside an event
       handler.
@@ -117,7 +117,7 @@ tags:
 
       Two concerns pull against each other and shape everything here: the manifest
       request must be cheap, and the heartbeat stream must never slow it down.
-      Most operations accept a token without demanding one — anonymous viewing is
+      Most operations accept a token without demanding one: anonymous viewing is
       the common case on a video platform.
 
       Serving the media bytes is object storage's and the CDN's job. View counts
@@ -126,14 +126,14 @@ tags:
   - name: Playlists service
     description: |
       The playlists module owns ordered collections of videos: the ones a user
-      builds deliberately, and the ones the platform maintains on their behalf —
-      Watch Later and Liked Videos.
+      builds deliberately, and the ones the platform maintains on their behalf
+      (Watch Later and Liked Videos).
 
       Liked Videos is a projection maintained from `engagement`'s events rather
       than a view over its ratings. The duplication is deliberate: it means every
       list in the product is the same thing, with one implementation of ordering,
       visibility and pagination. There is deliberately no way to like a video
-      here — that is a write to `engagement`, and a second path to it would create
+      here: that is a write to `engagement`, and a second path to it would create
       two sources of truth for the same fact.
 
       System playlists are ordinary rows with a `kind` column, reachable both
@@ -147,7 +147,7 @@ tags:
       asks it how to order the completions it offers.
 
       Feeds are not served here. This HTTP surface is the transparency a viewer is
-      owed about their own model, and the controls an experiment needs — the
+      owed about their own model, and the controls an experiment needs. The
       ranking itself is reached through a port, for the same reason `transcode`
       keeps its creator-facing status on `video`.
 
@@ -168,7 +168,7 @@ tags:
 
       Recommendations are not this module's: a query is a stated intent and a feed
       is an inferred one, and conflating them produces a module good at neither.
-      `/search/suggest` is the one place the two meet — the prefix is matched here
+      `/search/suggest` is the one place the two meet: the prefix is matched here
       and the order comes from `recommendations`, on a deadline, with the local
       order as the fallback.
   - name: Transcode service
@@ -195,7 +195,7 @@ tags:
     description: |
       The video module owns the record of a video: what it is called, who made it,
       who may see it, and where its source file went. It is the entry point of the
-      creator pipeline — a video exists here before a byte has been uploaded, and
+      creator pipeline: a video exists here before a byte has been uploaded, and
       everything downstream reacts to what happens to it.
 
       It also owns upload, because an upload session and the draft it produces are
@@ -212,7 +212,7 @@ paths:
       summary: Report client-side beacons
       description: |
         The only public write in this module. It exists for things the server cannot
-        observe — a feed impression, a thumbnail click — and is rate-limited per
+        observe (a feed impression, a thumbnail click) and is rate-limited per
         client. It cannot report a view.
       operationId: recordBeacons
       security:
@@ -239,7 +239,7 @@ paths:
                     type: object
                     description: |
                       One client-side beacon. Validated against a small closed set of kinds, and
-                      never trusted for anything a server-side event already covers — in particular
+                      never trusted for anything a server-side event already covers. In particular,
                       it cannot report a view, because views come from `playback`, where the
                       threshold is enforced.
                     required:
@@ -1034,7 +1034,7 @@ paths:
                   The last 48 hours at fine granularity, served from a coarse aggregate
                   maintained on ingest and discarded once the daily rollup covers the same
                   period. Rollups run on a schedule, so the first hours of a publication would
-                  otherwise be empty — exactly the window a creator watches most closely.
+                  otherwise be empty, exactly when a creator watches most closely.
 
                   It is explicitly approximate, and says so.
                 required:
@@ -2868,8 +2868,9 @@ paths:
       summary: Top-level comments on a video
       description: |
         One indexed query for parents. Authors are hydrated through a single batched
-        `users.GetChannels` call regardless of page size — the module's dominant
-        cost, and a good ordinary measurement of hydration across a boundary.
+        `users.GetChannels` call regardless of page size. That call is the module's
+        dominant cost, and a good ordinary measurement of hydration across a
+        boundary.
       operationId: listComments
       security:
         - {}
@@ -2912,7 +2913,7 @@ paths:
                         One comment. The tree is two levels, not arbitrarily deep: a comment is either
                         top-level or a reply to a top-level comment, and a reply to a reply attaches
                         to the same parent and mentions its target. That is what keeps the read path
-                        bounded — one indexed query for parents and one for their replies, never a
+                        bounded: one indexed query for parents and one for their replies, never a
                         recursive walk of unknown depth.
                       allOf:
                         - $ref: '#/components/schemas/TimeStampedModel'
@@ -3048,7 +3049,7 @@ paths:
                 A new comment or reply. It arrives `held` if the channel's policy holds
                 everything, if it matches a blocked word, or if its author is blocked;
                 otherwise it arrives `published`. Those checks are local rows, not a
-                cross-module call — a moderation decision that needed one would put another
+                cross-module call: a moderation decision that needed one would put another
                 module on the write path of every comment on the platform.
               required:
                 - text
@@ -3065,7 +3066,7 @@ paths:
       responses:
         '201':
           description: |
-            The comment. Its `state` says whether it was published or held — a
+            The comment. Its `state` says whether it was published or held. A
             held comment has not happened as far as the rest of the platform is
             concerned, and no event is published for it.
           content:
@@ -3076,7 +3077,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -3260,7 +3261,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -3389,7 +3390,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -3664,7 +3665,7 @@ paths:
                         One comment. The tree is two levels, not arbitrarily deep: a comment is either
                         top-level or a reply to a top-level comment, and a reply to a reply attaches
                         to the same parent and mentions its target. That is what keeps the read path
-                        bounded — one indexed query for parents and one for their replies, never a
+                        bounded: one indexed query for parents and one for their replies, never a
                         recursive walk of unknown depth.
                       allOf:
                         - $ref: '#/components/schemas/TimeStampedModel'
@@ -3803,7 +3804,7 @@ paths:
                 A new comment or reply. It arrives `held` if the channel's policy holds
                 everything, if it matches a blocked word, or if its author is blocked;
                 otherwise it arrives `published`. Those checks are local rows, not a
-                cross-module call — a moderation decision that needed one would put another
+                cross-module call: a moderation decision that needed one would put another
                 module on the write path of every comment on the platform.
               required:
                 - text
@@ -3828,7 +3829,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -4026,7 +4027,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -4181,7 +4182,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -4416,7 +4417,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -4571,7 +4572,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -4733,7 +4734,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -4888,7 +4889,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -5344,7 +5345,7 @@ paths:
                                 One comment. The tree is two levels, not arbitrarily deep: a comment is either
                                 top-level or a reply to a top-level comment, and a reply to a reply attaches
                                 to the same parent and mentions its target. That is what keeps the read path
-                                bounded — one indexed query for parents and one for their replies, never a
+                                bounded: one indexed query for parents and one for their replies, never a
                                 recursive walk of unknown depth.
                               allOf:
                                 - $ref: '#/components/schemas/TimeStampedModel'
@@ -5514,7 +5515,7 @@ paths:
       summary: Publish a held comment
       description: |
         This is where `streamy.comments.comment.created` is published for a held
-        comment — on publication, not on writing.
+        comment: on publication, not on writing.
       operationId: approveComment
       responses:
         '200':
@@ -5527,7 +5528,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -5719,7 +5720,7 @@ paths:
                   One comment. The tree is two levels, not arbitrarily deep: a comment is either
                   top-level or a reply to a top-level comment, and a reply to a reply attaches
                   to the same parent and mentions its target. That is what keeps the read path
-                  bounded — one indexed query for parents and one for their replies, never a
+                  bounded: one indexed query for parents and one for their replies, never a
                   recursive walk of unknown depth.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -5918,7 +5919,7 @@ paths:
             schema:
               type: object
               description: |
-                A statement of desired state, not an action — which is why the endpoint is
+                A statement of desired state, not an action, which is why the endpoint is
                 `PUT`. A double-tapped like on a flaky connection must not toggle.
               required:
                 - rating
@@ -6206,7 +6207,7 @@ paths:
                 type: object
                 description: |
                   A viewer's subscription to a channel. Subscriptions live here rather than in
-                  `users` because a subscription is not a property of a channel — it is a
+                  `users` because a subscription is not a property of a channel; it is a
                   relationship created by a viewer, written at viewer scale rather than channel
                   scale.
 
@@ -6326,8 +6327,8 @@ paths:
       description: |
         The list is cursor-paginated. A channel with a million subscribers cannot be
         enumerated in a response, which is also why the `GetSubscriberIDs` port
-        behind it is paginated — the one port in the platform with an unbounded
-        result set.
+        behind it is paginated (the one port in the platform with an unbounded
+        result set).
       operationId: getSubscribers
       security:
         - {}
@@ -6449,7 +6450,7 @@ paths:
                       type: object
                       description: |
                         A viewer's subscription to a channel. Subscriptions live here rather than in
-                        `users` because a subscription is not a property of a channel — it is a
+                        `users` because a subscription is not a property of a channel; it is a
                         relationship created by a viewer, written at viewer scale rather than channel
                         scale.
 
@@ -6843,7 +6844,7 @@ paths:
                     type: array
                     description: |
                       Providers whose hydration call failed. The page is still returned, without
-                      the data that call would have supplied — a card with no view count rather
+                      the data that call would have supplied: a card with no view count rather
                       than a `500`. Each entry also increments
                       `streamy.feed.degraded.responses`.
 
@@ -6852,7 +6853,7 @@ paths:
                       the failure mode of guessing wrong is exposing a private video.
 
                       `recommendations` is the other, and a harder one. It is the only serial
-                      call on the page and a partial answer is not something it can give —
+                      call on the page and a partial answer is not something it can give:
                       without an order there is nothing to hydrate. A ranking failure therefore
                       falls back to the cached page for this viewer and cursor if one is still
                       held, and returns `503` if not. It never invents an order. When the cache
@@ -6980,7 +6981,7 @@ paths:
                     type: array
                     description: |
                       Providers whose hydration call failed. The page is still returned, without
-                      the data that call would have supplied — a card with no view count rather
+                      the data that call would have supplied: a card with no view count rather
                       than a `500`. Each entry also increments
                       `streamy.feed.degraded.responses`.
 
@@ -6989,7 +6990,7 @@ paths:
                       the failure mode of guessing wrong is exposing a private video.
 
                       `recommendations` is the other, and a harder one. It is the only serial
-                      call on the page and a partial answer is not something it can give —
+                      call on the page and a partial answer is not something it can give:
                       without an order there is nothing to hydrate. A ranking failure therefore
                       falls back to the cached page for this viewer and cursor if one is still
                       held, and returns `503` if not. It never invents an order. When the cache
@@ -7154,7 +7155,7 @@ paths:
                     type: array
                     description: |
                       Providers whose hydration call failed. The page is still returned, without
-                      the data that call would have supplied — a card with no view count rather
+                      the data that call would have supplied: a card with no view count rather
                       than a `500`. Each entry also increments
                       `streamy.feed.degraded.responses`.
 
@@ -7163,7 +7164,7 @@ paths:
                       the failure mode of guessing wrong is exposing a private video.
 
                       `recommendations` is the other, and a harder one. It is the only serial
-                      call on the page and a partial answer is not something it can give —
+                      call on the page and a partial answer is not something it can give:
                       without an order there is nothing to hydrate. A ranking failure therefore
                       falls back to the cached page for this viewer and cursor if one is still
                       held, and returns `503` if not. It never invents an order. When the cache
@@ -7453,7 +7454,7 @@ paths:
                     type: array
                     description: |
                       Providers whose hydration call failed. The page is still returned, without
-                      the data that call would have supplied — a card with no view count rather
+                      the data that call would have supplied: a card with no view count rather
                       than a `500`. Each entry also increments
                       `streamy.feed.degraded.responses`.
 
@@ -7462,7 +7463,7 @@ paths:
                       the failure mode of guessing wrong is exposing a private video.
 
                       `recommendations` is the other, and a harder one. It is the only serial
-                      call on the page and a partial answer is not something it can give —
+                      call on the page and a partial answer is not something it can give:
                       without an order there is nothing to hydrate. A ranking failure therefore
                       falls back to the cached page for this viewer and cursor if one is still
                       held, and returns `503` if not. It never invents an order. When the cache
@@ -7899,7 +7900,7 @@ paths:
                       A subscriber's bell level for a channel. `personalised` filters using the same
                       viewer signals `feed` maintains, read through a port rather than duplicated. A
                       subscriber at `none` is filtered out before the notification is written, not
-                      after — the amplification is large enough that writing rows nobody will see is
+                      after: the amplification is large enough that writing rows nobody will see is
                       a real cost.
                     enum:
                       - all
@@ -7967,7 +7968,7 @@ paths:
                     A subscriber's bell level for a channel. `personalised` filters using the same
                     viewer signals `feed` maintains, read through a port rather than duplicated. A
                     subscriber at `none` is filtered out before the notification is written, not
-                    after — the amplification is large enough that writing rows nobody will see is
+                    after: the amplification is large enough that writing rows nobody will see is
                     a real cost.
                   enum:
                     - all
@@ -8011,7 +8012,7 @@ paths:
                       A subscriber's bell level for a channel. `personalised` filters using the same
                       viewer signals `feed` maintains, read through a port rather than duplicated. A
                       subscriber at `none` is filtered out before the notification is written, not
-                      after — the amplification is large enough that writing rows nobody will see is
+                      after: the amplification is large enough that writing rows nobody will see is
                       a real cost.
                     enum:
                       - all
@@ -8256,7 +8257,7 @@ paths:
                     A subscriber's bell level for a channel. `personalised` filters using the same
                     viewer signals `feed` maintains, read through a port rather than duplicated. A
                     subscriber at `none` is filtered out before the notification is written, not
-                    after — the amplification is large enough that writing rows nobody will see is
+                    after: the amplification is large enough that writing rows nobody will see is
                     a real cost.
                   enum:
                     - all
@@ -8284,7 +8285,7 @@ paths:
                       A subscriber's bell level for a channel. `personalised` filters using the same
                       viewer signals `feed` maintains, read through a port rather than duplicated. A
                       subscriber at `none` is filtered out before the notification is written, not
-                      after — the amplification is large enough that writing rows nobody will see is
+                      after: the amplification is large enough that writing rows nobody will see is
                       a real cost.
                     enum:
                       - all
@@ -8429,7 +8430,7 @@ paths:
                   is not, and never is: a cached `true` for a video that has since been made
                   private is a privacy failure that persists for the life of the cache entry. In
                   micro-services that means every playback start carries one unavoidable network
-                  call to `video` — a genuine, permanent cost of the boundary, measured rather
+                  call to `video`: a genuine, permanent cost of the boundary, measured rather
                   than cached away.
                 required:
                   - videoId
@@ -8928,7 +8929,7 @@ paths:
               type: object
               description: |
                 Opens a viewing session. Anonymous viewing is the common case, so a session is
-                keyed on `clientId` when there is no token — enough to count a view, and not
+                keyed on `clientId` when there is no token: enough to count a view, and not
                 enough to build a profile.
               required:
                 - videoId
@@ -9085,8 +9086,8 @@ paths:
       summary: Report position, quality and buffering
       description: |
         Returns `202` and writes nothing synchronously. The heartbeat is appended
-        to the session's in-memory state and published — batched, several per
-        message — as `streamy.playback.heartbeat.recorded`, the highest-rate
+        to the session's in-memory state and published (batched, several per
+        message) as `streamy.playback.heartbeat.recorded`, the highest-rate
         subject in the system by a wide margin.
 
         A session crossing the view threshold here is what produces
@@ -10063,7 +10064,7 @@ paths:
       summary: Move an item to a position
       description: |
         A single row update. The sparse ordering means a move does not scale with
-        list size — on a list of a few thousand videos a dense scheme would turn one
+        list size: on a list of a few thousand videos a dense scheme would turn one
         move into thousands of writes.
       operationId: movePlaylistItem
       requestBody:
@@ -10424,7 +10425,7 @@ paths:
       summary: Save a video for later
       description: |
         Idempotent, and reachable without first discovering the playlist's
-        identifier — which is the whole reason this path exists alongside
+        identifier, which is the whole reason this path exists alongside
         `/playlists/{id}/items`.
       operationId: addToWatchLater
       responses:
@@ -10698,7 +10699,7 @@ paths:
       summary: The caller's own preference model
       description: |
         A preference model a viewer cannot see is one they cannot correct. This
-        returns the same signals the ranking reads — nothing is held back for
+        returns the same signals the ranking reads; nothing is held back for
         ranking that is hidden here.
       operationId: getOwnSignals
       responses:
@@ -10711,8 +10712,8 @@ paths:
               schema:
                 type: object
                 description: |
-                  What the platform thinks a viewer is interested in. Deliberately small — a
-                  bounded number of categories and channels, weighted and decayed — because it
+                  What the platform thinks a viewer is interested in. Deliberately small (a
+                  bounded number of categories and channels, weighted and decayed) because it
                   is read on every feed request, and a model that grew with watch history would
                   make the hot path scale with how long someone has been on the platform.
 
@@ -10725,7 +10726,7 @@ paths:
                   cold:
                     type: boolean
                     description: |
-                      True when there are no signals to rank on — a new viewer, an anonymous
+                      True when there are no signals to rank on: a new viewer, an anonymous
                       one, or one who has just reset. A cold viewer is ranked on popularity,
                       freshness and region alone, which is the anonymous ranking, and saying so
                       is better than inventing an affinity out of nothing.
@@ -10833,8 +10834,8 @@ paths:
               schema:
                 type: object
                 description: |
-                  What the platform thinks a viewer is interested in. Deliberately small — a
-                  bounded number of categories and channels, weighted and decayed — because it
+                  What the platform thinks a viewer is interested in. Deliberately small (a
+                  bounded number of categories and channels, weighted and decayed) because it
                   is read on every feed request, and a model that grew with watch history would
                   make the hot path scale with how long someone has been on the platform.
 
@@ -10847,7 +10848,7 @@ paths:
                   cold:
                     type: boolean
                     description: |
-                      True when there are no signals to rank on — a new viewer, an anonymous
+                      True when there are no signals to rank on: a new viewer, an anonymous
                       one, or one who has just reset. A cold viewer is ranked on popularity,
                       freshness and region alone, which is the anonymous ranking, and saying so
                       is better than inventing an affinity out of nothing.
@@ -11127,7 +11128,7 @@ paths:
                               type: object
                               description: |
                                 The weights of the scoring pass. Configuration rather than code, so an
-                                experiment switches arms with a `PUT` rather than a rebuild — the same binary
+                                experiment switches arms with a `PUT` rather than a rebuild: the same binary
                                 produces both arms, and the comparison is not confounded by a deployment
                                 landing between them.
                               properties:
@@ -11211,7 +11212,7 @@ paths:
           application/json:
             schema:
               type: object
-              description: Switches the active ranking profile — the experiment arm.
+              description: Switches the active ranking profile (the experiment arm).
               required:
                 - name
               properties:
@@ -11248,7 +11249,7 @@ paths:
                         type: object
                         description: |
                           The weights of the scoring pass. Configuration rather than code, so an
-                          experiment switches arms with a `PUT` rather than a rebuild — the same binary
+                          experiment switches arms with a `PUT` rather than a rebuild: the same binary
                           produces both arms, and the comparison is not confounded by a deployment
                           landing between them.
                         properties:
@@ -11395,8 +11396,8 @@ paths:
               schema:
                 type: object
                 description: |
-                  A rebuild in progress. Workers take a lease with an expiry — the same
-                  mechanism `transcode` and `notifications` use — so a worker that dies holds a
+                  A rebuild in progress. Workers take a lease with an expiry (the same
+                  mechanism `transcode` and `notifications` use), so a worker that dies holds a
                   lease that expires rather than leaving the job running forever.
                 required:
                   - id
@@ -11491,8 +11492,8 @@ paths:
               schema:
                 type: object
                 description: |
-                  A rebuild in progress. Workers take a lease with an expiry — the same
-                  mechanism `transcode` and `notifications` use — so a worker that dies holds a
+                  A rebuild in progress. Workers take a lease with an expiry (the same
+                  mechanism `transcode` and `notifications` use), so a worker that dies holds a
                   lease that expires rather than leaving the job running forever.
                 required:
                   - id
@@ -11672,8 +11673,8 @@ paths:
                         type: string
         '404':
           description: |
-            The video is not in the candidate pool — which, for a video that should
-            be rankable, is itself the answer.
+            The video is not in the candidate pool. For a video that should be
+            rankable, that is itself the answer.
           content:
             application/json:
               schema:
@@ -11700,8 +11701,8 @@ paths:
       description: |
         Results are ranked across entity types and hydrated before they are
         returned: the index holds identifiers and ranking signals, and the display
-        data comes from the owning modules through four batched port calls —
-        `video`, `users`, `playlists` and `engagement` — regardless of how
+        data comes from the owning modules through four batched port calls
+        (`video`, `users`, `playlists` and `engagement`) regardless of how
         many results the page holds. That fixed fan-out is the module's
         architectural signature: cheap in the monolith, four round trips in
         micro-services, and constant in both.
@@ -11890,7 +11891,7 @@ paths:
                     description: |
                       Providers whose hydration call failed. The results are still returned,
                       without the data that call would have supplied. In the monolith this is
-                      always empty — the calls cannot fail independently — and reporting that
+                      always empty (the calls cannot fail independently), and reporting that
                       zero from instrumentation that is present and identical is the point.
                     items:
                       type: string
@@ -11927,9 +11928,9 @@ paths:
         That call is skipped entirely for anonymous callers, and for everyone else it
         is made on a deadline shorter than this endpoint's own budget. If it does not
         return in time the local order is served and
-        `streamy.recommendations.suggest.fallbacks` is incremented — a `200` either
-        way. Typeahead fires on a keystroke, and an unavailable ranking has to
-        degrade to a worse order rather than to a slower one.
+        `streamy.recommendations.suggest.fallbacks` is incremented; the response is
+        a `200` either way. Typeahead fires on a keystroke, and an unavailable
+        ranking has to degrade to a worse order rather than to a slower one.
 
         This is the one place in the platform where a cross-module call sits behind a
         keystroke, which makes it the most likely boundary cost a person would
@@ -11966,7 +11967,7 @@ paths:
                 description: |
                   Prefix completions, for a query as it is typed. `personalised` says whether
                   the order came from `recommendations` or from the local fallback, so a client
-                  — and a measurement — can tell the two apart rather than inferring it.
+                  (and a measurement) can tell the two apart rather than inferring it.
                 required:
                   - items
                 properties:
@@ -12163,8 +12164,8 @@ paths:
                 description: |
                   One indexed document, for debugging staleness. `lastEventAt` is the
                   `occurred_at` of the last event applied: events arrive unordered, so an update
-                  carrying an older timestamp than this is discarded rather than applied —
-                  otherwise a redelivered `video.updated` from before a title change would
+                  carrying an older timestamp than this is discarded rather than applied.
+                  Otherwise a redelivered `video.updated` from before a title change would
                   silently revert it.
                 required:
                   - id
@@ -12232,8 +12233,8 @@ paths:
                         type: string
         '404':
           description: |
-            Nothing is indexed under that identifier — which for a video that should
-            be findable is itself the answer.
+            Nothing is indexed under that identifier. For a video that should be
+            findable, that is itself the answer.
           content:
             application/json:
               schema:
@@ -12387,7 +12388,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          description: One rendition within a job — the unit that is retried.
+                          description: One rendition within a job (the unit that is retried).
                           allOf:
                             - $ref: '#/components/schemas/Model'
                             - type: object
@@ -12656,7 +12657,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          description: One rendition within a job — the unit that is retried.
+                          description: One rendition within a job (the unit that is retried).
                           allOf:
                             - $ref: '#/components/schemas/Model'
                             - type: object
@@ -12903,7 +12904,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          description: One rendition within a job — the unit that is retried.
+                          description: One rendition within a job (the unit that is retried).
                           allOf:
                             - $ref: '#/components/schemas/Model'
                             - type: object
@@ -13075,7 +13076,7 @@ paths:
                 type: object
                 description: |
                   Queue depth and in-flight work. `depth` against `wait` is what reveals
-                  starvation — in the monolith, encoding shares a process with request handling,
+                  starvation: in the monolith, encoding shares a process with request handling,
                   and a queue of encodes should show up as latency on unrelated endpoints.
                 required:
                   - depth
@@ -13191,7 +13192,7 @@ paths:
                               type: array
                               items:
                                 type: object
-                                description: One rendition within a job — the unit that is retried.
+                                description: One rendition within a job (the unit that is retried).
                                 allOf:
                                   - $ref: '#/components/schemas/Model'
                                   - type: object
@@ -13360,7 +13361,7 @@ paths:
             application/json:
               schema:
                 type: object
-                description: The caller's own profile — a person, as opposed to what they publish.
+                description: The caller's own profile (a person, as opposed to what they publish).
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
                   - type: object
@@ -13449,7 +13450,7 @@ paths:
             application/json:
               schema:
                 type: object
-                description: The caller's own profile — a person, as opposed to what they publish.
+                description: The caller's own profile (a person, as opposed to what they publish).
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
                   - type: object
@@ -13523,7 +13524,7 @@ paths:
             application/json:
               schema:
                 type: object
-                description: The caller's own profile — a person, as opposed to what they publish.
+                description: The caller's own profile (a person, as opposed to what they publish).
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
                   - type: object
@@ -14495,7 +14496,7 @@ paths:
                 is derived from the channel, never chosen by the client. `sizeBytes` is
                 advisory: object storage cannot enforce it on a pre-signed PUT, so
                 `PUT /channels/{id}/branding` checks the stored object against the same
-                limits — 6 MiB for an avatar, 10 MiB for a banner — and rejects one over.
+                limits (6 MiB for an avatar, 10 MiB for a banner) and rejects one over.
               required:
                 - kind
                 - contentType
@@ -14942,7 +14943,7 @@ paths:
                     type: object
                     description: |
                       The record of a video: what it is called, who made it, who may see it, and
-                      where its source file went. It carries no counters — views, likes and comment
+                      where its source file went. It carries no counters: views, likes and comment
                       counts belong to the modules that own the underlying interactions.
                     allOf:
                       - $ref: '#/components/schemas/TimeStampedModel'
@@ -15222,7 +15223,7 @@ paths:
                       type: object
                       description: |
                         The record of a video: what it is called, who made it, who may see it, and
-                        where its source file went. It carries no counters — views, likes and comment
+                        where its source file went. It carries no counters: views, likes and comment
                         counts belong to the modules that own the underlying interactions.
                       allOf:
                         - $ref: '#/components/schemas/TimeStampedModel'
@@ -15345,7 +15346,7 @@ paths:
                 type: object
                 description: |
                   The record of a video: what it is called, who made it, who may see it, and
-                  where its source file went. It carries no counters — views, likes and comment
+                  where its source file went. It carries no counters: views, likes and comment
                   counts belong to the modules that own the underlying interactions.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -15482,7 +15483,7 @@ paths:
                 type: object
                 description: |
                   The record of a video: what it is called, who made it, who may see it, and
-                  where its source file went. It carries no counters — views, likes and comment
+                  where its source file went. It carries no counters: views, likes and comment
                   counts belong to the modules that own the underlying interactions.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -15749,7 +15750,7 @@ paths:
                 type: object
                 description: |
                   The record of a video: what it is called, who made it, who may see it, and
-                  where its source file went. It carries no counters — views, likes and comment
+                  where its source file went. It carries no counters: views, likes and comment
                   counts belong to the modules that own the underlying interactions.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -15905,7 +15906,7 @@ paths:
                         type: string
         '409':
           description: |
-            The video is in a state it cannot be published from — it failed
+            The video is in a state it cannot be published from: it failed
             encoding, or has already been deleted.
           content:
             application/json:
@@ -15937,7 +15938,7 @@ paths:
       tags: [Video service]
       summary: Set a video's visibility
       description: |
-        Publishes `streamy.video.visibility.changed` in either direction —
+        Publishes `streamy.video.visibility.changed` in either direction, and
         especially when hiding. A video made private that stays in a feed or a
         search index is a privacy failure, and the window between this event and the
         last consumer acting on it is measured rather than assumed away.
@@ -15967,7 +15968,7 @@ paths:
                 type: object
                 description: |
                   The record of a video: what it is called, who made it, who may see it, and
-                  where its source file went. It carries no counters — views, likes and comment
+                  where its source file went. It carries no counters: views, likes and comment
                   counts belong to the modules that own the underlying interactions.
                 allOf:
                   - $ref: '#/components/schemas/TimeStampedModel'
@@ -16147,7 +16148,7 @@ paths:
                 description: |
                   Processing status for a video, proxied from `transcode` through its
                   `GetJobStatus` port. Creators reach `transcode` here rather than directly, so
-                  the studio talks to one module about a video — and the extra hop is itself a
+                  the studio talks to one module about a video, and the extra hop is itself a
                   measurement: a port call in micro-services, a function call in the monolith.
                 required:
                   - videoId
@@ -17393,7 +17394,7 @@ paths:
       summary: Begin a resumable upload session
       description: |
         Returns pre-signed part URLs. The client sends parts straight to object
-        storage — bytes never pass through this module. Proxying them would make
+        storage; bytes never pass through this module. Proxying them would make
         every upload experiment a measurement of Go's I/O rather than of the
         architecture, and would put the same constant cost into both builds.
       operationId: createUpload
@@ -18008,7 +18009,7 @@ paths:
                     type: object
                     description: |
                       The record of a video: what it is called, who made it, who may see it, and
-                      where its source file went. It carries no counters — views, likes and comment
+                      where its source file went. It carries no counters: views, likes and comment
                       counts belong to the modules that own the underlying interactions.
                     allOf:
                       - $ref: '#/components/schemas/TimeStampedModel'

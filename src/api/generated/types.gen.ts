@@ -436,7 +436,7 @@ export type GetChannelRealtimeResponses = {
 	/**
 	 * The last 48 hours at fine granularity, served from a coarse aggregate maintained on ingest and discarded once the
 	 * daily rollup covers the same period. Rollups run on a schedule, so the first hours of a publication would otherwise
-	 * be empty — exactly the window a creator watches most closely.
+	 * be empty, exactly when a creator watches most closely.
 	 *
 	 * It is explicitly approximate, and says so.
 	 */
@@ -1355,8 +1355,8 @@ export type ListCommentsResponses = {
 		/**
 		 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a
 		 * top-level comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps
-		 * the read path bounded — one indexed query for parents and one for their replies, never a recursive walk of
-		 * unknown depth.
+		 * the read path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown
+		 * depth.
 		 */
 		items: Array<
 			TimeStampedModel & {
@@ -1400,8 +1400,8 @@ export type ListCommentsResponse = ListCommentsResponses[keyof ListCommentsRespo
 export type CreateCommentData = {
 	/**
 	 * A new comment or reply. It arrives `held` if the channel's policy holds everything, if it matches a blocked word,
-	 * or if its author is blocked; otherwise it arrives `published`. Those checks are local rows, not a cross-module call
-	 * — a moderation decision that needed one would put another module on the write path of every comment on the
+	 * or if its author is blocked; otherwise it arrives `published`. Those checks are local rows, not a cross-module
+	 * call: a moderation decision that needed one would put another module on the write path of every comment on the
 	 * platform.
 	 */
 	body: {
@@ -1457,7 +1457,7 @@ export type CreateCommentResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	201: TimeStampedModel & {
 		videoId: Uuid;
@@ -1564,7 +1564,7 @@ export type GetCommentResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -1653,7 +1653,7 @@ export type UpdateCommentResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -1729,8 +1729,8 @@ export type ListRepliesResponses = {
 		/**
 		 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a
 		 * top-level comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps
-		 * the read path bounded — one indexed query for parents and one for their replies, never a recursive walk of
-		 * unknown depth.
+		 * the read path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown
+		 * depth.
 		 */
 		items: Array<
 			TimeStampedModel & {
@@ -1774,8 +1774,8 @@ export type ListRepliesResponse = ListRepliesResponses[keyof ListRepliesResponse
 export type CreateReplyData = {
 	/**
 	 * A new comment or reply. It arrives `held` if the channel's policy holds everything, if it matches a blocked word,
-	 * or if its author is blocked; otherwise it arrives `published`. Those checks are local rows, not a cross-module call
-	 * — a moderation decision that needed one would put another module on the write path of every comment on the
+	 * or if its author is blocked; otherwise it arrives `published`. Those checks are local rows, not a cross-module
+	 * call: a moderation decision that needed one would put another module on the write path of every comment on the
 	 * platform.
 	 */
 	body: {
@@ -1832,7 +1832,7 @@ export type CreateReplyResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	201: TimeStampedModel & {
 		videoId: Uuid;
@@ -1902,7 +1902,7 @@ export type DeleteCommentRatingResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -1987,7 +1987,7 @@ export type SetCommentRatingResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -2112,7 +2112,7 @@ export type UnpinCommentResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -2190,7 +2190,7 @@ export type PinCommentResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -2268,7 +2268,7 @@ export type UnheartCommentResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -2346,7 +2346,7 @@ export type HeartCommentResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -2571,7 +2571,7 @@ export type ListModerationQueueResponses = {
 				/**
 				 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a
 				 * top-level comment, and a reply to a reply attaches to the same parent and mentions its target. That is what
-				 * keeps the read path bounded — one indexed query for parents and one for their replies, never a recursive walk
+				 * keeps the read path bounded: one indexed query for parents and one for their replies, never a recursive walk
 				 * of unknown depth.
 				 */
 				comment: TimeStampedModel & {
@@ -2669,7 +2669,7 @@ export type ApproveCommentResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -2766,7 +2766,7 @@ export type RejectCommentResponses = {
 	/**
 	 * One comment. The tree is two levels, not arbitrarily deep: a comment is either top-level or a reply to a top-level
 	 * comment, and a reply to a reply attaches to the same parent and mentions its target. That is what keeps the read
-	 * path bounded — one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
+	 * path bounded: one indexed query for parents and one for their replies, never a recursive walk of unknown depth.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -2855,7 +2855,7 @@ export type DeleteVideoRatingResponse = DeleteVideoRatingResponses[keyof DeleteV
 
 export type SetVideoRatingData = {
 	/**
-	 * A statement of desired state, not an action — which is why the endpoint is `PUT`. A double-tapped like on a flaky
+	 * A statement of desired state, not an action, which is why the endpoint is `PUT`. A double-tapped like on a flaky
 	 * connection must not toggle.
 	 */
 	body: {
@@ -3031,7 +3031,7 @@ export type SubscribeError = SubscribeErrors[keyof SubscribeErrors];
 export type SubscribeResponses = {
 	/**
 	 * A viewer's subscription to a channel. Subscriptions live here rather than in `users` because a subscription is not
-	 * a property of a channel — it is a relationship created by a viewer, written at viewer scale rather than channel
+	 * a property of a channel; it is a relationship created by a viewer, written at viewer scale rather than channel
 	 * scale.
 	 *
 	 * It carries no notification level. A subscription and a bell level look like one fact and are two: this module owns
@@ -3133,7 +3133,7 @@ export type ListSubscriptionsResponses = {
 	200: {
 		/**
 		 * A viewer's subscription to a channel. Subscriptions live here rather than in `users` because a subscription is
-		 * not a property of a channel — it is a relationship created by a viewer, written at viewer scale rather than
+		 * not a property of a channel; it is a relationship created by a viewer, written at viewer scale rather than
 		 * channel scale.
 		 *
 		 * It carries no notification level. A subscription and a bell level look like one fact and are two: this module
@@ -3346,14 +3346,15 @@ export type GetHomeFeedResponses = {
 		/** Absent on the last page. */
 		nextCursor?: string;
 		/**
-		 * Providers whose hydration call failed. The page is still returned, without the data that call would have supplied
-		 * — a card with no view count rather than a `500`. Each entry also increments `streamy.feed.degraded.responses`.
+		 * Providers whose hydration call failed. The page is still returned, without the data that call would have
+		 * supplied: a card with no view count rather than a `500`. Each entry also increments
+		 * `streamy.feed.degraded.responses`.
 		 *
 		 * `video.IsVisibleTo` is one exception and never appears here: if visibility cannot be established the candidate is
 		 * dropped rather than shown, because the failure mode of guessing wrong is exposing a private video.
 		 *
 		 * `recommendations` is the other, and a harder one. It is the only serial call on the page and a partial answer is
-		 * not something it can give — without an order there is nothing to hydrate. A ranking failure therefore falls back
+		 * not something it can give: without an order there is nothing to hydrate. A ranking failure therefore falls back
 		 * to the cached page for this viewer and cursor if one is still held, and returns `503` if not. It never invents an
 		 * order. When the cache does answer, `recommendations` appears here.
 		 *
@@ -3425,14 +3426,15 @@ export type GetSubscriptionFeedResponses = {
 		/** Absent on the last page. */
 		nextCursor?: string;
 		/**
-		 * Providers whose hydration call failed. The page is still returned, without the data that call would have supplied
-		 * — a card with no view count rather than a `500`. Each entry also increments `streamy.feed.degraded.responses`.
+		 * Providers whose hydration call failed. The page is still returned, without the data that call would have
+		 * supplied: a card with no view count rather than a `500`. Each entry also increments
+		 * `streamy.feed.degraded.responses`.
 		 *
 		 * `video.IsVisibleTo` is one exception and never appears here: if visibility cannot be established the candidate is
 		 * dropped rather than shown, because the failure mode of guessing wrong is exposing a private video.
 		 *
 		 * `recommendations` is the other, and a harder one. It is the only serial call on the page and a partial answer is
-		 * not something it can give — without an order there is nothing to hydrate. A ranking failure therefore falls back
+		 * not something it can give: without an order there is nothing to hydrate. A ranking failure therefore falls back
 		 * to the cached page for this viewer and cursor if one is still held, and returns `503` if not. It never invents an
 		 * order. When the cache does answer, `recommendations` appears here.
 		 *
@@ -3499,14 +3501,15 @@ export type GetTrendingFeedResponses = {
 		/** Absent on the last page. */
 		nextCursor?: string;
 		/**
-		 * Providers whose hydration call failed. The page is still returned, without the data that call would have supplied
-		 * — a card with no view count rather than a `500`. Each entry also increments `streamy.feed.degraded.responses`.
+		 * Providers whose hydration call failed. The page is still returned, without the data that call would have
+		 * supplied: a card with no view count rather than a `500`. Each entry also increments
+		 * `streamy.feed.degraded.responses`.
 		 *
 		 * `video.IsVisibleTo` is one exception and never appears here: if visibility cannot be established the candidate is
 		 * dropped rather than shown, because the failure mode of guessing wrong is exposing a private video.
 		 *
 		 * `recommendations` is the other, and a harder one. It is the only serial call on the page and a partial answer is
-		 * not something it can give — without an order there is nothing to hydrate. A ranking failure therefore falls back
+		 * not something it can give: without an order there is nothing to hydrate. A ranking failure therefore falls back
 		 * to the cached page for this viewer and cursor if one is still held, and returns `503` if not. It never invents an
 		 * order. When the cache does answer, `recommendations` appears here.
 		 *
@@ -3664,14 +3667,15 @@ export type GetRelatedResponses = {
 		/** Absent on the last page. */
 		nextCursor?: string;
 		/**
-		 * Providers whose hydration call failed. The page is still returned, without the data that call would have supplied
-		 * — a card with no view count rather than a `500`. Each entry also increments `streamy.feed.degraded.responses`.
+		 * Providers whose hydration call failed. The page is still returned, without the data that call would have
+		 * supplied: a card with no view count rather than a `500`. Each entry also increments
+		 * `streamy.feed.degraded.responses`.
 		 *
 		 * `video.IsVisibleTo` is one exception and never appears here: if visibility cannot be established the candidate is
 		 * dropped rather than shown, because the failure mode of guessing wrong is exposing a private video.
 		 *
 		 * `recommendations` is the other, and a harder one. It is the only serial call on the page and a partial answer is
-		 * not something it can give — without an order there is nothing to hydrate. A ranking failure therefore falls back
+		 * not something it can give: without an order there is nothing to hydrate. A ranking failure therefore falls back
 		 * to the cached page for this viewer and cursor if one is still held, and returns `503` if not. It never invents an
 		 * order. When the cache does answer, `recommendations` appears here.
 		 *
@@ -3942,7 +3946,7 @@ export type GetNotificationPreferencesResponses = {
 		/**
 		 * A subscriber's bell level for a channel. `personalised` filters using the same viewer signals `feed` maintains,
 		 * read through a port rather than duplicated. A subscriber at `none` is filtered out before the notification is
-		 * written, not after — the amplification is large enough that writing rows nobody will see is a real cost.
+		 * written, not after: the amplification is large enough that writing rows nobody will see is a real cost.
 		 */
 		defaultLevel: 'all' | 'personalised' | 'none';
 		/** Per-kind opt-out. A kind absent from this map is delivered. */
@@ -3969,7 +3973,7 @@ export type ReplaceNotificationPreferencesData = {
 		/**
 		 * A subscriber's bell level for a channel. `personalised` filters using the same viewer signals `feed` maintains,
 		 * read through a port rather than duplicated. A subscriber at `none` is filtered out before the notification is
-		 * written, not after — the amplification is large enough that writing rows nobody will see is a real cost.
+		 * written, not after: the amplification is large enough that writing rows nobody will see is a real cost.
 		 */
 		defaultLevel: 'all' | 'personalised' | 'none';
 		/** Per-kind opt-out. A kind absent from this map is delivered. */
@@ -4018,7 +4022,7 @@ export type ReplaceNotificationPreferencesResponses = {
 		/**
 		 * A subscriber's bell level for a channel. `personalised` filters using the same viewer signals `feed` maintains,
 		 * read through a port rather than duplicated. A subscriber at `none` is filtered out before the notification is
-		 * written, not after — the amplification is large enough that writing rows nobody will see is a real cost.
+		 * written, not after: the amplification is large enough that writing rows nobody will see is a real cost.
 		 */
 		defaultLevel: 'all' | 'personalised' | 'none';
 		/** Per-kind opt-out. A kind absent from this map is delivered. */
@@ -4166,7 +4170,7 @@ export type SetNotificationLevelData = {
 		/**
 		 * A subscriber's bell level for a channel. `personalised` filters using the same viewer signals `feed` maintains,
 		 * read through a port rather than duplicated. A subscriber at `none` is filtered out before the notification is
-		 * written, not after — the amplification is large enough that writing rows nobody will see is a real cost.
+		 * written, not after: the amplification is large enough that writing rows nobody will see is a real cost.
 		 */
 		level: 'all' | 'personalised' | 'none';
 	};
@@ -4216,7 +4220,7 @@ export type SetNotificationLevelResponses = {
 		/**
 		 * A subscriber's bell level for a channel. `personalised` filters using the same viewer signals `feed` maintains,
 		 * read through a port rather than duplicated. A subscriber at `none` is filtered out before the notification is
-		 * written, not after — the amplification is large enough that writing rows nobody will see is a real cost.
+		 * written, not after: the amplification is large enough that writing rows nobody will see is a real cost.
 		 */
 		level: 'all' | 'personalised' | 'none';
 	};
@@ -4277,7 +4281,7 @@ export type GetPlaybackResponses = {
 	 *
 	 * The rendition set here is served from a cache. The access decision behind it is not, and never is: a cached `true`
 	 * for a video that has since been made private is a privacy failure that persists for the life of the cache entry. In
-	 * micro-services that means every playback start carries one unavoidable network call to `video` — a genuine,
+	 * micro-services that means every playback start carries one unavoidable network call to `video`: a genuine,
 	 * permanent cost of the boundary, measured rather than cached away.
 	 */
 	200: {
@@ -4500,7 +4504,7 @@ export type SetResumePositionResponse = SetResumePositionResponses[keyof SetResu
 export type CreateSessionData = {
 	/**
 	 * Opens a viewing session. Anonymous viewing is the common case, so a session is keyed on `clientId` when there is no
-	 * token — enough to count a view, and not enough to build a profile.
+	 * token: enough to count a view, and not enough to build a profile.
 	 */
 	body: {
 		videoId: Uuid;
@@ -5474,8 +5478,8 @@ export type ResetOwnSignalsError = ResetOwnSignalsErrors[keyof ResetOwnSignalsEr
 
 export type ResetOwnSignalsResponses = {
 	/**
-	 * What the platform thinks a viewer is interested in. Deliberately small — a bounded number of categories and
-	 * channels, weighted and decayed — because it is read on every feed request, and a model that grew with watch history
+	 * What the platform thinks a viewer is interested in. Deliberately small (a bounded number of categories and
+	 * channels, weighted and decayed) because it is read on every feed request, and a model that grew with watch history
 	 * would make the hot path scale with how long someone has been on the platform.
 	 *
 	 * It is a summary of behaviour, not a copy of it. `engagement` owns watch history; duplicating it here would mean two
@@ -5483,7 +5487,7 @@ export type ResetOwnSignalsResponses = {
 	 */
 	200: {
 		/**
-		 * True when there are no signals to rank on — a new viewer, an anonymous one, or one who has just reset. A cold
+		 * True when there are no signals to rank on: a new viewer, an anonymous one, or one who has just reset. A cold
 		 * viewer is ranked on popularity, freshness and region alone, which is the anonymous ranking, and saying so is
 		 * better than inventing an affinity out of nothing.
 		 */
@@ -5538,8 +5542,8 @@ export type GetOwnSignalsError = GetOwnSignalsErrors[keyof GetOwnSignalsErrors];
 
 export type GetOwnSignalsResponses = {
 	/**
-	 * What the platform thinks a viewer is interested in. Deliberately small — a bounded number of categories and
-	 * channels, weighted and decayed — because it is read on every feed request, and a model that grew with watch history
+	 * What the platform thinks a viewer is interested in. Deliberately small (a bounded number of categories and
+	 * channels, weighted and decayed) because it is read on every feed request, and a model that grew with watch history
 	 * would make the hot path scale with how long someone has been on the platform.
 	 *
 	 * It is a summary of behaviour, not a copy of it. `engagement` owns watch history; duplicating it here would mean two
@@ -5547,7 +5551,7 @@ export type GetOwnSignalsResponses = {
 	 */
 	200: {
 		/**
-		 * True when there are no signals to rank on — a new viewer, an anonymous one, or one who has just reset. A cold
+		 * True when there are no signals to rank on: a new viewer, an anonymous one, or one who has just reset. A cold
 		 * viewer is ranked on popularity, freshness and region alone, which is the anonymous ranking, and saying so is
 		 * better than inventing an affinity out of nothing.
 		 */
@@ -5689,7 +5693,7 @@ export type ListRankingProfilesResponses = {
 				active: boolean;
 				/**
 				 * The weights of the scoring pass. Configuration rather than code, so an experiment switches arms with a `PUT`
-				 * rather than a rebuild — the same binary produces both arms, and the comparison is not confounded by a
+				 * rather than a rebuild: the same binary produces both arms, and the comparison is not confounded by a
 				 * deployment landing between them.
 				 */
 				weights: {
@@ -5713,7 +5717,7 @@ export type ListRankingProfilesResponses = {
 export type ListRankingProfilesResponse = ListRankingProfilesResponses[keyof ListRankingProfilesResponses];
 
 export type SetActiveRankingProfileData = {
-	/** Switches the active ranking profile — the experiment arm. */
+	/** Switches the active ranking profile (the experiment arm). */
 	body: {
 		name: string;
 	};
@@ -5767,7 +5771,7 @@ export type SetActiveRankingProfileResponses = {
 		active: boolean;
 		/**
 		 * The weights of the scoring pass. Configuration rather than code, so an experiment switches arms with a `PUT`
-		 * rather than a rebuild — the same binary produces both arms, and the comparison is not confounded by a deployment
+		 * rather than a rebuild: the same binary produces both arms, and the comparison is not confounded by a deployment
 		 * landing between them.
 		 */
 		weights: {
@@ -5830,8 +5834,8 @@ export type RecomputeErrors = {
 		};
 	};
 	/**
-	 * A rebuild in progress. Workers take a lease with an expiry — the same mechanism `transcode` and `notifications` use
-	 * — so a worker that dies holds a lease that expires rather than leaving the job running forever.
+	 * A rebuild in progress. Workers take a lease with an expiry (the same mechanism `transcode` and `notifications`
+	 * use), so a worker that dies holds a lease that expires rather than leaving the job running forever.
 	 */
 	409: {
 		id: Uuid;
@@ -5849,8 +5853,8 @@ export type RecomputeError = RecomputeErrors[keyof RecomputeErrors];
 
 export type RecomputeResponses = {
 	/**
-	 * A rebuild in progress. Workers take a lease with an expiry — the same mechanism `transcode` and `notifications` use
-	 * — so a worker that dies holds a lease that expires rather than leaving the job running forever.
+	 * A rebuild in progress. Workers take a lease with an expiry (the same mechanism `transcode` and `notifications`
+	 * use), so a worker that dies holds a lease that expires rather than leaving the job running forever.
 	 */
 	202: {
 		id: Uuid;
@@ -6021,7 +6025,7 @@ export type SearchResponses = {
 		nextCursor?: string;
 		/**
 		 * Providers whose hydration call failed. The results are still returned, without the data that call would have
-		 * supplied. In the monolith this is always empty — the calls cannot fail independently — and reporting that zero
+		 * supplied. In the monolith this is always empty (the calls cannot fail independently), and reporting that zero
 		 * from instrumentation that is present and identical is the point.
 		 */
 		degraded?: Array<string>;
@@ -6056,7 +6060,7 @@ export type SuggestError = SuggestErrors[keyof SuggestErrors];
 export type SuggestResponses = {
 	/**
 	 * Prefix completions, for a query as it is typed. `personalised` says whether the order came from `recommendations`
-	 * or from the local fallback, so a client — and a measurement — can tell the two apart rather than inferring it.
+	 * or from the local fallback, so a client (and a measurement) can tell the two apart rather than inferring it.
 	 */
 	200: {
 		items: Array<string>;
@@ -6181,7 +6185,7 @@ export type GetIndexDocumentError = GetIndexDocumentErrors[keyof GetIndexDocumen
 export type GetIndexDocumentResponses = {
 	/**
 	 * One indexed document, for debugging staleness. `lastEventAt` is the `occurred_at` of the last event applied: events
-	 * arrive unordered, so an update carrying an older timestamp than this is discarded rather than applied — otherwise a
+	 * arrive unordered, so an update carrying an older timestamp than this is discarded rather than applied. Otherwise a
 	 * redelivered `video.updated` from before a title change would silently revert it.
 	 */
 	200: {
@@ -6294,7 +6298,7 @@ export type CreateJobResponses = {
 			bitrateBps?: number;
 			sizeBytes?: number;
 		};
-		/** One rendition within a job — the unit that is retried. */
+		/** One rendition within a job (the unit that is retried). */
 		tasks?: Array<
 			Model & {
 				profile: string;
@@ -6407,7 +6411,7 @@ export type GetJobResponses = {
 			bitrateBps?: number;
 			sizeBytes?: number;
 		};
-		/** One rendition within a job — the unit that is retried. */
+		/** One rendition within a job (the unit that is retried). */
 		tasks?: Array<
 			Model & {
 				profile: string;
@@ -6528,7 +6532,7 @@ export type CancelJobResponses = {
 			bitrateBps?: number;
 			sizeBytes?: number;
 		};
-		/** One rendition within a job — the unit that is retried. */
+		/** One rendition within a job (the unit that is retried). */
 		tasks?: Array<
 			Model & {
 				profile: string;
@@ -6596,8 +6600,8 @@ export type GetQueueError = GetQueueErrors[keyof GetQueueErrors];
 
 export type GetQueueResponses = {
 	/**
-	 * Queue depth and in-flight work. `depth` against `wait` is what reveals starvation — in the monolith, encoding
-	 * shares a process with request handling, and a queue of encodes should show up as latency on unrelated endpoints.
+	 * Queue depth and in-flight work. `depth` against `wait` is what reveals starvation: in the monolith, encoding shares
+	 * a process with request handling, and a queue of encodes should show up as latency on unrelated endpoints.
 	 */
 	200: {
 		/** Jobs waiting to be leased. */
@@ -6644,7 +6648,7 @@ export type GetQueueResponses = {
 					bitrateBps?: number;
 					sizeBytes?: number;
 				};
-				/** One rendition within a job — the unit that is retried. */
+				/** One rendition within a job (the unit that is retried). */
 				tasks?: Array<
 					Model & {
 						profile: string;
@@ -6731,7 +6735,7 @@ export type RegisterErrors = {
 export type RegisterError = RegisterErrors[keyof RegisterErrors];
 
 export type RegisterResponses = {
-	/** The caller's own profile — a person, as opposed to what they publish. */
+	/** The caller's own profile (a person, as opposed to what they publish). */
 	201: TimeStampedModel & {
 		displayName: string;
 		description?: string;
@@ -6795,7 +6799,7 @@ export type GetOwnProfileErrors = {
 export type GetOwnProfileError = GetOwnProfileErrors[keyof GetOwnProfileErrors];
 
 export type GetOwnProfileResponses = {
-	/** The caller's own profile — a person, as opposed to what they publish. */
+	/** The caller's own profile (a person, as opposed to what they publish). */
 	200: TimeStampedModel & {
 		displayName: string;
 		description?: string;
@@ -6843,7 +6847,7 @@ export type UpdateOwnProfileErrors = {
 export type UpdateOwnProfileError = UpdateOwnProfileErrors[keyof UpdateOwnProfileErrors];
 
 export type UpdateOwnProfileResponses = {
-	/** The caller's own profile — a person, as opposed to what they publish. */
+	/** The caller's own profile (a person, as opposed to what they publish). */
 	200: TimeStampedModel & {
 		displayName: string;
 		description?: string;
@@ -7265,8 +7269,8 @@ export type CreateBrandingUploadData = {
 	/**
 	 * Asks for a pre-signed URL to upload a channel's avatar or banner to. The key is derived from the channel, never
 	 * chosen by the client. `sizeBytes` is advisory: object storage cannot enforce it on a pre-signed PUT, so `PUT
-	 * /channels/{id}/branding` checks the stored object against the same limits — 6 MiB for an avatar, 10 MiB for a
-	 * banner — and rejects one over.
+	 * /channels/{id}/branding` checks the stored object against the same limits (6 MiB for an avatar, 10 MiB for a
+	 * banner) and rejects one over.
 	 */
 	body: {
 		kind: 'avatar' | 'banner';
@@ -7520,7 +7524,7 @@ export type ListVideosResponses = {
 	200: {
 		/**
 		 * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries
-		 * no counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+		 * no counters: views, likes and comment counts belong to the modules that own the underlying interactions.
 		 */
 		items: Array<
 			TimeStampedModel & {
@@ -7609,7 +7613,7 @@ export type CreateVideoResponses = {
 	201: {
 		/**
 		 * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries
-		 * no counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+		 * no counters: views, likes and comment counts belong to the modules that own the underlying interactions.
 		 */
 		video: TimeStampedModel & {
 			/**
@@ -7736,7 +7740,7 @@ export type GetVideoError = GetVideoErrors[keyof GetVideoErrors];
 export type GetVideoResponses = {
 	/**
 	 * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries
-	 * no counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+	 * no counters: views, likes and comment counts belong to the modules that own the underlying interactions.
 	 */
 	200: TimeStampedModel & {
 		/**
@@ -7825,7 +7829,7 @@ export type UpdateVideoError = UpdateVideoErrors[keyof UpdateVideoErrors];
 export type UpdateVideoResponses = {
 	/**
 	 * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries
-	 * no counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+	 * no counters: views, likes and comment counts belong to the modules that own the underlying interactions.
 	 */
 	200: TimeStampedModel & {
 		/**
@@ -7925,7 +7929,7 @@ export type PublishVideoError = PublishVideoErrors[keyof PublishVideoErrors];
 export type PublishVideoResponses = {
 	/**
 	 * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries
-	 * no counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+	 * no counters: views, likes and comment counts belong to the modules that own the underlying interactions.
 	 */
 	200: TimeStampedModel & {
 		/**
@@ -8011,7 +8015,7 @@ export type SetVisibilityError = SetVisibilityErrors[keyof SetVisibilityErrors];
 export type SetVisibilityResponses = {
 	/**
 	 * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries
-	 * no counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+	 * no counters: views, likes and comment counts belong to the modules that own the underlying interactions.
 	 */
 	200: TimeStampedModel & {
 		/**
@@ -8094,7 +8098,7 @@ export type GetVideoTranscodeStatusError = GetVideoTranscodeStatusErrors[keyof G
 export type GetVideoTranscodeStatusResponses = {
 	/**
 	 * Processing status for a video, proxied from `transcode` through its `GetJobStatus` port. Creators reach `transcode`
-	 * here rather than directly, so the studio talks to one module about a video — and the extra hop is itself a
+	 * here rather than directly, so the studio talks to one module about a video, and the extra hop is itself a
 	 * measurement: a port call in micro-services, a function call in the monolith.
 	 */
 	200: {
@@ -9035,7 +9039,7 @@ export type CompleteUploadResponses = {
 	200: {
 		/**
 		 * The record of a video: what it is called, who made it, who may see it, and where its source file went. It carries
-		 * no counters — views, likes and comment counts belong to the modules that own the underlying interactions.
+		 * no counters: views, likes and comment counts belong to the modules that own the underlying interactions.
 		 */
 		video: TimeStampedModel & {
 			/**

@@ -74,7 +74,7 @@ import {
 
 /**
  * The video module owns the record of a video: what it is called, who made it, who may see it, and where its source
- * file went. It is the entry point of the creator pipeline — a video exists here before a byte has been uploaded, and
+ * file went. It is the entry point of the creator pipeline: a video exists here before a byte has been uploaded, and
  * everything downstream reacts to what happens to it.
  */
 export class VideoApi extends BaseApi {

@@ -17,3 +17,5 @@
 - Never import from `src/api/generated` outside `src/api`: go through a domain API that extends `BaseApi`.
 - Never edit `openapi/streamy.yaml`, `src/api/generated` or `src/api/domains` by hand:
   `scripts/sync-openapi.sh <backend ref>`, then `pnpm generate:api`, and commit both.
+- Write without em or en dashes (U+2014, U+2013): a comma, colon, parentheses or a new sentence instead, and a middle
+  dot to separate parts of a title. `pnpm dashes` fails on them anywhere, generated code included.

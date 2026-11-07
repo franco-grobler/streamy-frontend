@@ -724,8 +724,8 @@ export type Options<
 /**
  * Report client-side beacons
  *
- * The only public write in this module. It exists for things the server cannot observe — a feed impression, a thumbnail
- * click — and is rate-limited per client. It cannot report a view.
+ * The only public write in this module. It exists for things the server cannot observe (a feed impression, a thumbnail
+ * click) and is rate-limited per client. It cannot report a view.
  */
 export const recordBeacons = <ThrowOnError extends boolean = false>(
 	options: Options<RecordBeaconsData, ThrowOnError>,
@@ -1012,7 +1012,7 @@ export const getJwks = <ThrowOnError extends boolean = false>(
  * Top-level comments on a video
  *
  * One indexed query for parents. Authors are hydrated through a single batched `users.GetChannels` call regardless of
- * page size — the module's dominant cost, and a good ordinary measurement of hydration across a boundary.
+ * page size. That call is the module's dominant cost, and a good ordinary measurement of hydration across a boundary.
  */
 export const listComments = <ThrowOnError extends boolean = false>(
 	options: Options<ListCommentsData, ThrowOnError>,
@@ -1380,7 +1380,7 @@ export const listModerationQueue = <ThrowOnError extends boolean = false>(
 /**
  * Publish a held comment
  *
- * This is where `streamy.comments.comment.created` is published for a held comment — on publication, not on writing.
+ * This is where `streamy.comments.comment.created` is published for a held comment: on publication, not on writing.
  */
 export const approveComment = <ThrowOnError extends boolean = false>(
 	options: Options<ApproveCommentData, ThrowOnError>,
@@ -1535,7 +1535,7 @@ export const subscribe = <ThrowOnError extends boolean = false>(
  * A channel's subscriber count, and the list if made public
  *
  * The list is cursor-paginated. A channel with a million subscribers cannot be enumerated in a response, which is also
- * why the `GetSubscriberIDs` port behind it is paginated — the one port in the platform with an unbounded result set.
+ * why the `GetSubscriberIDs` port behind it is paginated (the one port in the platform with an unbounded result set).
  */
 export const getSubscribers = <ThrowOnError extends boolean = false>(
 	options: Options<GetSubscribersData, ThrowOnError>,
@@ -2183,7 +2183,7 @@ export const endSession = <ThrowOnError extends boolean = false>(
  * Report position, quality and buffering
  *
  * Returns `202` and writes nothing synchronously. The heartbeat is appended to the session's in-memory state and
- * published — batched, several per message — as `streamy.playback.heartbeat.recorded`, the highest-rate subject in the
+ * published (batched, several per message) as `streamy.playback.heartbeat.recorded`, the highest-rate subject in the
  * system by a wide margin.
  *
  * A session crossing the view threshold here is what produces `streamy.playback.view.recorded`. The threshold lives in
@@ -2377,7 +2377,7 @@ export const deletePlaylistItem = <ThrowOnError extends boolean = false>(
 /**
  * Move an item to a position
  *
- * A single row update. The sparse ordering means a move does not scale with list size — on a list of a few thousand
+ * A single row update. The sparse ordering means a move does not scale with list size: on a list of a few thousand
  * videos a dense scheme would turn one move into thousands of writes.
  */
 export const movePlaylistItem = <ThrowOnError extends boolean = false>(
@@ -2443,7 +2443,7 @@ export const removeFromWatchLater = <ThrowOnError extends boolean = false>(
 /**
  * Save a video for later
  *
- * Idempotent, and reachable without first discovering the playlist's identifier — which is the whole reason this path
+ * Idempotent, and reachable without first discovering the playlist's identifier, which is the whole reason this path
  * exists alongside `/playlists/{id}/items`.
  */
 export const addToWatchLater = <ThrowOnError extends boolean = false>(
@@ -2523,7 +2523,7 @@ export const resetOwnSignals = <ThrowOnError extends boolean = false>(
 /**
  * The caller's own preference model
  *
- * A preference model a viewer cannot see is one they cannot correct. This returns the same signals the ranking reads —
+ * A preference model a viewer cannot see is one they cannot correct. This returns the same signals the ranking reads;
  * nothing is held back for ranking that is hidden here.
  */
 export const getOwnSignals = <ThrowOnError extends boolean = false>(
@@ -2675,8 +2675,8 @@ export const explain = <ThrowOnError extends boolean = false>(
  * Query across videos, channels and playlists
  *
  * Results are ranked across entity types and hydrated before they are returned: the index holds identifiers and ranking
- * signals, and the display data comes from the owning modules through four batched port calls — `video`, `users`,
- * `playlists` and `engagement` — regardless of how many results the page holds. That fixed fan-out is the module's
+ * signals, and the display data comes from the owning modules through four batched port calls (`video`, `users`,
+ * `playlists` and `engagement`) regardless of how many results the page holds. That fixed fan-out is the module's
  * architectural signature: cheap in the monolith, four round trips in micro-services, and constant in both.
  *
  * Query-time filtering by visibility is a second layer only. A video made private has its document removed from the
@@ -2711,8 +2711,8 @@ export const search = <ThrowOnError extends boolean = false>(
  *
  * That call is skipped entirely for anonymous callers, and for everyone else it is made on a deadline shorter than this
  * endpoint's own budget. If it does not return in time the local order is served and
- * `streamy.recommendations.suggest.fallbacks` is incremented — a `200` either way. Typeahead fires on a keystroke, and
- * an unavailable ranking has to degrade to a worse order rather than to a slower one.
+ * `streamy.recommendations.suggest.fallbacks` is incremented; the response is a `200` either way. Typeahead fires on a
+ * keystroke, and an unavailable ranking has to degrade to a worse order rather than to a slower one.
  *
  * This is the one place in the platform where a cross-module call sits behind a keystroke, which makes it the most
  * likely boundary cost a person would actually notice.
@@ -3360,8 +3360,8 @@ export const publishVideo = <ThrowOnError extends boolean = false>(
 /**
  * Set a video's visibility
  *
- * Publishes `streamy.video.visibility.changed` in either direction — especially when hiding. A video made private that
- * stays in a feed or a search index is a privacy failure, and the window between this event and the last consumer
+ * Publishes `streamy.video.visibility.changed` in either direction, and especially when hiding. A video made private
+ * that stays in a feed or a search index is a privacy failure, and the window between this event and the last consumer
  * acting on it is measured rather than assumed away.
  */
 export const setVisibility = <ThrowOnError extends boolean = false>(
@@ -3634,7 +3634,7 @@ export const listCategories = <ThrowOnError extends boolean = false>(
 /**
  * Begin a resumable upload session
  *
- * Returns pre-signed part URLs. The client sends parts straight to object storage — bytes never pass through this
+ * Returns pre-signed part URLs. The client sends parts straight to object storage; bytes never pass through this
  * module. Proxying them would make every upload experiment a measurement of Go's I/O rather than of the architecture,
  * and would put the same constant cost into both builds.
  */
