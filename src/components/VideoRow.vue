@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
 
+import ChannelName from '@/components/ChannelName.vue';
 import VideoThumbnail from '@/components/VideoThumbnail.vue';
 import { formatAge } from '@/lib/format';
 import { watchLocation } from '@/router/locations';
 
 // Taken field by field, so a video's own record, a feed item or a search result can each be shown without converting.
-const { videoId, playlistId, title, thumbnailUrl, durationSeconds, channelTitle, publishedAt, now } = defineProps<{
+const { videoId, playlistId, title, thumbnailUrl, durationSeconds, channel, publishedAt, now } = defineProps<{
 	videoId: string;
 	/** The playlist the video is watched within, if any. */
 	playlistId?: string | undefined;
 	title: string;
 	thumbnailUrl?: string | undefined;
 	durationSeconds?: number | undefined;
-	channelTitle?: string | undefined;
+	/** The channel the video is on, by name; with its id, the name links to the channel's page. */
+	channel?: { readonly id?: string | undefined; readonly title: string } | undefined;
 	publishedAt?: string | undefined;
 	/** The moment ages are told from, shared by every row so they agree. */
 	now: Date;
@@ -26,11 +28,13 @@ const { videoId, playlistId, title, thumbnailUrl, durationSeconds, channelTitle,
 		<VideoThumbnail :url="thumbnailUrl" :duration-seconds="durationSeconds" />
 		<div class="text">
 			<h3 class="card-title">
-				<RouterLink class="card-link" :to="watchLocation(videoId, playlistId)">
+				<RouterLink class="card-link plain-link" :to="watchLocation(videoId, playlistId)">
 					{{ title }}
 				</RouterLink>
 			</h3>
-			<p v-if="channelTitle" class="secondary">{{ channelTitle }}</p>
+			<p v-if="channel" class="secondary">
+				<ChannelName :channel-id="channel.id" :title="channel.title" />
+			</p>
 			<p v-if="publishedAt" class="secondary">
 				<time :datetime="publishedAt">{{ formatAge(publishedAt, now) }}</time>
 			</p>

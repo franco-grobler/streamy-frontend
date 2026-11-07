@@ -47,28 +47,35 @@ a:hover {
 	color: var(--color-accent-hover);
 }
 
+/* A link that reads as the text it is, a title or a name, until it is hovered. */
+.plain-link {
+	color: inherit;
+	text-decoration: none;
+}
+
+.plain-link:hover {
+	color: inherit;
+	text-decoration: underline;
+}
+
 /*
- * A card one link covers: .linked-card on the card, .card-link on its link (the title). The whole card opens the link,
- * which stays the card's one tab stop, named by its own text; its focus ring goes round the card (below).
+ * A card one link covers: .linked-card on the card, .card-link (with .plain-link) on its link, the title. The whole card
+ * opens the link, named by its own text; its focus ring goes round the card (below). A second link inside the card, such
+ * as its channel, takes .raised-link to sit above the covering one.
  */
 .linked-card {
 	position: relative;
 }
 
-.card-link {
-	color: inherit;
-	text-decoration: none;
+.raised-link {
+	position: relative;
+	z-index: var(--z-raised);
 }
 
 .card-link::after {
 	position: absolute;
 	inset: 0;
 	content: '';
-}
-
-.card-link:hover {
-	color: inherit;
-	text-decoration: underline;
 }
 
 .card-link:focus-visible {

@@ -151,6 +151,9 @@
 	--ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
 	/* Stacking layers, lowest first. */
+
+	/* Above a card's covering link: a second link inside the card, such as its channel. */
+	--z-raised: 1;
 	--z-header: 10;
 	--z-overlay: 100;
 	--z-toast: 1000;

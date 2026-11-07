@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router';
+
 import { useApi } from '@/api/plugin';
 import { useAsync } from '@/composables/use-async';
+import { RouteName } from '@/router/routes';
 
 const { channelId } = defineProps<{ channelId: string }>();
 
@@ -17,7 +20,11 @@ const { state } = useAsync(
 		<template v-if="state.status === 'ready'">
 			<img v-if="state.data.avatarUrl" class="avatar avatar-large" :src="state.data.avatarUrl" alt="" />
 			<div>
-				<p class="name display">{{ state.data.title }}</p>
+				<p class="name display">
+					<RouterLink class="plain-link" :to="{ name: RouteName.Channel, params: { handle: state.data.handle } }">
+						{{ state.data.title }}
+					</RouterLink>
+				</p>
 				<p class="handle secondary">{{ state.data.handle }}</p>
 			</div>
 		</template>

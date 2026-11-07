@@ -1,7 +1,8 @@
-import type { VueWrapper } from '@vue/test-utils';
+import { config, type VueWrapper } from '@vue/test-utils';
 import type { Plugin } from 'vue';
 import { createMemoryHistory, type Router } from 'vue-router';
 
+import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Routes } from '@/api/testing/stub-fetch';
 import { createAppRouter } from '@/router';
@@ -31,3 +32,16 @@ export interface Routed {
 	readonly wrapper: VueWrapper;
 	readonly router: Router;
 }
+
+/**
+ * As mountWithApi, with the app's router installed too, for a component that renders links: `mounting` mounts it, and
+ * the router is installed for that one mount.
+ */
+export const mountWithApiAndRouter = async (routes: Routes, mounting: () => VueWrapper): Promise<MountedWithApi> => {
+	config.global.plugins.push(memoryRouter());
+	try {
+		return await mountWithApi(routes, mounting);
+	} finally {
+		config.global.plugins.pop();
+	}
+};

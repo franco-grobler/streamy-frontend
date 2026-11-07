@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import type { FeedItem } from '@/api/types';
+import ChannelName from '@/components/ChannelName.vue';
 import VideoThumbnail from '@/components/VideoThumbnail.vue';
 import { formatAge, formatViews } from '@/lib/format';
 import { RouteName } from '@/router/routes';
@@ -28,11 +29,13 @@ const meta = computed(() =>
 			<img v-if="item.channelAvatarUrl" class="avatar" :src="item.channelAvatarUrl" alt="" loading="lazy" />
 			<div class="text">
 				<h2 class="card-title">
-					<RouterLink class="card-link" :to="{ name: RouteName.Watch, params: { id: item.videoId } }">
+					<RouterLink class="card-link plain-link" :to="{ name: RouteName.Watch, params: { id: item.videoId } }">
 						{{ item.title }}
 					</RouterLink>
 				</h2>
-				<p v-if="item.channelTitle" class="channel secondary">{{ item.channelTitle }}</p>
+				<p v-if="item.channelTitle" class="channel secondary">
+					<ChannelName :channel-id="item.channelId" :title="item.channelTitle" />
+				</p>
 				<p v-if="meta.length > 0" class="meta facts secondary">
 					<span v-for="part in meta" :key="part">{{ part }}</span>
 				</p>

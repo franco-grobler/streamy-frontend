@@ -5,6 +5,7 @@ import { channel, video, videoStats } from '@/api/testing/fixtures';
 import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Routes } from '@/api/testing/stub-fetch';
+import { failureHeading, tryAgain } from '@/components/testing';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import { routerAt } from '@/router/testing';
 import WatchView from '@/views/WatchView.vue';
@@ -130,10 +131,8 @@ describe('watch page, when a request fails', () => {
 			[VIDEO_PATH]: [UNAVAILABLE, [HTTP_OK, video()]],
 			[STATS_PATH]: [UNAVAILABLE, [HTTP_OK, videoStats()]],
 		});
-		expect(wrapper.get('[role="alert"] h1').text()).toBe('The video could not be loaded');
-
-		await wrapper.get('button').trigger('click');
-		await flushPromises();
+		expect(failureHeading(wrapper)).toBe('The video could not be loaded');
+		await tryAgain(wrapper);
 		expect(wrapper.get('h1').text()).toBe('Night swim in the Atlantic');
 		expect(wrapper.get('.meta').text()).toContain('12.4K views');
 	});

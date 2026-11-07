@@ -7,6 +7,7 @@ export const RouteName = {
 	Search: 'search',
 	Playlist: 'playlist',
 	Channel: 'channel',
+	ChannelById: 'channel-by-id',
 	NotFound: 'not-found',
 } as const;
 
@@ -57,6 +58,14 @@ export const routes: readonly RouteRecordRaw[] = [
 		path: `/:handle(${HANDLE})`,
 		name: RouteName.Channel,
 		component: async () => import('@/views/ChannelView.vue'),
+		props: true,
+		meta: { title: 'Channel' },
+	},
+	{
+		// Cards know a video's channel by its id only: this looks the channel up, and moves on to its handle's page.
+		path: `/channel/:id(${UUID})`,
+		name: RouteName.ChannelById,
+		component: async () => import('@/views/ChannelByIdView.vue'),
 		props: true,
 		meta: { title: 'Channel' },
 	},

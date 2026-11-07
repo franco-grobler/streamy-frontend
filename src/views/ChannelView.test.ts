@@ -5,6 +5,7 @@ import { channel, video } from '@/api/testing/fixtures';
 import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
+import { failureHeading, tryAgain } from '@/components/testing';
 import { routerAt, withRouterAndApi } from '@/router/testing';
 import ChannelView from '@/views/ChannelView.vue';
 
@@ -131,10 +132,8 @@ describe('channel page, when it cannot be shown', () => {
 			...answered(),
 			[CHANNEL_PATH]: [UNAVAILABLE, [HTTP_OK, FULL_CHANNEL]],
 		});
-		expect(wrapper.get('[role="alert"] h1').text()).toBe('The channel could not be loaded');
-
-		await wrapper.get('[role="alert"] button').trigger('click');
-		await flushPromises();
+		expect(failureHeading(wrapper)).toBe('The channel could not be loaded');
+		await tryAgain(wrapper);
 		expect(requested(sentRequests()).filter((path) => path === CHANNEL_PATH)).toHaveLength(2);
 		expect(wrapper.find('#channel-title').exists()).toBe(true);
 	});

@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 import { comment, video } from '@/api/testing/fixtures';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { mountWithApi } from '@/api/testing/mount-with-api';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Answer } from '@/api/testing/stub-fetch';
 import VideoComments from '@/components/VideoComments.vue';
+import { memoryRouter, mountWithApiAndRouter } from '@/router/testing';
 
 const VIDEO_ID = video().id;
 const COMMENTS_PATH = `/videos/${VIDEO_ID}/comments`;
@@ -23,10 +23,13 @@ interface Mounted {
 	readonly cursors: () => readonly string[];
 }
 
-/** The comments of the fixture video, answered with `answers` in turn, once the first has settled. */
+/**
+ * The comments of the fixture video, answered with `answers` in turn, once the first has settled; attached to the
+ * document, so focus can move.
+ */
 const mountComments = async (...answers: readonly Answer[]): Promise<Mounted> => {
-	const { wrapper, sentRequests } = await mountWithApi({ [COMMENTS_PATH]: answers }, () =>
-		mount(VideoComments, { props: { videoId: VIDEO_ID } }),
+	const { wrapper, sentRequests } = await mountWithApiAndRouter({ [COMMENTS_PATH]: answers }, () =>
+		mount(VideoComments, { props: { videoId: VIDEO_ID }, attachTo: document.body }),
 	);
 	return {
 		wrapper,
@@ -45,7 +48,10 @@ const textsOf = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('.te
 describe('video comments', () => {
 	it('says it is loading until the first comments arrive', () => {
 		const { plugin } = stubApi({ [COMMENTS_PATH]: [page('First')] });
-		const wrapper = mount(VideoComments, { props: { videoId: VIDEO_ID }, global: { plugins: [plugin] } });
+		const wrapper = mount(VideoComments, {
+			props: { videoId: VIDEO_ID },
+			global: { plugins: [plugin, memoryRouter()] },
+		});
 		expect(wrapper.get('[role="status"]').text()).toBe('Loading comments…');
 	});
 
@@ -108,9 +114,7 @@ describe('video comments, when a page fails', () => {
 
 describe('video comments, and keyboard focus', () => {
 	it('moves focus to the first new comment, as the button goes with the last page', async () => {
-		const { wrapper } = await mountWithApi({ [COMMENTS_PATH]: [page('First', 'after-first'), page('Second')] }, () =>
-			mount(VideoComments, { props: { videoId: VIDEO_ID }, attachTo: document.body }),
-		);
+		const { wrapper } = await mountComments(page('First', 'after-first'), page('Second'));
 		await press(wrapper);
 
 		expect(wrapper.find('button.more').exists()).toBe(false);
@@ -118,9 +122,7 @@ describe('video comments, and keyboard focus', () => {
 	});
 
 	it('leaves focus on the button when more could not be loaded', async () => {
-		const { wrapper } = await mountWithApi({ [COMMENTS_PATH]: [page('First', 'after-first'), UNAVAILABLE] }, () =>
-			mount(VideoComments, { props: { videoId: VIDEO_ID }, attachTo: document.body }),
-		);
+		const { wrapper } = await mountComments(page('First', 'after-first'), UNAVAILABLE);
 		const button = wrapper.get<HTMLButtonElement>('button.more');
 		button.element.focus();
 		await press(wrapper);

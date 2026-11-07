@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router';
+
 import type { Comment } from '@/api/types';
 import { formatAge, formatLikes, formatReplies } from '@/lib/format';
+import { RouteName } from '@/router/routes';
 
 const { comment, now, replyingTo } = defineProps<{
 	comment: Comment;
@@ -20,7 +23,16 @@ const { comment, now, replyingTo } = defineProps<{
 			<div class="body">
 				<p class="byline facts">
 					<!-- The author is fetched from another module, and a page of comments still comes back without it. -->
-					<span class="author">{{ comment.author?.title ?? 'Unknown channel' }}</span>
+					<span class="author">
+						<RouterLink
+							v-if="comment.author"
+							class="plain-link"
+							:to="{ name: RouteName.Channel, params: { handle: comment.author.handle } }"
+						>
+							{{ comment.author.title }}
+						</RouterLink>
+						<template v-else>Unknown channel</template>
+					</span>
 					<span v-if="comment.author" class="secondary">{{ comment.author.handle }}</span>
 					<time class="secondary" :datetime="comment.createdAt">{{ formatAge(comment.createdAt, now) }}</time>
 					<span v-if="comment.edited" class="secondary">(edited)</span>

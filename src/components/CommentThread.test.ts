@@ -7,6 +7,7 @@ import { mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer } from '@/api/testing/stub-fetch';
 import type { Comment } from '@/api/types';
 import CommentThread from '@/components/CommentThread.vue';
+import { withRouter } from '@/router/testing';
 
 const NOW = new Date('2026-10-30T09:30:00Z');
 const PARENT = comment();
@@ -47,7 +48,10 @@ interface Variant {
 /** The thread of the fixture comment, as `variant` changes it, whose replies the API answers with `answers` in turn. */
 const mountThread = async (variant: Variant, ...answers: readonly Answer[]): Promise<Mounted> =>
 	mountWithApi({ [REPLIES_PATH]: answers }, () =>
-		mount(CommentThread, { props: { comment: { ...PARENT, ...variant }, now: NOW } }),
+		mount(CommentThread, {
+			props: { comment: { ...PARENT, ...variant }, now: NOW },
+			...withRouter(),
+		}),
 	);
 
 /** Shows or hides the replies, and lets any request that makes settle. */

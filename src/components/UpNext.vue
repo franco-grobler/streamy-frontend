@@ -21,7 +21,7 @@ const now = new Date();
 					:title="item.title"
 					:thumbnail-url="item.thumbnailUrl"
 					:duration-seconds="item.durationSeconds"
-					:channel-title="item.channelTitle"
+					:channel="item.channelTitle === undefined ? undefined : { id: item.channelId, title: item.channelTitle }"
 					:published-at="item.publishedAt"
 					:now="now"
 				/>

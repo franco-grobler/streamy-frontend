@@ -3,15 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 import { channel } from '@/api/testing/fixtures';
 import { HTTP_OK, HTTP_UNAVAILABLE } from '@/api/testing/http';
-import { mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer } from '@/api/testing/stub-fetch';
 import ChannelByline from '@/components/ChannelByline.vue';
+import { mountWithApiAndRouter } from '@/router/testing';
 
 const CHANNEL_ID = channel().id;
 
 /** The byline for the fixture channel, which the API answers with `answer`. */
 const mountByline = async (answer: Answer): Promise<VueWrapper> => {
-	const { wrapper } = await mountWithApi({ [`/channels/${CHANNEL_ID}`]: [answer] }, () =>
+	const { wrapper } = await mountWithApiAndRouter({ [`/channels/${CHANNEL_ID}`]: [answer] }, () =>
 		mount(ChannelByline, { props: { channelId: CHANNEL_ID } }),
 	);
 	return wrapper;
@@ -25,6 +25,7 @@ describe('channel byline', () => {
 			src: 'https://cdn.streamy.test/avatars/cold-water-club.webp',
 			alt: '',
 		});
+		expect(wrapper.get('.name a').attributes('href')).toBe('/@coldwaterclub');
 		expect(wrapper.get('.name').text()).toBe('Cold Water Club');
 		expect(wrapper.get('.handle').text()).toBe('@coldwaterclub');
 	});

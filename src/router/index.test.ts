@@ -49,10 +49,17 @@ describe('createAppRouter, for channels', () => {
 		expect(router.currentRoute.value.params).toStrictEqual({ handle: '@coldwaterclub' });
 	});
 
+	it('resolves a channel by its id to the route that looks it up', async () => {
+		const router = createAppRouter(createMemoryHistory());
+		await router.push('/channel/0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e');
+		expect(router.currentRoute.value.name).toBe(RouteName.ChannelById);
+	});
+
 	it.each([
-		['too short', '/@ab'],
-		['with a space', '/@cold%20water'],
-	])('resolves a handle that is %s to the not-found route', async (_case, path) => {
+		['with a handle too short', '/@ab'],
+		['with a space in its handle', '/@cold%20water'],
+		['with an id that is not a UUID', '/channel/cold-water-club'],
+	])('resolves a channel address %s to the not-found route', async (_case, path) => {
 		const router = createAppRouter(createMemoryHistory());
 		await router.push(path);
 		expect(router.currentRoute.value.name).toBe(RouteName.NotFound);
