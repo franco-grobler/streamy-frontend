@@ -1,12 +1,9 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import { HTTP_OK } from '@/api/testing/http';
-import { mountWithApi } from '@/api/testing/mount-with-api';
 import { type Answer, paramsOf } from '@/api/testing/stub-fetch';
-import App from '@/App.vue';
-import { routerAt } from '@/router/testing';
-import { signedOutPlugin } from '@/session/testing';
+import { visitSignedOut } from '@/session/testing';
 
 /** A page of results: a video for each of `titles`, followed by another page when `nextCursor` is given. */
 const results = (titles: readonly string[], nextCursor?: string): Answer => [
@@ -28,11 +25,7 @@ interface Visited {
 
 /** The app at `path`, with the search API answering `answers` in turn. */
 const visit = async (path: string, ...answers: readonly Answer[]): Promise<Visited> => {
-	const router = await routerAt(path);
-	const session = await signedOutPlugin();
-	const { wrapper, sentRequests } = await mountWithApi({ '/search': answers }, () =>
-		mount(App, { global: { plugins: [router, session] } }),
-	);
+	const { wrapper, sentRequests } = await visitSignedOut(path, { '/search': answers });
 	return {
 		wrapper,
 		searches: () => paramsOf(sentRequests(), ['q', 'type', 'cursor']),
@@ -165,28 +158,28 @@ describe('search results, by kind', () => {
 		const { wrapper, searches } = await visit('/search?q=rye&type=channel', MIXED);
 
 		expect(searches()).toStrictEqual(['rye | channel | ']);
-		expect(wrapper.findAll('.kind').map((kind) => kind.attributes('href'))).toStrictEqual([
+		expect(wrapper.findAll('.choice').map((kind) => kind.attributes('href'))).toStrictEqual([
 			'/search?q=rye',
 			'/search?q=rye&type=video',
 			'/search?q=rye&type=channel',
 			'/search?q=rye&type=playlist',
 		]);
-		expect(wrapper.get('.kind[aria-current="page"]').text()).toBe('Channels');
+		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('Channels');
 	});
 
 	it('search again for the kind chosen', async () => {
 		const { wrapper, searches } = await visit('/search?q=rye', MIXED, MIXED);
-		await wrapper.findAll('.kind')[3]?.trigger('click');
+		await wrapper.findAll('.choice')[3]?.trigger('click');
 		await flushPromises();
 
 		expect(searches()).toStrictEqual(['rye |  | ', 'rye | playlist | ']);
-		expect(wrapper.get('.kind[aria-current="page"]').text()).toBe('Playlists');
+		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('Playlists');
 	});
 
 	it('take a kind they do not know as every kind', async () => {
 		const { wrapper, searches } = await visit('/search?q=rye&type=person', MIXED);
 
 		expect(searches()).toStrictEqual(['rye |  | ']);
-		expect(wrapper.get('.kind[aria-current="page"]').text()).toBe('All');
+		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('All');
 	});
 });

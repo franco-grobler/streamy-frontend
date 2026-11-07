@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import PagedList from '@/components/PagedList.vue';
 import VideoRow from '@/components/VideoRow.vue';
-import { useVideoPages } from '@/composables/use-video-pages';
+import { useApiPages } from '@/composables/use-api-pages';
 import { relatedVideos } from '@/lib/feed-items';
 
 const { videoId } = defineProps<{ videoId: string }>();
 
-const pages = useVideoPages(() => videoId, relatedVideos);
+const pages = useApiPages(() => videoId, relatedVideos);
 const now = new Date();
 </script>
 

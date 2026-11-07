@@ -7,6 +7,7 @@ import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api'
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import { failureHeading, tryAgain } from '@/components/testing';
 import { routerAt, withRouterAndApi } from '@/router/testing';
+import { type SignedOutVisit, visitSignedOut } from '@/session/testing';
 import ChannelView from '@/views/ChannelView.vue';
 
 const HANDLE = channel().handle;
@@ -79,7 +80,7 @@ describe('channel page', () => {
 		const { wrapper, sentRequests } = await mountChannel(answered());
 
 		expect(requested(sentRequests())).toContain(`/videos?channelId=${channel().id}&status=published`);
-		expect(wrapper.get('h2').text()).toBe('Videos');
+		expect(wrapper.get('.channel-lists').attributes('aria-label')).toBe('Videos');
 		expect(wrapper.findAll('.video-card .card-title').map((title) => title.text())).toStrictEqual([video().title]);
 	});
 
@@ -110,7 +111,7 @@ describe('channel page, with parts missing', () => {
 
 	it('says so when the channel has no videos yet', async () => {
 		const { wrapper } = await mountChannel({ ...answered(), '/videos': [[HTTP_OK, { items: [] }]] });
-		expect(wrapper.get('h2 + p').text()).toBe('No videos yet.');
+		expect(wrapper.get('.choices + p').text()).toBe('No videos yet.');
 	});
 });
 
@@ -136,5 +137,71 @@ describe('channel page, when it cannot be shown', () => {
 		await tryAgain(wrapper);
 		expect(requested(sentRequests()).filter((path) => path === CHANNEL_PATH)).toHaveLength(2);
 		expect(wrapper.find('#channel-title').exists()).toBe(true);
+	});
+});
+
+const PLAYLIST_ID = 'c3d4e5f6-0001-4c00-8000-000000000001';
+
+/** The whole app at `path` on the fixture channel, its playlists answered with `playlists`. */
+const visitChannel = async (path: string, playlists: Answer): Promise<SignedOutVisit> =>
+	visitSignedOut(path, { ...answered(), '/playlists': [playlists] });
+
+const PLAYLISTS: Answer = [
+	HTTP_OK,
+	{
+		items: [
+			{
+				id: PLAYLIST_ID,
+				createdAt: '2026-10-01T09:00:00Z',
+				updatedAt: '2026-10-02T09:00:00Z',
+				title: 'Winter swims',
+				kind: 'user',
+				visibility: 'public',
+				itemCount: 6,
+			},
+		],
+	},
+];
+
+describe('channel page tabs', () => {
+	it('offer the videos and the playlists, marking the one shown', async () => {
+		const { wrapper } = await visitChannel(`/${HANDLE}`, PLAYLISTS);
+
+		expect(wrapper.findAll('.choice').map((choice) => choice.attributes('href'))).toStrictEqual([
+			`/${HANDLE}`,
+			`/${HANDLE}/playlists`,
+		]);
+		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('Videos');
+	});
+
+	it("show the channel's public playlists on their own tab", async () => {
+		const { wrapper, sentRequests } = await visitChannel(`/${HANDLE}/playlists`, PLAYLISTS);
+
+		expect(requested(sentRequests())).toContain(`/playlists?channelId=${channel().id}`);
+		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('Playlists');
+		expect(wrapper.get('.playlist-card .card-link').attributes('href')).toBe(`/playlist/${PLAYLIST_ID}`);
+		expect(wrapper.get('.playlist-card .duration').text()).toBe('6 videos');
+	});
+
+	it("keep the channel's title on the document when moving between them", async () => {
+		const { wrapper } = await visitChannel(`/${HANDLE}`, PLAYLISTS);
+		await wrapper.findAll('.choice')[1]?.trigger('click');
+		await flushPromises();
+
+		expect(wrapper.get('.choice[aria-current="page"]').text()).toBe('Playlists');
+		expect(document.title).toBe('Cold Water Club · Streamy');
+	});
+
+	it("give the document the next page's title once the channel is left", async () => {
+		const { router } = await visitChannel(`/${HANDLE}`, PLAYLISTS);
+		await router.push('/no/such/page');
+		await flushPromises();
+
+		expect(document.title).toBe('Page not found · Streamy');
+	});
+
+	it('say so when the channel has no public playlists', async () => {
+		const { wrapper } = await visitChannel(`/${HANDLE}/playlists`, [HTTP_OK, { items: [] }]);
+		expect(wrapper.get('.choices + p').text()).toBe('This channel has no public playlists yet.');
 	});
 });

@@ -1,8 +1,11 @@
-import type { VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { type Mock, type MockInstance, vi } from 'vitest';
 import type { Plugin } from 'vue';
 import type { Router } from 'vue-router';
 
+import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
+import type { Routes } from '@/api/testing/stub-fetch';
+import App from '@/App.vue';
 import { routerAt } from '@/router/testing';
 import { createSessionPlugin } from '@/session/plugin';
 import { Session, type TokenCalls } from '@/session/session';
@@ -63,6 +66,19 @@ export const signedOutAt = async (path: string): Promise<SignedOutPage> => {
 	const { session, createToken } = await testSession();
 	const router = await routerAt(path, session);
 	return { session, createToken, router, plugins: [router, createSessionPlugin(session)] };
+};
+
+/** The whole app, mounted for a test, and its router. */
+export interface SignedOutVisit extends MountedWithApi {
+	readonly router: Router;
+}
+
+/** The whole app, signed out, at `path`, with the API answering from `routes`, once its requests have settled. */
+export const visitSignedOut = async (path: string, routes: Routes): Promise<SignedOutVisit> => {
+	const { router, plugins } = await signedOutAt(path);
+	const mounted = await mountWithApi(routes, () => mount(App, { global: { plugins: [...plugins] } }));
+	await flushPromises();
+	return { ...mounted, router };
 };
 
 /** A form page mounted for a test: where it sent the viewer once done, and what it sent the API. */

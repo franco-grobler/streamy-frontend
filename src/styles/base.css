@@ -298,3 +298,30 @@ button:hover,
 	gap: var(--space-1);
 	min-inline-size: 0;
 }
+
+/* Links to one of a few views of the same thing, as pills: the one shown is marked with aria-current. */
+.choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+
+.choice {
+	padding-block: var(--space-1);
+	padding-inline: var(--space-3);
+	border: var(--border-width) solid var(--color-border);
+	border-radius: var(--radius-pill);
+	color: var(--color-text);
+	text-decoration: none;
+}
+
+.choice:hover {
+	border-color: var(--color-accent);
+	color: var(--color-text);
+}
+
+.choice[aria-current='page'] {
+	border-color: var(--color-accent);
+	color: var(--color-accent);
+	font-weight: var(--weight-semibold);
+}

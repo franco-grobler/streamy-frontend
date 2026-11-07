@@ -7,7 +7,7 @@ import { stubApi } from '@/api/testing/stub-api';
 import type { Routes } from '@/api/testing/stub-fetch';
 import { failureHeading, tryAgain } from '@/components/testing';
 import VideoPlayer from '@/components/VideoPlayer.vue';
-import { routerAt } from '@/router/testing';
+import { routerAt, withRouterAndApi } from '@/router/testing';
 import WatchView from '@/views/WatchView.vue';
 
 const VIDEO_ID = video().id;
@@ -39,8 +39,8 @@ const mountWatch = async (routes: Routes): Promise<{ wrapper: VueWrapper; paths:
 
 describe('watch page', () => {
 	it('says it is loading until the video arrives', () => {
-		const { plugin } = stubApi(answered());
-		const wrapper = mount(WatchView, { props: { id: VIDEO_ID }, global: { plugins: [plugin], stubs: PLAYER_STUB } });
+		const { global } = withRouterAndApi(answered());
+		const wrapper = mount(WatchView, { props: { id: VIDEO_ID }, global: { ...global, stubs: PLAYER_STUB } });
 		expect(wrapper.get('[role="status"]').text()).toBe('Loading the video…');
 	});
 

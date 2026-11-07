@@ -10,6 +10,7 @@ export const RouteName = {
 	Search: 'search',
 	Playlist: 'playlist',
 	Channel: 'channel',
+	ChannelPlaylists: 'channel-playlists',
 	ChannelById: 'channel-by-id',
 	SignIn: 'sign-in',
 	CreateAccount: 'create-account',
@@ -65,6 +66,14 @@ export const routes: readonly RouteRecordRaw[] = [
 		name: RouteName.Channel,
 		component: async () => import('@/views/ChannelView.vue'),
 		props: true,
+		meta: { title: 'Channel' },
+	},
+	{
+		// The same page, on its playlists rather than its videos: a route, so a channel's playlists can be linked to.
+		path: `/:handle(${HANDLE})/playlists`,
+		name: RouteName.ChannelPlaylists,
+		component: async () => import('@/views/ChannelView.vue'),
+		props: (route) => ({ handle: route.params['handle'], tab: 'playlists' }),
 		meta: { title: 'Channel' },
 	},
 	{

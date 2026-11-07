@@ -1,37 +1,19 @@
 <script setup lang="ts">
-import { useApi } from '@/api/plugin';
 import PagedList from '@/components/PagedList.vue';
 import VideoCard from '@/components/VideoCard.vue';
-import { mapPage, usePages } from '@/composables/use-pages';
-import { videoCards } from '@/lib/video-cards';
+import { useApiPages } from '@/composables/use-api-pages';
+import { channelVideos } from '@/lib/channel-lists';
 
 const { channelId } = defineProps<{ channelId: string }>();
 
-const api = useApi();
-/*
- * A video's own record carries no counters, so these cards show no views: asking for each video's would cost a request
- * per card.
- */
-const pages = usePages(
-	async (query) => mapPage(await api.video.listVideos({ ...query, channelId, status: 'published' }), videoCards),
-	() => channelId,
-);
+const pages = useApiPages(() => channelId, channelVideos);
 const now = new Date();
 </script>
 
 <template>
-	<section class="channel-videos" aria-labelledby="channel-videos-title">
-		<h2 id="channel-videos-title">Videos</h2>
-		<PagedList :pages="pages" noun="videos" grid>
-			<template #item="{ item }">
-				<VideoCard :item="item" :now="now" />
-			</template>
-		</PagedList>
-	</section>
+	<PagedList :pages="pages" noun="videos" grid>
+		<template #item="{ item }">
+			<VideoCard :item="item" :now="now" />
+		</template>
+	</PagedList>
 </template>
-
-<style scoped>
-.channel-videos {
-	gap: var(--space-6);
-}
-</style>

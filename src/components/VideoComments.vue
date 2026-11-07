@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import CommentThread from '@/components/CommentThread.vue';
 import PagedList from '@/components/PagedList.vue';
-import { useVideoPages } from '@/composables/use-video-pages';
+import { useApiPages } from '@/composables/use-api-pages';
 
 const { videoId } = defineProps<{ videoId: string }>();
 
-const pages = useVideoPages(
+const pages = useApiPages(
 	() => videoId,
 	async (api, id, query) => api.comments.listComments(id, query),
 );

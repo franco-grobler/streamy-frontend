@@ -28,7 +28,7 @@ usePageTitle(() => (q === '' ? 'Search' : `${q} · Search`));
 	<section class="search-view" aria-labelledby="search-title">
 		<h1 id="search-title">{{ q === '' ? 'Search' : `Results for “${q}”` }}</h1>
 		<template v-if="q !== ''">
-			<nav class="kinds" aria-label="Kinds of result">
+			<nav class="choices" aria-label="Kinds of result">
 				<!-- Custom, as RouterLink ignores the query in saying which link is current, and every choice shares a path. -->
 				<RouterLink
 					v-for="kind in KINDS"
@@ -37,7 +37,7 @@ usePageTitle(() => (q === '' ? 'Search' : `${q} · Search`));
 					custom
 					:to="{ name: RouteName.Search, query: kind.type === undefined ? { q } : { q, type: kind.type } }"
 				>
-					<a class="kind" :href="href" :aria-current="kind.type === type ? 'page' : undefined" @click="navigate">
+					<a class="choice" :href="href" :aria-current="kind.type === type ? 'page' : undefined" @click="navigate">
 						{{ kind.label }}
 					</a>
 				</RouterLink>
@@ -47,31 +47,3 @@ usePageTitle(() => (q === '' ? 'Search' : `${q} · Search`));
 		<p v-else>Search for a video with the box at the top of the page.</p>
 	</section>
 </template>
-
-<style scoped>
-.kinds {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-2);
-}
-
-.kind {
-	padding-block: var(--space-1);
-	padding-inline: var(--space-3);
-	border: var(--border-width) solid var(--color-border);
-	border-radius: var(--radius-pill);
-	color: var(--color-text);
-	text-decoration: none;
-}
-
-.kind:hover {
-	border-color: var(--color-accent);
-	color: var(--color-text);
-}
-
-.kind[aria-current='page'] {
-	border-color: var(--color-accent);
-	color: var(--color-accent);
-	font-weight: var(--weight-semibold);
-}
-</style>
