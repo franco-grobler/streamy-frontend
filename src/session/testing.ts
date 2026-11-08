@@ -86,8 +86,8 @@ export interface SessionPlace {
 	readonly signedIn?: boolean;
 }
 
-/** A component mounted with a session: what it sent the API, and where it asked a signed-out viewer to sign in. */
-export type MountedWithSession = MountedWithApi & Pick<SessionPage, 'whenSignInAsked'>;
+/** A component mounted with a session: the session, what it sent the API, and where it asked a viewer to sign in. */
+export type MountedWithSession = MountedWithApi & Pick<SessionPage, 'session' | 'whenSignInAsked'>;
 
 /**
  * As mountWithApi, with the app's router at `path` and a test session installed for that one mount: `mounting` mounts
@@ -101,7 +101,11 @@ export const mountWithSession = async (
 	const page = await sessionAt(path, signedIn);
 	config.global.plugins.push(...page.plugins);
 	try {
-		return { ...(await mountWithApi(routes, mounting)), whenSignInAsked: page.whenSignInAsked };
+		return {
+			...(await mountWithApi(routes, mounting)),
+			session: page.session,
+			whenSignInAsked: page.whenSignInAsked,
+		};
 	} finally {
 		config.global.plugins.splice(-page.plugins.length);
 	}
@@ -132,4 +136,4 @@ export interface FormPage {
 }
 
 /** What a form says went wrong as a whole, above its fields; a page's failure notice is failureHeading's. */
-export const formProblem = (wrapper: VueWrapper): string => wrapper.get('[role="alert"]').text();
+export const formProblem = (wrapper: Pick<VueWrapper, 'get'>): string => wrapper.get('[role="alert"]').text();

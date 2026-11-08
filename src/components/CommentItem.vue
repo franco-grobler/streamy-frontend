@@ -1,17 +1,11 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
 
-import type { Comment } from '@/api/types';
+import type { CommentProps } from '@/components/comment-props';
 import { formatAge, formatReplies } from '@/lib/format';
 import { RouteName } from '@/router/routes';
 
-const { comment, now, replyingTo } = defineProps<{
-	comment: Comment;
-	/** The moment ages are told from, shared by every comment so they agree. */
-	now: Date;
-	/** For a reply that answers another reply, the handle of the one it answers. */
-	replyingTo?: string | undefined;
-}>();
+const { comment, now, replyingTo } = defineProps<CommentProps>();
 </script>
 
 <template>
@@ -42,7 +36,9 @@ const { comment, now, replyingTo } = defineProps<{
 					<span v-if="comment.hearted">Hearted by the creator</span>
 				</p>
 				<p v-if="replyingTo" class="reply-to secondary">Replying to {{ replyingTo }}</p>
-				<p class="text as-typed">{{ comment.text }}</p>
+				<slot name="text">
+					<p class="text as-typed">{{ comment.text }}</p>
+				</slot>
 				<p v-if="comment.replyCount" class="counts secondary">{{ formatReplies(comment.replyCount) }}</p>
 				<p v-if="comment.state === 'held'" class="secondary">
 					Held for review: the channel sees it before anyone else does.

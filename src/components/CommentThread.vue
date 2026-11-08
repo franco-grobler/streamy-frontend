@@ -3,9 +3,8 @@ import { computed, nextTick, shallowRef, useTemplateRef } from 'vue';
 
 import { useApi } from '@/api/plugin';
 import type { Comment } from '@/api/types';
-import CommentActions from '@/components/CommentActions.vue';
+import CommentEntry from '@/components/CommentEntry.vue';
 import CommentForm from '@/components/CommentForm.vue';
-import CommentItem from '@/components/CommentItem.vue';
 import CommentReplies from '@/components/CommentReplies.vue';
 import { useSignInFirst } from '@/composables/use-sign-in-first';
 import type { DeepReadonly } from '@/lib/deep-readonly';
@@ -81,11 +80,7 @@ const onPosted = async (reply: DeepReadonly<Comment>): Promise<void> => {
 
 <template>
 	<div class="comment-thread">
-		<CommentItem :comment="comment" :now="now">
-			<template v-if="comment.state !== 'deleted'" #actions>
-				<CommentActions :comment="comment" @reply="replyTo()" />
-			</template>
-		</CommentItem>
+		<CommentEntry :comment="comment" :now="now" @reply="replyTo()" />
 		<div v-if="answering" ref="replying" class="replying indented">
 			<CommentForm
 				:label="answering.handle === undefined ? 'Reply' : `Reply to ${answering.handle}`"

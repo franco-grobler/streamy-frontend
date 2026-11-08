@@ -3,8 +3,7 @@ import { computed } from 'vue';
 
 import { useApi } from '@/api/plugin';
 import type { Comment } from '@/api/types';
-import CommentActions from '@/components/CommentActions.vue';
-import CommentItem from '@/components/CommentItem.vue';
+import CommentEntry from '@/components/CommentEntry.vue';
 import PagedList from '@/components/PagedList.vue';
 import { usePages } from '@/composables/use-pages';
 
@@ -49,15 +48,12 @@ const handles = computed(() => {
 <template>
 	<PagedList :pages="pages" noun="replies" :added="added" quiet>
 		<template #item="{ item }">
-			<CommentItem
+			<CommentEntry
 				:comment="item"
 				:now="now"
 				:replying-to="item.replyToChannelId === undefined ? undefined : handles.get(item.replyToChannelId)"
-			>
-				<template v-if="item.state !== 'deleted'" #actions>
-					<CommentActions :comment="item" @reply="emit('reply', item)" />
-				</template>
-			</CommentItem>
+				@reply="emit('reply', item)"
+			/>
 		</template>
 	</PagedList>
 </template>
