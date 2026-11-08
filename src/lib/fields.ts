@@ -1,7 +1,8 @@
 /** How a text field's input behaves: what it is called, what it takes, and how browsers should fill it in. */
 export interface FieldInput {
 	readonly name: string;
-	readonly type?: 'text' | 'password';
+	/** Text on one line, a password, or a web address. */
+	readonly type?: 'text' | 'password' | 'url';
 	readonly autocomplete: string;
 	readonly minlength?: number;
 	readonly maxlength?: number;
@@ -55,7 +56,7 @@ export const PREFERENCE_FIELDS = {
 	region: { ...PROFILE_FIELDS.country, name: 'region' },
 } as const satisfies Record<string, FieldInput>;
 
-/** A channel's fields, with the API's limits on each (the `createChannel` request body). */
+/** A channel's fields, with the API's limits on each (the `createChannel` and `updateChannel` request bodies). */
 export const CHANNEL_FIELDS = {
 	// The API's handle pattern, with the `@` optional to type: asHandle adds it.
 	handle: {
@@ -66,7 +67,20 @@ export const CHANNEL_FIELDS = {
 		plain: true,
 	},
 	title: TITLE,
+	description: DESCRIPTION,
+	keywords: { name: 'keywords', autocomplete: 'off', optional: true },
+	linkTitle: { name: 'link-title', autocomplete: 'off', maxlength: 100 },
+	linkUrl: { name: 'link-url', type: 'url', autocomplete: 'url' },
 } as const satisfies Record<string, FieldInput>;
+
+/** What each field of a channel's details needs when the API would refuse it outright. */
+export const CHANNEL_NEEDS = {
+	title: 'Enter a name.',
+	description: 'Keep the description to 5000 characters.',
+	keywords: 'Use at most 20 keywords, each of at most 50 characters.',
+	linkTitle: 'Name the link.',
+	linkUrl: 'Enter the whole address, such as https://example.com.',
+} as const;
 
 /** A playlist's fields, with the API's limits on each (the `createPlaylist` and `updatePlaylist` request bodies). */
 export const PLAYLIST_FIELDS = {

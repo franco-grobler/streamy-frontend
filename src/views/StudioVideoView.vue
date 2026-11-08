@@ -21,7 +21,7 @@ const { state, reload, video, save } = useStudioVideo(() => id);
 
 <template>
 	<PageProblem v-if="state.status === 'error'" thing="video" :error="state.error" @retry="reload" />
-	<section v-else class="studio-video" aria-labelledby="studio-video-title">
+	<section v-else class="studio-video form-page form-sections" aria-labelledby="studio-video-title">
 		<RouterLink class="secondary" :to="{ name: RouteName.Studio }">Back to the studio</RouterLink>
 		<h1 id="studio-video-title">Edit video</h1>
 		<p v-if="video === undefined" role="status">Loading the video…</p>
@@ -38,10 +38,3 @@ const { state, reload, video, save } = useStudioVideo(() => id);
 		</template>
 	</section>
 </template>
-
-<style scoped>
-.studio-video {
-	gap: var(--space-8);
-	max-inline-size: var(--form-max-inline);
-}
-</style>

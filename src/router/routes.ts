@@ -25,6 +25,7 @@ export const RouteName = {
 	Studio: 'studio',
 	StudioUpload: 'studio-upload',
 	StudioVideo: 'studio-video',
+	StudioChannel: 'studio-channel',
 	NotFound: 'not-found',
 } as const;
 
@@ -193,6 +194,12 @@ export const routes: readonly RouteRecordRaw[] = [
 		component: async () => import('@/views/StudioVideoView.vue'),
 		props: true,
 		meta: { title: 'Edit video', requiresSignIn: true },
+	},
+	{
+		path: '/studio/channel',
+		name: RouteName.StudioChannel,
+		component: async () => import('@/views/StudioChannelView.vue'),
+		meta: { title: 'Channel settings', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

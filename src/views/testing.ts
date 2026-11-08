@@ -1,9 +1,12 @@
-import { mount } from '@vue/test-utils';
+import { mount, type VueWrapper } from '@vue/test-utils';
 
+import { ownProfile } from '@/api/testing/fixtures';
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import type { Routes } from '@/api/testing/stub-fetch';
 import { WATCH_PAGE_PARTS } from '@/components/testing';
+import { rememberChannel } from '@/lib/remembered-channels';
 import { type Routed, routerAt } from '@/router/testing';
+import { type MountedWithSession, mountWithSession } from '@/session/testing';
 import WatchView from '@/views/WatchView.vue';
 
 /** The watch page mounted, and the router it is on. */
@@ -20,4 +23,20 @@ export const watchPage = async (routes: Routes, id: string, list?: string): Prom
 		mount(WatchView, { props: { id, list }, global: { plugins: [router], stubs: WATCH_PAGE_PARTS } }),
 	);
 	return { ...mounted, router };
+};
+
+/**
+ * A studio page, as `mounting` mounts it, the API answering from `routes`: signed in as the fixture profile, whose own
+ * channel this device remembers as `remembered`, if given.
+ */
+export const mountSignedIn = async (
+	routes: Routes,
+	mounting: () => VueWrapper,
+	remembered?: string,
+): Promise<MountedWithSession> => {
+	localStorage.clear();
+	if (remembered !== undefined) {
+		rememberChannel(ownProfile().id, remembered);
+	}
+	return mountWithSession(routes, { path: '/' }, mounting);
 };

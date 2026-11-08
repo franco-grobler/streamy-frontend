@@ -310,6 +310,11 @@ button:hover,
 	max-inline-size: var(--form-max-inline);
 }
 
+/* A page of several forms, such as a studio page: each section set well apart from the next. */
+.form-sections {
+	gap: var(--space-8);
+}
+
 /* A form: its fields one under another, and its button at its own width. */
 .form {
 	display: grid;

@@ -14,15 +14,16 @@ export interface Submission {
 
 /**
  * A check of the request a form is about to send, run before it goes, so a request the API would refuse outright (a
- * title of nothing but spaces, say) is said against its fields rather than failing as a whole.
+ * title of nothing but spaces, say) is said against its fields rather than failing as a whole. The request is its text
+ * fields by name, unless the form sends more than text (lists, say).
  */
-export interface RequestCheck<Field extends string> {
-	/** A checker built with checkAgainst from the request's schema: it throws a RefusedFieldsError for fields at fault. */
-	readonly checker: (request: Readonly<Record<Field, string>>, needed: Readonly<Record<Field, string>>) => void;
+export interface RequestCheck<Field extends string, Request = Readonly<Record<Field, string>>> {
+	/** A checker from `@/api/credentials`: it throws a RefusedFieldsError naming the fields at fault. */
+	readonly checker: (request: Request, needed: Readonly<Record<Field, string>>) => void;
 	/** What each checked field needs, said against it when it falls short. */
 	readonly needed: Readonly<Record<Field, string>>;
 	/** The checked fields of the request, as the form would send them now. */
-	readonly request: () => Readonly<Record<Field, string>>;
+	readonly request: () => Request;
 }
 
 /**
@@ -30,10 +31,10 @@ export interface RequestCheck<Field extends string> {
  * return nothing when it has said so another way, such as against the fields at fault. A `check` runs first, and what
  * it finds is described as a failure would be, with nothing sent.
  */
-export const useSubmission = <Field extends string>(
+export const useSubmission = <Field extends string, Request = Readonly<Record<Field, string>>>(
 	action: () => Promise<void>,
 	describe: (error: unknown) => string | undefined,
-	check?: RequestCheck<Field>,
+	check?: RequestCheck<Field, Request>,
 ): Submission => {
 	const pending = shallowRef(false);
 	const problem = shallowRef<string>();
@@ -113,10 +114,10 @@ export interface SavingForm extends Submission {
  * A form that saves something with `save`, saying its `subject` failed (and why) when no field explains a failure. A
  * `check` of the request runs before it is sent, and says what it finds against the fields.
  */
-export const useSavingForm = <Field extends string>(
+export const useSavingForm = <Field extends string, Request = Readonly<Record<Field, string>>>(
 	subject: string,
 	save: () => Promise<void>,
-	check?: RequestCheck<Field>,
+	check?: RequestCheck<Field, Request>,
 ): SavingForm => {
 	const { fields, describe, clear } = useFieldErrors(subject);
 	const saved = shallowRef(false);

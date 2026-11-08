@@ -4,10 +4,21 @@ import { isNotFound } from '@/api/api-error';
 import { useApi } from '@/api/plugin';
 import type { Channel } from '@/api/types';
 import { type AsyncState, useAsync } from '@/composables/use-async';
+import type { DeepReadonly } from '@/lib/deep-readonly';
 import { forgetChannel, rememberChannel, rememberedChannel } from '@/lib/remembered-channels';
 import { useSession } from '@/session/plugin';
 
 /** Who the viewer is, and which channel this device knows as theirs: none until it is created here or named. */
+/** What each part of the channel settings page takes: the channel as it now stands. */
+export interface ChannelEditorProps {
+	readonly channel: DeepReadonly<Channel>;
+}
+
+/** What a part of the channel settings page says: the channel as its change left it. */
+export interface ChannelEditorEmits {
+	saved: [channel: Channel];
+}
+
 interface OwnChannelState {
 	readonly userId: string;
 	readonly channel: Channel | undefined;

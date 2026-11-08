@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkChannel, checkRegistrable, couldBeCredentials } from '@/api/credentials';
+import { checkChannel, checkChannelDetails, checkRegistrable, couldBeCredentials } from '@/api/credentials';
 
 describe(couldBeCredentials, () => {
 	it('accepts a username and a password the API would check', () => {
@@ -53,5 +53,39 @@ describe('the checks of a request body before it is sent', () => {
 		expect(() => {
 			checkChannel({ ...CHANNEL, title: '' }, CHANNEL_NEEDS);
 		}).toThrow(expect.objectContaining({ name: 'RefusedFieldsError', fields: { title: ['Enter a channel name.'] } }));
+	});
+});
+
+const LINK = { title: 'Shop', url: 'https://shop.test/' } as const;
+const DETAILS = { title: 'Cold Water Club', description: '', keywords: ['sea'], links: [LINK] } as const;
+/** More links than the API takes. */
+const TOO_MANY_LINKS: readonly (typeof LINK)[] = Array.from({ length: 11 }, () => LINK);
+const DETAILS_NEEDS = {
+	title: 'Enter a name.',
+	description: 'Too long.',
+	keywords: 'Too many.',
+	linkTitle: 'Name it.',
+	linkUrl: 'Not an address.',
+} as const;
+
+describe(checkChannelDetails, () => {
+	it("says what a link needs against that link's field, named as the API names it", () => {
+		const links = [LINK, { title: '', url: 'club' }] as const;
+
+		expect(() => {
+			checkChannelDetails({ ...DETAILS, links }, DETAILS_NEEDS);
+		}).toThrow(
+			expect.objectContaining({ fields: { 'links.1.title': ['Name it.'], 'links.1.url': ['Not an address.'] } }),
+		);
+	});
+
+	it.each([
+		['details the API would take', DETAILS],
+		// More links than the API takes are named by no field: the API is left to say so.
+		['a problem no field shows', { ...DETAILS, links: TOO_MANY_LINKS }],
+	] as const)('lets %s through', (_case, details) => {
+		expect(() => {
+			checkChannelDetails(details, DETAILS_NEEDS);
+		}).not.toThrow();
 	});
 });

@@ -8,10 +8,12 @@ import {
 	zCreateTokenBody,
 	zCreateVideoBody,
 	zRegisterBody,
+	zUpdateChannelBody,
 	zUpdateOwnProfileBody,
 	zUpdateVideoBody,
 } from '@/api/generated/zod.gen';
 import { RefusedFieldsError } from '@/api/refused-fields-error';
+import type { DeepReadonly } from '@/lib/deep-readonly';
 
 /**
  * Whether the API would check these credentials at all. A username or password outside what it accepts (a password
@@ -108,3 +110,43 @@ export type CaptionField = 'language' | 'label';
  * at fault needs: its file is checked as it is sent.
  */
 export const checkCaption = checkAgainst<CaptionField>(zCreateCaptionBody.pick({ language: true, label: true }));
+
+/** A field of a channel's details that a check speaks to: `linkTitle` and `linkUrl` stand for each link's. */
+export type ChannelDetailsField = 'title' | 'description' | 'keywords' | 'linkTitle' | 'linkUrl';
+
+/** A channel's details, as the settings page sends them (the `updateChannel` request body). */
+export interface ChannelDetails {
+	title: string;
+	description: string;
+	keywords: string[];
+	links: { title: string; url: string }[];
+}
+
+/**
+ * The field a problem at `path` in a channel's details is said against, named as the API names it (`links.2.url` for
+ * the third link's address), and which need it takes; none for a path no field shows.
+ */
+const channelFieldAt = (path: readonly PropertyKey[]): readonly [string, ChannelDetailsField] | undefined => {
+	const [top, index, part] = path;
+	if (top === 'links' && typeof index === 'number') {
+		return part === 'url' ? [`links.${String(index)}.url`, 'linkUrl'] : [`links.${String(index)}.title`, 'linkTitle'];
+	}
+	return top === 'title' || top === 'description' || top === 'keywords' ? [top, top] : undefined;
+};
+
+/**
+ * Throws a RefusedFieldsError when the API would refuse a channel's details, saying what each field at fault needs: a
+ * link's name or address against that link's field.
+ */
+export const checkChannelDetails = (
+	details: DeepReadonly<ChannelDetails>,
+	needed: Readonly<Record<ChannelDetailsField, string>>,
+): void => {
+	const issues = zUpdateChannelBody.safeParse(details).error?.issues ?? [];
+	const said = issues
+		.map((issue: Readonly<{ path: readonly PropertyKey[] }>) => channelFieldAt(issue.path))
+		.filter((at) => at !== undefined);
+	if (said.length > 0) {
+		throw new RefusedFieldsError(Object.fromEntries(said.map(([field, need]) => [field, [needed[need]]])));
+	}
+};

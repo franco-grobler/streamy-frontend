@@ -118,6 +118,7 @@ describe('the pages for someone signed in', () => {
 		['/settings/notifications', RouteName.NotificationSettings],
 		['/settings/account', RouteName.AccountSettings],
 		['/studio/upload', RouteName.StudioUpload],
+		['/studio/channel', RouteName.StudioChannel],
 	])('are at %s, for someone signed in', async (path, name) => {
 		await expect(signedInAt(path)).resolves.toHaveProperty('name', name);
 	});

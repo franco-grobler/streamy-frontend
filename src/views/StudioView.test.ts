@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { channel, ownProfile, studioVideo } from '@/api/testing/fixtures';
 import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import { failureHeading, submitForm, tryAgain } from '@/components/testing';
 import { routerAt } from '@/router/testing';
 import { formProblem, sessionAt } from '@/session/testing';
 import StudioView from '@/views/StudioView.vue';
+import { mountSignedIn } from '@/views/testing';
 
 const KEY = `streamy.own-channel.${ownProfile().id}`;
 const PROFILE: Answer = [HTTP_OK, ownProfile()];
@@ -21,12 +21,7 @@ const VIDEOS: Answer = [
 
 /** The studio, signed in, with the API answering from `routes`; `remembered` is the channel this device knows. */
 const mountStudio = async (routes: Routes, remembered?: string): Promise<VueWrapper> => {
-	localStorage.clear();
-	if (remembered !== undefined) {
-		localStorage.setItem(KEY, remembered);
-	}
-	const { plugins } = await sessionAt('/', true);
-	const { wrapper } = await mountWithApi(routes, () => mount(StudioView, { global: { plugins: [...plugins] } }));
+	const { wrapper } = await mountSignedIn(routes, () => mount(StudioView), remembered);
 	return wrapper;
 };
 

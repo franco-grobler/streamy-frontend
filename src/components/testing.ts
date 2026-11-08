@@ -1,5 +1,6 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { vi } from 'vitest';
+import type { Router } from 'vue-router';
 
 import { HTTP_CREATED, HTTP_OK } from '@/api/testing/http';
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
@@ -107,3 +108,16 @@ export const storageTarget = (key: string): Answer => [
 	HTTP_CREATED,
 	{ key, url: `https://storage.test/${key}`, method: 'PUT', headers: {}, expiresAt: '2099-01-01T00:00:00Z' },
 ];
+
+/**
+ * Where `router` was last sent in place of the page, once `act` is done: an owner-only change the API refuses sends the
+ * viewer back to the studio this way.
+ */
+export const replacedAfter = async (
+	router: Readonly<Pick<Router, 'replace'>>,
+	act: () => Promise<void>,
+): Promise<unknown> => {
+	const replace = vi.spyOn(router, 'replace');
+	await act();
+	return replace.mock.lastCall;
+};
