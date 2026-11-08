@@ -1,3 +1,5 @@
+import type { AnalyticsApi } from '@/api/domains/analytics-api.gen';
+
 const WEEK = 7;
 const FOUR_WEEKS = 28;
 const QUARTER = 90;
@@ -33,3 +35,6 @@ export const periodOf = (days: PeriodDays, today: Readonly<Date>): ReportPeriod 
 	from: new Date(today.getTime() - (days - 1) * MS_PER_DAY).toISOString().slice(0, DATE_LENGTH),
 	to: today.toISOString().slice(0, DATE_LENGTH),
 });
+
+/** Loads one of the API's analytics reports, `TReport`, for a report section. */
+export type ReportLoader<TReport extends keyof AnalyticsApi> = () => ReturnType<AnalyticsApi[TReport]>;

@@ -1,7 +1,16 @@
-/** One point on a line: what it is for (a day, a moment of the video), and its value. */
+/** One point on a chart: what it is for (a day, a moment of the video, a country), and its value. */
 export interface ChartPoint {
 	readonly label: string;
 	readonly value: number;
+}
+
+/** What every chart takes: its name, its points, and how a value reads. */
+export interface ChartProps {
+	/** What the chart shows, such as "Views per day": its name. */
+	readonly title: string;
+	readonly points: readonly ChartPoint[];
+	/** How a value reads, on the axis, the labels and the table. */
+	readonly format: (value: number) => string;
 }
 
 const TEN = 10;

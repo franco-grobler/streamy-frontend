@@ -1,15 +1,10 @@
 <script setup lang="ts">
 import { computed, shallowRef, useId } from 'vue';
 
-import { type ChartPoint, describePoints, niceTicks, pointerIndex } from '@/lib/chart-scale';
+import ChartFigure from '@/components/ChartFigure.vue';
+import { type ChartProps, describePoints, niceTicks, pointerIndex } from '@/lib/chart-scale';
 
-const { title, points, format } = defineProps<{
-	/** What the line plots, such as "Views per day": the chart's name. */
-	title: string;
-	points: readonly ChartPoint[];
-	/** How a value reads, on the axis, the labels and the table. */
-	format: (value: number) => string;
-}>();
+const { title, points, format } = defineProps<ChartProps>();
 
 const PERCENT = 100;
 const descriptionId = useId();
@@ -79,112 +74,99 @@ const step = (event: KeyboardEvent): void => {
 </script>
 
 <template>
-	<figure class="line-chart">
-		<figcaption class="chart-title">{{ title }}</figcaption>
-		<p v-if="points.length === 0" class="secondary">Nothing to show for this period yet.</p>
-		<template v-else>
-			<div class="chart">
-				<div class="axis" aria-hidden="true">
-					<span v-for="tick in ticks" :key="tick" class="tick" :style="{ insetBlockStart: `${yOf(tick)}%` }">
-						{{ format(tick) }}
-					</span>
-				</div>
-				<div
-					class="plot"
-					tabindex="0"
-					role="group"
-					:aria-label="title"
-					:aria-describedby="descriptionId"
-					@pointermove="follow"
-					@pointerleave="active = undefined"
-					@focus="active = last"
-					@blur="active = undefined"
-					@keydown="step"
-				>
-					<svg class="marks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-						<line
-							v-for="tick in ticks"
-							:key="tick"
-							class="grid"
-							:class="{ zero: tick === 0 }"
-							x1="0"
-							x2="100"
-							:y1="yOf(tick)"
-							:y2="yOf(tick)"
-						/>
-						<path class="area" :d="area" />
-						<path class="line" :d="line" />
-						<line
-							v-for="point in read"
-							:key="point.index"
-							class="crosshair"
-							:x1="point.x"
-							:x2="point.x"
-							y1="0"
-							y2="100"
-						/>
-					</svg>
-					<span
-						v-for="point in marked"
-						:key="point.index"
-						class="dot"
-						aria-hidden="true"
-						:style="{ insetInlineStart: `${point.x}%`, insetBlockStart: `${point.y}%` }"
-					/>
-					<span v-for="point in end" :key="point.index" class="end-label" :style="{ insetBlockStart: `${point.y}%` }">
-						{{ format(point.value) }}
-					</span>
-					<!--
-						Always in the page, and empty while nothing is read: a screen reader says what changes inside a live
-						region already there, and would miss one put in with its words.
-					-->
-					<p
-						class="readout"
-						role="status"
-						:class="{ popup: reading, flipped: reading && reading.index > last / 2 }"
-						:style="reading ? { insetInlineStart: `${reading.x}%` } : {}"
-					>
-						<template v-if="reading">
-							<strong class="value">{{ format(reading.value) }}</strong>
-							<span class="secondary key">{{ reading.label }}</span>
-						</template>
-					</p>
-				</div>
-				<p :id="descriptionId" hidden>{{ description }}</p>
-				<div class="x-axis secondary" aria-hidden="true">
-					<span v-for="point in ends" :key="point.index">{{ point.label }}</span>
-				</div>
+	<ChartFigure :title="title" :empty="points.length === 0">
+		<div class="chart">
+			<div class="axis" aria-hidden="true">
+				<span v-for="tick in ticks" :key="tick" class="tick" :style="{ insetBlockStart: `${yOf(tick)}%` }">
+					{{ format(tick) }}
+				</span>
 			</div>
-			<details class="table-view">
-				<summary>Show as a table</summary>
-				<table>
-					<caption class="secondary">
-						{{
-							title
-						}}
-					</caption>
-					<tbody>
-						<tr v-for="(point, index) in points" :key="index">
-							<th scope="row">{{ point.label }}</th>
-							<td>{{ format(point.value) }}</td>
-						</tr>
-					</tbody>
-				</table>
-			</details>
-		</template>
-	</figure>
+			<div
+				class="plot"
+				tabindex="0"
+				role="group"
+				:aria-label="title"
+				:aria-describedby="descriptionId"
+				@pointermove="follow"
+				@pointerleave="active = undefined"
+				@focus="active = last"
+				@blur="active = undefined"
+				@keydown="step"
+			>
+				<svg class="marks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+					<line
+						v-for="tick in ticks"
+						:key="tick"
+						class="grid"
+						:class="{ zero: tick === 0 }"
+						x1="0"
+						x2="100"
+						:y1="yOf(tick)"
+						:y2="yOf(tick)"
+					/>
+					<path class="area" :d="area" />
+					<path class="line" :d="line" />
+					<line
+						v-for="point in read"
+						:key="point.index"
+						class="crosshair"
+						:x1="point.x"
+						:x2="point.x"
+						y1="0"
+						y2="100"
+					/>
+				</svg>
+				<span
+					v-for="point in marked"
+					:key="point.index"
+					class="dot"
+					aria-hidden="true"
+					:style="{ insetInlineStart: `${point.x}%`, insetBlockStart: `${point.y}%` }"
+				/>
+				<span v-for="point in end" :key="point.index" class="end-label" :style="{ insetBlockStart: `${point.y}%` }">
+					{{ format(point.value) }}
+				</span>
+				<!--
+					Always in the page, and empty while nothing is read: a screen reader says what changes inside a live
+					region already there, and would miss one put in with its words.
+				-->
+				<p
+					class="readout"
+					role="status"
+					:class="{ popup: reading, flipped: reading && reading.index > last / 2 }"
+					:style="reading ? { insetInlineStart: `${reading.x}%` } : {}"
+				>
+					<template v-if="reading">
+						<strong class="value">{{ format(reading.value) }}</strong>
+						<span class="secondary key">{{ reading.label }}</span>
+					</template>
+				</p>
+			</div>
+			<p :id="descriptionId" hidden>{{ description }}</p>
+			<div class="x-axis secondary" aria-hidden="true">
+				<span v-for="point in ends" :key="point.index">{{ point.label }}</span>
+			</div>
+		</div>
+		<details class="table-view">
+			<summary>Show as a table</summary>
+			<table>
+				<caption class="secondary">
+					{{
+						title
+					}}
+				</caption>
+				<tbody>
+					<tr v-for="(point, index) in points" :key="index">
+						<th scope="row">{{ point.label }}</th>
+						<td>{{ format(point.value) }}</td>
+					</tr>
+				</tbody>
+			</table>
+		</details>
+	</ChartFigure>
 </template>
 
 <style scoped>
-.line-chart {
-	display: grid;
-	gap: var(--space-3);
-}
-
-.chart-title {
-	font-weight: var(--weight-semibold);
-}
-
 .chart {
 	display: grid;
 	grid-template-columns: var(--chart-axis-inline) 1fr var(--chart-axis-inline);

@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
-import ChannelOverview from '@/components/ChannelOverview.vue';
 import NoOwnChannel from '@/components/NoOwnChannel.vue';
 import PageProblem from '@/components/PageProblem.vue';
 import PeriodChoices from '@/components/PeriodChoices.vue';
+import ReportOverview from '@/components/ReportOverview.vue';
 import VideoPerformance from '@/components/VideoPerformance.vue';
 import { useOwnChannel } from '@/composables/use-own-channel';
-import { DEFAULT_PERIOD_DAYS, type PeriodDays, periodOf } from '@/lib/analytics-period';
+import { useReportPeriod } from '@/composables/use-report-period';
+import { DEFAULT_PERIOD_DAYS, type PeriodDays } from '@/lib/analytics-period';
 import { RouteName } from '@/router/routes';
 
 const { days = DEFAULT_PERIOD_DAYS } = defineProps<{
@@ -18,7 +18,7 @@ const { days = DEFAULT_PERIOD_DAYS } = defineProps<{
 
 const { state, reload } = useOwnChannel();
 
-const period = computed(() => periodOf(days, new Date()));
+const period = useReportPeriod(() => days);
 </script>
 
 <template>
@@ -28,7 +28,7 @@ const period = computed(() => periodOf(days, new Date()));
 		<h1 id="analytics-title">Analytics</h1>
 		<template v-if="state.status === 'ready' && state.data.channel">
 			<PeriodChoices :days="days" />
-			<ChannelOverview :channel-id="state.data.channel.id" :period="period" />
+			<ReportOverview :channel-id="state.data.channel.id" :period="period" />
 			<VideoPerformance :channel-id="state.data.channel.id" :period="period" />
 		</template>
 		<p v-else-if="state.status === 'loading'" role="status">Loading your channel…</p>

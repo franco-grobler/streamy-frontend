@@ -2,7 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import { channel, ownProfile } from '@/api/testing/fixtures';
-import { HTTP_FORBIDDEN, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
+import { HTTP_FORBIDDEN, HTTP_OK, REPORT_PERIOD, reportAnswer, UNAVAILABLE } from '@/api/testing/http';
 import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
 import { failureHeading, pressButton } from '@/components/testing';
 import { periodOf } from '@/lib/analytics-period';
@@ -13,33 +13,30 @@ import { mountSignedIn } from '@/views/testing';
 const CHANNEL_ID = channel().id;
 const OVERVIEW_PATH = `/analytics/channels/${CHANNEL_ID}/overview`;
 const VIDEOS_PATH = `/analytics/channels/${CHANNEL_ID}/videos`;
-const PERIOD = { from: '2026-10-07', to: '2026-11-03', granularity: 'day' };
-
 /** The channel's overview, as the API answers it, with `more` in place of what it has by default. */
-const overview = (more: Readonly<Record<string, unknown>> = {}): Answer => [
-	HTTP_OK,
-	{
-		channelId: CHANNEL_ID,
-		period: PERIOD,
-		totals: {
-			views: 1234,
-			watchTimeSeconds: 45_000,
-			averageViewDurationSeconds: 125,
-			subscribersGained: 30,
-			subscribersLost: 4,
-			clickThroughRate: 0.052,
+const overview = (more: Readonly<Record<string, unknown>> = {}): Answer =>
+	reportAnswer(
+		{ channelId: CHANNEL_ID },
+		{
+			totals: {
+				views: 1234,
+				watchTimeSeconds: 45_000,
+				averageViewDurationSeconds: 125,
+				subscribersGained: 30,
+				subscribersLost: 4,
+				clickThroughRate: 0.052,
+			},
+			series: [
+				{ at: '2026-11-02T00:00:00Z', views: 600 },
+				{ at: '2026-11-03T00:00:00Z', views: 634 },
+			],
+			...more,
 		},
-		series: [
-			{ at: '2026-11-02T00:00:00Z', views: 600 },
-			{ at: '2026-11-03T00:00:00Z', views: 634 },
-		],
-		...more,
-	},
-];
+	);
 const VIDEOS: Answer = [
 	HTTP_OK,
 	{
-		period: PERIOD,
+		period: REPORT_PERIOD,
 		items: [
 			{
 				videoId: '7a8b9c0d-1e2f-4a3b-8c4d-000000000001',
@@ -59,7 +56,7 @@ const mountPage = async (routes: Routes): ReturnType<typeof mountSignedIn> =>
 		CHANNEL_ID,
 	);
 
-const totalsShown = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('.total').map((total) => total.text());
+const totalsShown = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('.tile').map((tile) => tile.text());
 const rowsShown = (wrapper: VueWrapper): readonly string[] =>
 	wrapper.findAll('.figures tbody tr').map((row) => row.text());
 
@@ -82,7 +79,7 @@ describe('analytics', () => {
 
 	it('says when the latest days are an estimate, and counts what the report leaves out as nothing', async () => {
 		const estimate = overview({
-			period: { ...PERIOD, approximate: true },
+			period: { ...REPORT_PERIOD, approximate: true },
 			totals: {},
 			series: [{ at: '2026-11-03T00:00:00Z' }],
 		});
@@ -155,18 +152,26 @@ describe('analytics, changing what is shown', () => {
 		});
 		await wrapper.get('select[name="sort"]').setValue('watch-time');
 		// Busy while the new order loads, so a screen reader knows the rows are about to change.
-		expect(wrapper.get('.scroll').attributes('aria-busy')).toBe('true');
+		expect(wrapper.get('section.report-section:last-of-type .report').attributes('aria-busy')).toBe('true');
 		await flushPromises();
 
 		expect(paramsOf(sentRequests(), ['sort'], VIDEOS_PATH)).toStrictEqual(['views', 'watch-time']);
-		expect(wrapper.get('.scroll').attributes('aria-busy')).toBe('false');
+		expect(wrapper.get('section.report-section:last-of-type .report').attributes('aria-busy')).toBe('false');
 	});
 });
 
 describe('analytics, when the figures cannot be loaded', () => {
 	it.each([
-		["the channel's figures", { [OVERVIEW_PATH]: [UNAVAILABLE, overview()], [VIDEOS_PATH]: [VIDEOS] }, '.overview'],
-		["the videos' figures", { [OVERVIEW_PATH]: [overview()], [VIDEOS_PATH]: [UNAVAILABLE, VIDEOS] }, '.performance'],
+		[
+			"the channel's figures",
+			{ [OVERVIEW_PATH]: [UNAVAILABLE, overview()], [VIDEOS_PATH]: [VIDEOS] },
+			'section.report-section:first-of-type',
+		],
+		[
+			"the videos' figures",
+			{ [OVERVIEW_PATH]: [overview()], [VIDEOS_PATH]: [UNAVAILABLE, VIDEOS] },
+			'section.report-section:last-of-type',
+		],
 	] as const)('says so for %s, and tries again', async (_case, routes, section) => {
 		const { wrapper } = await mountPage(routes);
 		expect(wrapper.get(`${section} [role="alert"]`).text()).toContain('could not be loaded');
@@ -196,9 +201,11 @@ describe('analytics, when the figures cannot be loaded', () => {
 	it('says when no video was watched in the period', async () => {
 		const { wrapper } = await mountPage({
 			[OVERVIEW_PATH]: [overview()],
-			[VIDEOS_PATH]: [[HTTP_OK, { period: PERIOD, items: [] }]],
+			[VIDEOS_PATH]: [[HTTP_OK, { period: REPORT_PERIOD, items: [] }]],
 		});
 
-		expect(wrapper.get('.performance').text()).toContain('None of your videos were watched in this period.');
+		expect(wrapper.get('section.report-section:last-of-type').text()).toContain(
+			'None of your videos were watched in this period.',
+		);
 	});
 });

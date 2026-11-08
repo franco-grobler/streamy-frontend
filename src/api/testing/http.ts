@@ -20,3 +20,12 @@ export const UNAVAILABLE: Answer = [HTTP_UNAVAILABLE, { message: 'Try again late
 
 /** A list the API answers with: `items`, one page of them. */
 export const listing = (...items: readonly unknown[]): Answer => [HTTP_OK, { items }];
+
+/** The period the analytics reports in tests cover, as the API echoes it back. */
+export const REPORT_PERIOD = { from: '2026-10-07', to: '2026-11-03', granularity: 'day' } as const;
+
+/** An analytics report on `subject` (its channel or video id) over REPORT_PERIOD, with `more` in it. */
+export const reportAnswer = (
+	subject: Readonly<Record<string, string>>,
+	more: Readonly<Record<string, unknown>> = {},
+): Answer => [HTTP_OK, { ...subject, period: REPORT_PERIOD, ...more }];
