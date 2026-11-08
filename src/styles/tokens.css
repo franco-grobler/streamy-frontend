@@ -31,6 +31,7 @@
 	/* Ultraviolet: the brand. Actions, links, focus. */
 	--primitive-violet-300: #b3a6f5;
 	--primitive-violet-400: #9b8af0;
+	--primitive-violet-500: #8370e6;
 	--primitive-violet-600: #5b45c2;
 	--primitive-violet-700: #4a37a3;
 
@@ -55,6 +56,13 @@
 	--color-accent-hover: light-dark(var(--primitive-violet-700), var(--primitive-violet-300));
 	--color-on-accent: light-dark(var(--primitive-neutral-0), var(--primitive-neutral-950));
 	--color-focus: var(--color-accent);
+
+	/*
+	 * A chart's one series: the brand, stepped for each theme's chart band (OKLCH L 0.43-0.77 light, 0.48-0.67 dark)
+	 * and at least 3:1 on the surface, checked with the dataviz palette validator. Its wash fills under a line.
+	 */
+	--color-chart: light-dark(var(--primitive-violet-600), var(--primitive-violet-500));
+	--color-chart-wash: color-mix(in srgb, var(--color-chart) 10%, transparent);
 	--color-live: var(--primitive-amber-500);
 	--color-on-live: var(--primitive-neutral-950);
 	--color-danger: light-dark(var(--primitive-red-600), var(--primitive-red-400));
@@ -144,6 +152,12 @@
 
 	/* Forms (signing in, creating an account): a comfortable line for a field, however wide the page. */
 	--form-max-inline: 24rem;
+
+	/* A chart's plot: tall enough to read a trend, short enough to keep the figures around it in view. */
+	--chart-block: 12rem;
+
+	/* The column a chart's value axis is labelled in, left of the plot. */
+	--chart-axis-inline: 3rem;
 
 	/* A menu opened from the header: wide enough for a name and an action. */
 	--menu-min-inline: 14rem;
