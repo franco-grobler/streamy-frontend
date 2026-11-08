@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer } from '@/api/testing/stub-fetch';
 import { failureHeading, submitForm, tryAgain } from '@/components/testing';
-import { mountWithApiAndRouter } from '@/router/testing';
+import { savingPage } from '@/router/testing';
 import { formProblem, signedOutAt } from '@/session/testing';
 import NotificationSettingsView from '@/views/NotificationSettingsView.vue';
 
@@ -12,20 +12,11 @@ const PATH = '/users/me/notification-preferences';
 const SAVED: Answer = [HTTP_OK, { defaultLevel: 'all' }];
 const PREFERENCES = { defaultLevel: 'all', kinds: { 'comment-flagged': false }, push: true, email: false };
 
-interface SettingsPage {
-	readonly wrapper: VueWrapper;
-	/** The body of each request that saved the settings: the only requests here with one. */
-	readonly saves: () => Promise<readonly unknown[]>;
-}
-
 /** The notification settings, with the saved ones answered by `loaded`, then saving answered by `saving` in turn. */
-const mountSettings = async (loaded: readonly Answer[], ...saving: readonly Answer[]): Promise<SettingsPage> => {
-	const { wrapper, sentBodies } = await mountWithApiAndRouter({ [PATH]: [...loaded, ...saving] }, () =>
-		// The channels' bells have their own tests, and ask for their own data.
-		mount(NotificationSettingsView, { global: { stubs: { ChannelBells: true } } }),
-	);
-	return { wrapper, saves: sentBodies };
-};
+const mountSettings = savingPage(PATH, () =>
+	// The channels' bells have their own tests, and ask for their own data.
+	mount(NotificationSettingsView, { global: { stubs: { ChannelBells: true } } }),
+);
 
 /** The saved settings, sent back unchanged, with saving answered by `saving`. */
 const resaved = async (saving: Answer): Promise<VueWrapper> => {

@@ -5,12 +5,14 @@ import { RouterLink, useRoute } from 'vue-router';
 import { useApi } from '@/api/plugin';
 import { useAsync } from '@/composables/use-async';
 import { useHeaderPopup } from '@/composables/use-header-popup';
+import { useSavedProfile } from '@/composables/use-saved-profile';
 import { RouteName } from '@/router/routes';
 import { useSession } from '@/session/plugin';
 
 const api = useApi();
 const session = useSession();
 const route = useRoute();
+const saved = useSavedProfile();
 const opener = useTemplateRef('opener');
 
 // The profile is asked for once a kept session is restored, so the request carries its token.
@@ -19,7 +21,8 @@ const { state } = useAsync(async () => {
 	return api.users.getOwnProfile();
 });
 
-const profile = computed(() => (state.value.status === 'ready' ? state.value.data : undefined));
+/** The profile as last saved here, else as loaded: an edit on the settings page shows here at once. */
+const profile = computed(() => saved.value ?? (state.value.status === 'ready' ? state.value.data : undefined));
 const name = computed(() => profile.value?.displayName ?? 'Your account');
 
 /** Whether the menu is open: it closes once one of its links has been followed, or another header popup opens. */
@@ -65,6 +68,7 @@ const closeFromKeyboard = (): void => {
 				channel; once it can, link to theirs instead for someone who has one.
 			-->
 			<RouterLink :to="{ name: RouteName.CreateChannel }">Create your channel</RouterLink>
+			<RouterLink :to="{ name: RouteName.AccountSettings }">Account settings</RouterLink>
 			<RouterLink :to="{ name: RouteName.NotificationSettings }">Notification settings</RouterLink>
 			<button type="button" class="quiet" @click="session.signOut()">Sign out</button>
 		</div>

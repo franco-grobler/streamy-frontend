@@ -2,19 +2,13 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { type Router, RouterView } from 'vue-router';
 
+import { ownProfile } from '@/api/testing/fixtures';
 import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_CREATED, UNAVAILABLE } from '@/api/testing/http';
 import { mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer } from '@/api/testing/stub-fetch';
 import { RouteName } from '@/router/routes';
 import { type FormPage, formProblem, signedOutAt, TEST_CREDENTIALS } from '@/session/testing';
 import CreateAccountView from '@/views/CreateAccountView.vue';
-
-const PROFILE = {
-	id: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
-	createdAt: '2026-11-02T09:00:00Z',
-	updatedAt: '2026-11-02T09:00:00Z',
-	displayName: 'Ada Swims',
-};
 
 interface Mounted extends FormPage {
 	readonly router: Router;
@@ -56,7 +50,7 @@ const submit = async (wrapper: VueWrapper, displayName = '  Ada Swims '): Promis
 	await flushPromises();
 };
 
-const CREATED: Answer = [HTTP_CREATED, PROFILE];
+const CREATED: Answer = [HTTP_CREATED, ownProfile()];
 
 describe('create-account page', () => {
 	it('asks for a name, a username and a new password of at least 12 characters', async () => {

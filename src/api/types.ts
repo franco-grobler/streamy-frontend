@@ -2,6 +2,7 @@ import type {
 	GetChannelResponse,
 	ListCategoriesResponse,
 	GetNotificationPreferencesResponse,
+	GetOwnProfileResponse,
 	ListCommentsResponse,
 	ListNotificationsResponse,
 	SearchResponse,
@@ -64,3 +65,6 @@ export interface InboxPage {
 	readonly items: readonly InboxEntry[];
 	readonly nextCursor?: string;
 }
+
+/** The signed-in viewer's own profile: how they appear, and where they are. */
+export type OwnProfile = GetOwnProfileResponse;

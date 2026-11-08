@@ -63,14 +63,20 @@ export const formatAge = (iso: string, now: Readonly<Date>): string => {
 	return unit === undefined ? relative.format(0, 'second') : relative.format(-Math.floor(seconds / unit[1]), unit[0]);
 };
 
-const languages = new Intl.DisplayNames(LOCALE, { type: 'language', fallback: 'none' });
+/** A code's name in the reader's language, from `names`; a code Intl does not know is shown as it is. */
+const named =
+	(names: Intl.DisplayNames) =>
+	(code: string): string => {
+		try {
+			return names.of(code) ?? code;
+		} catch {
+			// A code that is not one at all.
+			return code;
+		}
+	};
 
-/** A language's name in the reader's language (`en` is "English"); a code Intl does not know is shown as it is. */
-export const formatLanguage = (code: string): string => {
-	try {
-		return languages.of(code) ?? code;
-	} catch {
-		// A code that is not a language tag at all.
-		return code;
-	}
-};
+/** A language's name in the reader's language: `en` is "English". */
+export const formatLanguage = named(new Intl.DisplayNames(LOCALE, { type: 'language', fallback: 'none' }));
+
+/** A country's or region's name in the reader's language: `GB` is "United Kingdom". */
+export const formatRegion = named(new Intl.DisplayNames(LOCALE, { type: 'region', fallback: 'none' }));

@@ -6,6 +6,7 @@ import {
 	zCreatePlaylistBody,
 	zCreateTokenBody,
 	zRegisterBody,
+	zUpdateOwnProfileBody,
 } from '@/api/generated/zod.gen';
 import { RefusedFieldsError } from '@/api/refused-fields-error';
 
@@ -52,6 +53,15 @@ export type ChannelField = 'handle' | 'title';
 
 /** Throws a RefusedFieldsError when the API would refuse to create a channel, saying what each field at fault needs. */
 export const checkChannel = checkAgainst<ChannelField>(zCreateChannelBody);
+
+/** A field of the viewer's own profile that a check speaks to: the others are held to the API's limits as typed. */
+export type ProfileField = 'displayName';
+
+/**
+ * Throws a RefusedFieldsError when the API would refuse a change to the profile's display name, saying what it needs:
+ * the other fields are held to the API's limits as typed.
+ */
+export const checkProfile = checkAgainst<ProfileField>(zUpdateOwnProfileBody.pick({ displayName: true }));
 
 /** A field of a new comment or reply. */
 export type CommentField = 'text';

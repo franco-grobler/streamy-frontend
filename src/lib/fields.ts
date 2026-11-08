@@ -15,12 +15,35 @@ export interface FieldInput {
 	readonly optional?: boolean;
 }
 
+/** A description of something, as profiles, channels and playlists take one: optional, and of more than one line. */
+const DESCRIPTION = {
+	name: 'description',
+	autocomplete: 'off',
+	maxlength: 5000,
+	lines: 4,
+	optional: true,
+} as const satisfies FieldInput;
+
 /** An account's fields, with the API's limits on each (the `register` and `createToken` request bodies). */
 export const ACCOUNT_FIELDS = {
 	displayName: { name: 'displayName', autocomplete: 'name', maxlength: 100 },
 	username: { name: 'username', autocomplete: 'username', maxlength: 150, plain: true },
 	currentPassword: { name: 'password', type: 'password', autocomplete: 'current-password', maxlength: 256 },
 	newPassword: { name: 'password', type: 'password', autocomplete: 'new-password', minlength: 12, maxlength: 256 },
+} as const satisfies Record<string, FieldInput>;
+
+/** A profile's own fields, with the API's limits on each (the `updateOwnProfile` request body). */
+export const PROFILE_FIELDS = {
+	description: DESCRIPTION,
+	country: {
+		name: 'country',
+		autocomplete: 'country',
+		minlength: 2,
+		maxlength: 2,
+		pattern: '[A-Za-z]{2}',
+		plain: true,
+		optional: true,
+	},
 } as const satisfies Record<string, FieldInput>;
 
 /** A channel's fields, with the API's limits on each (the `createChannel` request body). */
@@ -39,7 +62,7 @@ export const CHANNEL_FIELDS = {
 /** A playlist's fields, with the API's limits on each (the `createPlaylist` and `updatePlaylist` request bodies). */
 export const PLAYLIST_FIELDS = {
 	title: { name: 'title', autocomplete: 'off', maxlength: 150 },
-	description: { name: 'description', autocomplete: 'off', maxlength: 5000, lines: 4, optional: true },
+	description: DESCRIPTION,
 } as const satisfies Record<string, FieldInput>;
 
 /** A comment's or a reply's text, with the API's limits (the `createComment` and `createReply` request bodies). */

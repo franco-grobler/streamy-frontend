@@ -5,6 +5,7 @@ import type {
 	Comment,
 	FeedItem,
 	InboxEntry,
+	OwnProfile,
 	Playback,
 	Playlist,
 	PlaylistItem,
@@ -169,4 +170,13 @@ export const inboxEntry = (index: number): InboxEntry => ({
 	title: 'Night swim in the Atlantic',
 	body: 'Cold Water Club published a new video.',
 	thumbnailUrl: 'https://cdn.streamy.test/thumbnails/night-swim.webp',
+});
+
+/** The signed-in viewer's profile, Ada Swims's, without the parts a test is not about. */
+export const ownProfile = (overrides: Partial<OwnProfile> = {}): OwnProfile => ({
+	id: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
+	createdAt: CREATED_AT,
+	updatedAt: CREATED_AT,
+	displayName: 'Ada Swims',
+	...overrides,
 });

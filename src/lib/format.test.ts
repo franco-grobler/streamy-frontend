@@ -6,6 +6,7 @@ import {
 	formatDuration,
 	formatJoined,
 	formatLanguage,
+	formatRegion,
 	formatReplies,
 	formatSubscribers,
 	formatVideos,
@@ -92,4 +93,12 @@ describe(formatCount, () => {
 		[950, '950'],
 		[1250, '1.3K'],
 	])('shows %d as %s', expectShows(formatCount));
+});
+
+describe(formatRegion, () => {
+	it.each([
+		['GB', 'United Kingdom'],
+		['ZA', 'South Africa'],
+		['QQ', 'QQ'],
+	])('names %s as %s', expectShows(formatRegion));
 });

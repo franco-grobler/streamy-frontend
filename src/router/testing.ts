@@ -10,7 +10,7 @@ import {
 
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import { stubApi } from '@/api/testing/stub-api';
-import type { Routes } from '@/api/testing/stub-fetch';
+import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import { createAppRouter, type SignedIn } from '@/router';
 import { RouteName } from '@/router/routes';
 
@@ -80,3 +80,20 @@ export const whenSignInAsked = async (
 		}
 		return route;
 	});
+
+/** A page that saves what it loaded, and the body of each request that saved it: the only requests with one. */
+interface SavingPage {
+	readonly wrapper: VueWrapper;
+	readonly saves: () => Promise<readonly unknown[]>;
+}
+
+/** Mounts a page with the API answering its path with `loaded` in turn, then with `saving` in turn. */
+export type MountSavingPage = (loaded: readonly Answer[], ...saving: readonly Answer[]) => Promise<SavingPage>;
+
+/** For a page that loads from one API `path` and saves back to it: mounts it with `mounting`, as mountWithApiAndRouter. */
+export const savingPage =
+	(path: string, mounting: () => VueWrapper): MountSavingPage =>
+	async (loaded, ...saving) => {
+		const { wrapper, sentBodies } = await mountWithApiAndRouter({ [path]: [...loaded, ...saving] }, mounting);
+		return { wrapper, saves: sentBodies };
+	};

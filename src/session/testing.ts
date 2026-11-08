@@ -115,9 +115,10 @@ export const mountWithSession = async (
 	}
 };
 
-/** The whole app, mounted for a test, with the requests it sent and its router. */
+/** The whole app, mounted for a test, with the requests it sent, its router and its session. */
 export interface Visit extends MountedWithApi {
 	readonly router: Router;
+	readonly session: Session;
 }
 
 /**
@@ -125,10 +126,10 @@ export interface Visit extends MountedWithApi {
  * settled.
  */
 export const visitAs = async (signedIn: boolean, path: string, routes: Routes = {}): Promise<Visit> => {
-	const { router, plugins } = await sessionAt(path, signedIn);
+	const { router, session, plugins } = await sessionAt(path, signedIn);
 	const mounted = await mountWithApi(routes, () => mount(App, { global: { plugins: [...plugins] } }));
 	await flushPromises();
-	return { ...mounted, router };
+	return { ...mounted, router, session };
 };
 
 /** A form page mounted for a test: where it sent the viewer once done, and what it sent the API. */

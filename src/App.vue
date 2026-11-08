@@ -4,7 +4,10 @@ import { RouterView, useRouter } from 'vue-router';
 
 import AppHeader from '@/components/AppHeader.vue';
 import SkipLink from '@/components/SkipLink.vue';
+import { provideSavedProfile } from '@/composables/use-saved-profile';
 import { keepsPage } from '@/router';
+
+provideSavedProfile();
 
 const main = useTemplateRef<HTMLElement>('main');
 

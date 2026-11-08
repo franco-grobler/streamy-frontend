@@ -114,12 +114,12 @@ const signedInAt = async (path: string): Promise<RouteLocationNormalizedLoaded> 
 };
 
 describe('the settings', () => {
-	it.each([['/settings/notifications', RouteName.NotificationSettings]])(
-		'are at %s, for someone signed in',
-		async (path, name) => {
-			await expect(signedInAt(path)).resolves.toHaveProperty('name', name);
-		},
-	);
+	it.each([
+		['/settings/notifications', RouteName.NotificationSettings],
+		['/settings/account', RouteName.AccountSettings],
+	])('are at %s, for someone signed in', async (path, name) => {
+		await expect(signedInAt(path)).resolves.toHaveProperty('name', name);
+	});
 });
 
 /** Where a page that needs an account, `/private?tab=videos`, sends someone signed out. */

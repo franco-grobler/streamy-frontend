@@ -2,19 +2,14 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { Router } from 'vue-router';
 
+import { ownProfile } from '@/api/testing/fixtures';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { mountWithApi } from '@/api/testing/mount-with-api';
 import AccountNav from '@/components/AccountNav.vue';
 import type { Session } from '@/session/session';
 import { sessionAt } from '@/session/testing';
 
-const PROFILE = {
-	id: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
-	createdAt: '2026-10-01T09:00:00Z',
-	updatedAt: '2026-10-01T09:00:00Z',
-	displayName: 'Ada Swims',
-	avatarUrl: 'https://cdn.streamy.test/avatars/ada.webp',
-};
+const PROFILE = ownProfile({ avatarUrl: 'https://cdn.streamy.test/avatars/ada.webp' });
 
 interface Mounted {
 	readonly wrapper: VueWrapper;
@@ -81,6 +76,7 @@ describe('account controls, signed in', () => {
 			['Watch later', '/watch-later'],
 			['Your playlists', '/playlists'],
 			['Create your channel', '/channel/new'],
+			['Account settings', '/settings/account'],
 			['Notification settings', '/settings/notifications'],
 		]);
 	});
@@ -103,16 +99,16 @@ describe('account controls, signed in', () => {
 		const { wrapper } = await mountNav('/', true);
 		expect(wrapper.find('button[aria-controls="notifications-inbox"]').exists()).toBe(true);
 	});
+});
 
+describe('account controls, signing out', () => {
 	it('still offer to sign out when the profile could not be loaded', async () => {
 		const { wrapper } = await mountNav('/', true, UNAVAILABLE);
 
 		expect(wrapper.get('.name').text()).toBe('Your account');
 		expect(wrapper.find('.account-menu button').exists()).toBe(true);
 	});
-});
 
-describe('account controls, signing out', () => {
 	it('sign out, and offer to sign in again', async () => {
 		const { wrapper, session } = await mountNav('/', true);
 		await wrapper.get('.account-menu button').trigger('click');
