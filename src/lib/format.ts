@@ -58,6 +58,12 @@ export const formatDateTime = moments({ dateStyle: 'medium', timeStyle: 'short' 
 /** The day a report's point is for, as the reader's language writes it: `3 Nov`. Report days are UTC days. */
 export const formatDay = moments({ day: 'numeric', month: 'short', timeZone: 'UTC' });
 
+/** The hour a report's point is for, in the reader's own time: `3 Nov, 14:00`. */
+export const formatHour = moments({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/** The time of day an instant falls at, in the viewer's zone: "14:05", or as their locale writes it. */
+export const formatClock = moments({ hour: 'numeric', minute: '2-digit' });
+
 const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 });
 
 /** A share, from 0 to 1, as a percentage: `42%`. */

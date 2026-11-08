@@ -1,9 +1,10 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer } from '@/api/testing/stub-fetch';
 import { mountNotifications } from '@/components/notifications-testing';
+import { fakeInterval, mountAwayThenBack, sentOnceGone } from '@/components/testing';
 import type { MountedWithSession } from '@/session/testing';
 
 const COUNT_PATH = '/notifications/unread-count';
@@ -12,14 +13,6 @@ const MINUTE_MS = 60_000;
 const counted = (...counts: readonly number[]): readonly Answer[] => counts.map((count) => [HTTP_OK, { count }]);
 
 const bellOf = (wrapper: VueWrapper): string | undefined => wrapper.get('button.opener').attributes('aria-label');
-
-/** Fakes the interval clock only, so promises still settle as they do in the app. */
-const fakeInterval = (): void => {
-	vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-	onTestFinished(() => {
-		vi.useRealTimers();
-	});
-};
 
 /** The bell, with its inbox opened on nothing. */
 const openEmptyInbox = async (): Promise<MountedWithSession> => {
@@ -71,16 +64,13 @@ describe('notification bell, over time', () => {
 	});
 
 	it('does not ask while the page is out of view, and asks once the viewer is back', async () => {
-		fakeInterval();
-		const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-		const { wrapper, sentRequests } = await mountNotifications({ [COUNT_PATH]: counted(1, 2) });
-		await vi.advanceTimersByTimeAsync(MINUTE_MS);
-		expect(sentRequests()).toHaveLength(1);
+		const { mounted, sentWhileAway } = await mountAwayThenBack(
+			async () => mountNotifications({ [COUNT_PATH]: counted(1, 2) }),
+			MINUTE_MS,
+		);
 
-		visibility.mockReturnValue('visible');
-		document.dispatchEvent(new Event('visibilitychange'));
-		await flushPromises();
-		expect(bellOf(wrapper)).toBe('Notifications, 2 unread');
+		expect(sentWhileAway).toBe(1);
+		expect(bellOf(mounted.wrapper)).toBe('Notifications, 2 unread');
 	});
 
 	it('asks once when the viewer comes back, though the window gets focus too', async () => {
@@ -92,12 +82,9 @@ describe('notification bell, over time', () => {
 	});
 
 	it('stops asking once it is gone', async () => {
-		fakeInterval();
-		const { wrapper, sentRequests } = await mountNotifications({ [COUNT_PATH]: counted(1) });
-		wrapper.unmount();
-		await vi.advanceTimersByTimeAsync(MINUTE_MS);
-		document.dispatchEvent(new Event('visibilitychange'));
-		expect(sentRequests()).toHaveLength(1);
+		await expect(sentOnceGone(async () => mountNotifications({ [COUNT_PATH]: counted(1) }), MINUTE_MS)).resolves.toBe(
+			1,
+		);
 	});
 });
 

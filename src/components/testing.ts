@@ -1,5 +1,5 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import type { Router } from 'vue-router';
 
 import { HTTP_CREATED, HTTP_OK } from '@/api/testing/http';
@@ -120,4 +120,51 @@ export const replacedAfter = async (
 	const replace = vi.spyOn(router, 'replace');
 	await act();
 	return replace.mock.lastCall;
+};
+
+/**
+ * Fakes the interval clock (and `Date` too, for a test of when something happened), so promises still settle as they do
+ * in the app; the real clock is back once the test is done.
+ */
+export const fakeInterval = (withDate = false): void => {
+	vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', ...(withDate ? (['Date'] as const) : [])] });
+	onTestFinished(() => {
+		vi.useRealTimers();
+	});
+};
+
+/** Something mounted that asks the API again over time: its wrapper, and the requests it has sent. */
+interface Refreshing {
+	readonly wrapper: Pick<VueWrapper, 'unmount'>;
+	readonly sentRequests: () => readonly Request[];
+}
+
+/**
+ * Mounts with `mounting` while the page is out of view, on a fake interval clock, and lets `everyMs` pass; then brings
+ * the page back into view and lets what that asks settle. Gives what was mounted, and how many requests it had sent
+ * while out of view.
+ */
+export const mountAwayThenBack = async <TMounted extends Refreshing>(
+	mounting: () => Promise<TMounted>,
+	everyMs: number,
+): Promise<{ readonly mounted: TMounted; readonly sentWhileAway: number }> => {
+	fakeInterval();
+	const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+	const mounted = await mounting();
+	await vi.advanceTimersByTimeAsync(everyMs);
+	const sentWhileAway = mounted.sentRequests().length;
+	visibility.mockReturnValue('visible');
+	document.dispatchEvent(new Event('visibilitychange'));
+	await flushPromises();
+	return { mounted, sentWhileAway };
+};
+
+/** How many requests what `mounting` mounts has sent, once it is gone, `everyMs` has passed and the viewer is back. */
+export const sentOnceGone = async (mounting: () => Promise<Refreshing>, everyMs: number): Promise<number> => {
+	fakeInterval();
+	const { wrapper, sentRequests } = await mounting();
+	wrapper.unmount();
+	await vi.advanceTimersByTimeAsync(everyMs);
+	document.dispatchEvent(new Event('visibilitychange'));
+	return sentRequests().length;
 };

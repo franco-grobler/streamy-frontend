@@ -51,7 +51,12 @@ const VIDEOS: Answer = [
 /** The analytics page, signed in with the fixture channel remembered, the API answering from `routes`. */
 const mountPage = async (routes: Routes): ReturnType<typeof mountSignedIn> =>
 	mountSignedIn(
-		{ '/users/me': [[HTTP_OK, ownProfile()]], [`/channels/${CHANNEL_ID}`]: [[HTTP_OK, channel()]], ...routes },
+		{
+			'/users/me': [[HTTP_OK, ownProfile()]],
+			[`/channels/${CHANNEL_ID}`]: [[HTTP_OK, channel()]],
+			[`/analytics/channels/${CHANNEL_ID}/realtime`]: [[HTTP_OK, { channelId: CHANNEL_ID, approximate: true }]],
+			...routes,
+		},
 		() => mount(StudioAnalyticsView),
 		CHANNEL_ID,
 	);
@@ -71,10 +76,10 @@ describe('analytics', () => {
 			'Subscribers26',
 			'Click-through rate5%',
 		]);
-		expect(wrapper.get('figcaption').text()).toBe('Views per day');
+		expect(wrapper.findAll('figcaption').map((caption) => caption.text())).toContain('Views per day');
 		expect(rowsShown(wrapper)).toStrictEqual(['Sea swim at dawn1.2K10 hours61%8%', 'Untitled video00 hours0%0%']);
 		expect(paramsOf(sentRequests(), ['granularity', 'sort', 'limit'])).toContain(' | views | 20');
-		expect(wrapper.text()).not.toContain('an estimate');
+		expect(wrapper.get('section:nth-of-type(2)').text()).not.toContain('an estimate');
 	});
 
 	it('says when the latest days are an estimate, and counts what the report leaves out as nothing', async () => {
@@ -134,7 +139,7 @@ describe('analytics, changing what is shown', () => {
 			[VIDEOS_PATH]: [VIDEOS, VIDEOS],
 		});
 		await wrapper.setProps({ days: 7 });
-		expect(wrapper.get('.report').classes()).toContain('stale');
+		expect(wrapper.get('section:nth-of-type(2) .report').classes()).toContain('stale');
 		await flushPromises();
 
 		const today = new Date();
@@ -142,7 +147,7 @@ describe('analytics, changing what is shown', () => {
 			periodOf(28, today).from,
 			periodOf(7, today).from,
 		]);
-		expect(wrapper.get('.report').classes()).not.toContain('stale');
+		expect(wrapper.get('section:nth-of-type(2) .report').classes()).not.toContain('stale');
 	});
 
 	it('orders the videos another way', async () => {
@@ -165,7 +170,7 @@ describe('analytics, when the figures cannot be loaded', () => {
 		[
 			"the channel's figures",
 			{ [OVERVIEW_PATH]: [UNAVAILABLE, overview()], [VIDEOS_PATH]: [VIDEOS] },
-			'section.report-section:first-of-type',
+			'section.report-section:nth-of-type(2)',
 		],
 		[
 			"the videos' figures",
