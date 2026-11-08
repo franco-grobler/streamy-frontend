@@ -1,14 +1,17 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { mount, type VueWrapper } from '@vue/test-utils';
 import { vi } from 'vitest';
 import { RouterView } from 'vue-router';
 
 import { HTTP_CREATED, HTTP_OK } from '@/api/testing/http';
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
-import { submitForm } from '@/components/testing';
+import { chooseAndSend } from '@/components/testing';
 import { putPart } from '@/lib/put-part';
 import type { Routed } from '@/router/testing';
 import { sessionAt } from '@/session/testing';
+
+/** Chooses files in a file field: the upload's tests take it from here, with the rest of their fixtures. */
+export { choose } from '@/components/testing';
 
 /*
  * The upload page's fixtures, for its tests: a test file using them mocks `@/lib/put-part`, which `mountUpload` sets to
@@ -104,22 +107,9 @@ export const mountUpload = async (routes: Routes, resume?: string): Promise<Uplo
 	return { ...mounted, router };
 };
 
-/** Chooses `files` in the file field `selector`, as a viewer picking them would. */
-export const choose = async (wrapper: VueWrapper, selector: string, ...files: readonly File[]): Promise<void> => {
-	const field = wrapper.get<HTMLInputElement>(selector);
-	Object.defineProperty(field.element, 'files', {
-		configurable: true,
-		value: { length: files.length, item: (index: number): File | undefined => files[index] },
-	});
-	await field.trigger('change');
-	await flushPromises();
-};
-
 /** Chooses `file`, and uploads it with the details the form suggests. */
-export const startUpload = async (wrapper: VueWrapper, file: Readonly<File> = FILE): Promise<void> => {
-	await choose(wrapper, 'input[type="file"]', file);
-	await submitForm(wrapper);
-};
+export const startUpload = async (wrapper: VueWrapper, file: Readonly<File> = FILE): Promise<void> =>
+	chooseAndSend(wrapper, 'input[type="file"]', file);
 
 /** Everything the page says. */
 export const said = (wrapper: VueWrapper): string => wrapper.get('main, section').text();

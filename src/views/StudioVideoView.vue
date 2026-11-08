@@ -5,6 +5,7 @@ import DeleteVideo from '@/components/DeleteVideo.vue';
 import PageProblem from '@/components/PageProblem.vue';
 import VideoDetailsForm from '@/components/VideoDetailsForm.vue';
 import VideoPublishing from '@/components/VideoPublishing.vue';
+import VideoThumbnails from '@/components/VideoThumbnails.vue';
 import { useStudioVideo } from '@/composables/use-studio-video';
 import { STATUS_LABELS, VISIBILITY_LABELS } from '@/lib/video-status';
 import { RouteName } from '@/router/routes';
@@ -29,6 +30,7 @@ const { state, reload, video, save } = useStudioVideo(() => id);
 				<span>{{ VISIBILITY_LABELS[video.visibility] }}</span>
 			</p>
 			<VideoDetailsForm :key="video.id" :video="video" @saved="save" />
+			<VideoThumbnails :video-id="video.id" />
 			<VideoPublishing :key="video.id" :video="video" @saved="save" />
 			<DeleteVideo :video="video" />
 		</template>

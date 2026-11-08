@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { HTTP_CREATED, HTTP_NO_CONTENT, HTTP_OK, HTTP_UNAVAILABLE } from '@/api/testing/http';
 import type { Answer } from '@/api/testing/stub-fetch';
-import { tryAgain } from '@/components/testing';
+import { choose, pressButton, tryAgain } from '@/components/testing';
 import { fakeTimeouts, untilStopped } from '@/composables/testing';
 import { keepPendingUpload } from '@/lib/pending-uploads';
 import { putPart } from '@/lib/put-part';
@@ -11,7 +11,6 @@ import { formProblem } from '@/session/testing';
 import {
 	BARE_SESSION,
 	CATEGORY_ID,
-	choose,
 	COMPLETED,
 	CREATED,
 	DRAFT,
@@ -166,8 +165,7 @@ describe('upload page, when an upload stops', () => {
 		const { wrapper, sentRequests } = await mountUpload({ '/videos': [CREATED], [UPLOAD_PATH]: [[HTTP_NO_CONTENT]] });
 		vi.mocked(putPart).mockImplementation(untilStopped);
 		await startUpload(wrapper);
-		await wrapper.get('button.quiet').trigger('click');
-		await flushPromises();
+		await pressButton(wrapper, 'Cancel upload');
 
 		expect(sentRequests().map((request) => `${request.method} ${new URL(request.url).pathname}`)).toContain(
 			`DELETE ${UPLOAD_PATH}`,

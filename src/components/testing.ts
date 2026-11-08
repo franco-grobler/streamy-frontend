@@ -1,4 +1,9 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
+import { vi } from 'vitest';
+
+import { HTTP_OK } from '@/api/testing/http';
+import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
+import { type Routes, stubFetch } from '@/api/testing/stub-fetch';
 
 /** Fires `event` on what `selector` finds in `wrapper`, and lets what that asks the API settle. */
 const fire = async (wrapper: Pick<VueWrapper, 'get'>, selector: string, event: string): Promise<void> => {
@@ -67,3 +72,33 @@ export const submitText = async (wrapper: Pick<VueWrapper, 'get'>, text: string)
 
 /** Presses the list's "Show more" button, and lets the next page settle. */
 export const showMore = async (wrapper: VueWrapper): Promise<void> => fire(wrapper, 'button.more', 'click');
+
+/** Chooses `files` in the file field `selector`, as someone picking them would. */
+export const choose = async (wrapper: VueWrapper, selector: string, ...files: readonly File[]): Promise<void> => {
+	const field = wrapper.get<HTMLInputElement>(selector);
+	Object.defineProperty(field.element, 'files', {
+		configurable: true,
+		value: { length: files.length, item: (index: number): File | undefined => files[index] },
+	});
+	await field.trigger('change');
+	await flushPromises();
+};
+
+/** Chooses `file` in the file field `selector`, sends the form, and lets what it sends settle. */
+export const chooseAndSend = async (wrapper: VueWrapper, selector: string, file: Readonly<File>): Promise<void> => {
+	await choose(wrapper, selector, file);
+	await submitForm(wrapper);
+};
+
+/**
+ * As mountWithApi, with object storage, which files go to through their pre-signed URLs, taking the first `uploads`
+ * sent to it.
+ */
+export const mountWithStorage = async (
+	routes: Routes,
+	mounting: () => VueWrapper,
+	uploads = 1,
+): Promise<MountedWithApi> => {
+	vi.stubGlobal('fetch', stubFetch(...Array.from({ length: uploads }, () => [HTTP_OK] as const)).fetch);
+	return mountWithApi(routes, mounting);
+};

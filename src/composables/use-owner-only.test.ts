@@ -22,6 +22,15 @@ import {
 
 vi.mock(import('@/lib/put-part'));
 
+/**
+ * Loads the studio, which is lazy-loaded, ahead of a test that ends on it. Its first load in a run (compiled, and
+ * instrumented for coverage) took about 270 ms here and more than a second on a busy CI runner, longer than a test
+ * waits for the claim step; loaded first, the test waits only on the trip back to it.
+ */
+const loadStudio = async (): Promise<void> => {
+	await import('@/views/StudioView.vue');
+};
+
 /** Where this browser keeps the channel it remembers as the signed-in viewer's. */
 const KEY = `streamy.own-channel.${ownProfile().id}`;
 const PROFILE = [HTTP_OK, ownProfile()] as const;
@@ -52,6 +61,7 @@ const onceShown = async (
 
 describe("upload page, its draft refused as not the viewer's", () => {
 	it('takes the viewer back to the studio, which asks which channel is theirs and says why', async () => {
+		await loadStudio();
 		claimWrongly();
 		const visit = await visitAs(true, '/studio/upload', {
 			'/categories': [[HTTP_OK, { items: [] }]],
@@ -67,6 +77,7 @@ describe("upload page, its draft refused as not the viewer's", () => {
 	});
 
 	it('still goes back to the studio when the profile cannot be read to forget the channel', async () => {
+		await loadStudio();
 		claimWrongly();
 		const { wrapper } = await mountUpload({ '/videos': [REFUSED] });
 		await startUpload(wrapper);
@@ -81,6 +92,7 @@ describe("upload page, its draft refused as not the viewer's", () => {
 
 describe("upload page, its session refused as not the viewer's", () => {
 	it('stops an upload under way, and goes without asking to leave', async () => {
+		await loadStudio();
 		claimWrongly();
 		const mounted = await mountUpload({
 			'/videos': [[HTTP_CREATED, { video: DRAFT, upload: BARE_SESSION }]],
@@ -94,6 +106,7 @@ describe("upload page, its session refused as not the viewer's", () => {
 	});
 
 	it('takes the viewer back when carrying on an upload this browser started', async () => {
+		await loadStudio();
 		claimWrongly();
 		keepPendingUpload(VIDEO_ID, UPLOAD_ID, FILE);
 		const mounted = await mountUpload({ [UPLOAD_PATH]: [REFUSED], ...PROFILES }, VIDEO_ID);
