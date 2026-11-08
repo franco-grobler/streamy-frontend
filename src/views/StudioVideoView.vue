@@ -3,6 +3,7 @@ import { RouterLink } from 'vue-router';
 
 import DeleteVideo from '@/components/DeleteVideo.vue';
 import PageProblem from '@/components/PageProblem.vue';
+import VideoCaptions from '@/components/VideoCaptions.vue';
 import VideoDetailsForm from '@/components/VideoDetailsForm.vue';
 import VideoPublishing from '@/components/VideoPublishing.vue';
 import VideoThumbnails from '@/components/VideoThumbnails.vue';
@@ -31,6 +32,7 @@ const { state, reload, video, save } = useStudioVideo(() => id);
 			</p>
 			<VideoDetailsForm :key="video.id" :video="video" @saved="save" />
 			<VideoThumbnails :video-id="video.id" />
+			<VideoCaptions :video-id="video.id" />
 			<VideoPublishing :key="video.id" :video="video" @saved="save" />
 			<DeleteVideo :video="video" />
 		</template>

@@ -13,6 +13,7 @@ import type {
 	GetVideoResponse,
 	GetVideoStatsResponse,
 	GetVideoTranscodeStatusResponse,
+	ListCaptionsResponse,
 } from '@/api/generated';
 
 /** One item of a page the API returns: a feed's video, a list's comment, an inbox's notification. */
@@ -32,6 +33,9 @@ export type Channel = GetChannelResponse;
 
 /** Everything a player needs to start: the stream's signed URLs, caption tracks, length and where the viewer left off. */
 export type Playback = GetPlaybackResponse;
+
+/** One of a video's caption tracks: its language, its label, and whether it was made automatically. */
+export type CaptionTrack = ItemOf<ListCaptionsResponse>;
 
 /** A comment, top-level or a reply, with its author's display fields when they could be fetched. */
 export type Comment = ItemOf<ListCommentsResponse>;

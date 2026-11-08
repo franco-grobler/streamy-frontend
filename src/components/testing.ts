@@ -1,9 +1,9 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { vi } from 'vitest';
 
-import { HTTP_OK } from '@/api/testing/http';
+import { HTTP_CREATED, HTTP_OK } from '@/api/testing/http';
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
-import { type Routes, stubFetch } from '@/api/testing/stub-fetch';
+import { type Answer, type Routes, stubFetch } from '@/api/testing/stub-fetch';
 
 /** Fires `event` on what `selector` finds in `wrapper`, and lets what that asks the API settle. */
 const fire = async (wrapper: Pick<VueWrapper, 'get'>, selector: string, event: string): Promise<void> => {
@@ -91,14 +91,19 @@ export const chooseAndSend = async (wrapper: VueWrapper, selector: string, file:
 };
 
 /**
- * As mountWithApi, with object storage, which files go to through their pre-signed URLs, taking the first `uploads`
- * sent to it.
+ * Mounts a section of a video's edit page with `mounting`. The API answers `path`, where the section lists what it
+ * shows, with the lists it is given in turn, and the rest from the routes it is given; object storage, which files go
+ * to through their pre-signed URLs, takes the first one sent to it.
  */
-export const mountWithStorage = async (
-	routes: Routes,
-	mounting: () => VueWrapper,
-	uploads = 1,
-): Promise<MountedWithApi> => {
-	vi.stubGlobal('fetch', stubFetch(...Array.from({ length: uploads }, () => [HTTP_OK] as const)).fetch);
-	return mountWithApi(routes, mounting);
-};
+export const sectionMount =
+	(path: string, mounting: () => VueWrapper) =>
+	async (lists: readonly Answer[], routes: Routes = {}): Promise<MountedWithApi> => {
+		vi.stubGlobal('fetch', stubFetch([HTTP_OK]).fetch);
+		return mountWithApi({ [path]: lists, ...routes }, mounting);
+	};
+
+/** The API's answer to a request for somewhere to send a file: a pre-signed PUT to storage, for the object `key`. */
+export const storageTarget = (key: string): Answer => [
+	HTTP_CREATED,
+	{ key, url: `https://storage.test/${key}`, method: 'PUT', headers: {}, expiresAt: '2099-01-01T00:00:00Z' },
+];

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+	zCreateCaptionBody,
 	zCreateChannelBody,
 	zCreateCommentBody,
 	zCreatePlaylistBody,
@@ -98,3 +99,12 @@ export const checkNewVideo = checkAgainst<VideoField>(zCreateVideoBody.pick({ ti
 
 /** Throws a RefusedFieldsError when the API would refuse an edited video's title, saying what it needs. */
 export const checkVideoDetails = checkAgainst<VideoField>(zUpdateVideoBody.pick({ title: true }));
+
+/** A field of a new caption track that the viewer types. */
+export type CaptionField = 'language' | 'label';
+
+/**
+ * Throws a RefusedFieldsError when the API would refuse a new caption track's language or name, saying what each field
+ * at fault needs: its file is checked as it is sent.
+ */
+export const checkCaption = checkAgainst<CaptionField>(zCreateCaptionBody.pick({ language: true, label: true }));

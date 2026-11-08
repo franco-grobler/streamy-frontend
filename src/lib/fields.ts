@@ -91,5 +91,18 @@ export const VIDEO_FIELDS = {
 	tags: { name: 'tags', autocomplete: 'off', optional: true },
 } as const satisfies Record<string, FieldInput>;
 
+/** A caption track's fields, with the API's limits on each (the `createCaption` request body). */
+export const CAPTION_FIELDS = {
+	// A BCP 47 tag, such as en or pt-BR: a language, then any subtags.
+	language: { ...PREFERENCE_FIELDS.language, autocomplete: 'off', pattern: '[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*' },
+	label: { name: 'label', autocomplete: 'off', maxlength: 100, optional: true },
+} as const satisfies Record<string, FieldInput>;
+
+/** What each typed field of a new caption track needs when the API would refuse it outright. */
+export const CAPTION_NEEDS = {
+	language: 'Enter its language tag, such as en or pt-BR.',
+	label: 'Keep the name to 100 characters.',
+} as const;
+
 /** What each field of a playlist needs when the API would refuse it outright: in practice a title of only spaces. */
 export const PLAYLIST_NEEDS = { title: 'Enter a title.', visibility: 'Choose who can see it.' } as const;

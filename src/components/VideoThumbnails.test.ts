@@ -1,10 +1,9 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
-import { HTTP_CREATED, HTTP_FORBIDDEN, HTTP_OK, listing, UNAVAILABLE } from '@/api/testing/http';
-import type { MountedWithApi } from '@/api/testing/mount-with-api';
-import type { Answer, Routes } from '@/api/testing/stub-fetch';
-import { chooseAndSend, mountWithStorage, pressButton, submitForm, tryAgain } from '@/components/testing';
+import { HTTP_FORBIDDEN, HTTP_OK, listing, UNAVAILABLE } from '@/api/testing/http';
+import type { Routes } from '@/api/testing/stub-fetch';
+import { chooseAndSend, pressButton, sectionMount, storageTarget, submitForm, tryAgain } from '@/components/testing';
 import VideoThumbnails from '@/components/VideoThumbnails.vue';
 import { RouteName } from '@/router/routes';
 import { formProblem, mountWithSession } from '@/session/testing';
@@ -26,16 +25,7 @@ const thumbnail = (kind: 'generated' | 'uploaded', selected: boolean): object =>
 });
 const GENERATED = listing(thumbnail('generated', true));
 const UPLOADED = listing(thumbnail('generated', false), thumbnail('uploaded', true));
-const TARGET: Answer = [
-	HTTP_CREATED,
-	{
-		key: KEY,
-		url: `https://storage.test/${KEY}`,
-		method: 'PUT',
-		headers: { 'Content-Type': 'image/jpeg' },
-		expiresAt: AT,
-	},
-];
+const TARGET = storageTarget(KEY);
 
 /** The API taking an image as the thumbnail: where to send it, then making it the one shown. */
 const changing = (): Routes => ({
@@ -56,12 +46,7 @@ const afterRetry = async (wrapper: VueWrapper): Promise<readonly [boolean, strin
 	return [failed, shownUrl(wrapper)];
 };
 
-/**
- * The thumbnail section, the API listing the video's thumbnails as `listed` says in turn and answering the rest from
- * `more`, and storage taking whatever is sent.
- */
-const mountSection = async (listed: readonly Answer[], more: Routes = {}): Promise<MountedWithApi> =>
-	mountWithStorage({ [LIST_PATH]: listed, ...more }, () => mount(VideoThumbnails, { props: { videoId: VIDEO_ID } }));
+const mountSection = sectionMount(LIST_PATH, () => mount(VideoThumbnails, { props: { videoId: VIDEO_ID } }));
 
 describe('video thumbnails', () => {
 	it('shows the thumbnail made from the video, with nothing to go back to', async () => {
