@@ -6,10 +6,9 @@ import { useApi } from '@/api/plugin';
 import type { Playlist, PlaylistItem } from '@/api/types';
 import { useAsync } from '@/composables/use-async';
 import { placeIn, type PlaylistPlace } from '@/lib/playlist-place';
+import { MAX_PAGE_SIZE, readPages } from '@/lib/read-pages';
 import { watchLocation } from '@/router/locations';
 
-/** The most items one request may ask for: the API's ceiling. */
-const PAGE_LIMIT = 100;
 /** The most pages read after the first, so a vast playlist cannot hold the page up: past them, there is no next. */
 const MAX_MORE_PAGES = 10;
 
@@ -20,28 +19,19 @@ interface WholePlaylist {
 	readonly items: readonly PlaylistItem[];
 }
 
-/** Where the rest of a playlist starts: its id, the cursor after the pages read, and how many more may be read. */
-interface Rest {
-	readonly id: string;
-	readonly cursor: string | undefined;
-	readonly pagesLeft: number;
-}
-
-/** The items after the pages read so far, a page at a time. */
-const itemsAfter = async (calls: PlaylistCalls, { id, cursor, pagesLeft }: Rest): Promise<readonly PlaylistItem[]> => {
-	if (cursor === undefined || pagesLeft === 0) {
-		return [];
-	}
-	const page = await calls.listPlaylistItems(id, { cursor, limit: PAGE_LIMIT });
-	return [...page.items, ...(await itemsAfter(calls, { id, cursor: page.nextCursor, pagesLeft: pagesLeft - 1 }))];
-};
-
 const loadWhole = async (calls: PlaylistCalls, id: string | undefined): Promise<WholePlaylist | undefined> => {
 	if (id === undefined) {
 		return undefined;
 	}
 	const { playlist, items } = await calls.getPlaylist(id);
-	const rest = await itemsAfter(calls, { id, cursor: items.nextCursor, pagesLeft: MAX_MORE_PAGES });
+	const rest =
+		items.nextCursor === undefined
+			? []
+			: await readPages(
+					async (query) => calls.listPlaylistItems(id, { ...query, limit: MAX_PAGE_SIZE }),
+					MAX_MORE_PAGES,
+					items.nextCursor,
+				);
 	return { playlist, items: [...items.items, ...rest] };
 };
 

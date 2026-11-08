@@ -8,3 +8,6 @@ export const watchLocation = (videoId: string, playlistId?: string): RouteLocati
 	params: { id: videoId },
 	query: playlistId === undefined ? {} : { list: playlistId },
 });
+
+/** The sign-in page, coming back to `next` (a path within the app) once signed in. */
+export const signInLocation = (next: string): RouteLocationRaw => ({ name: RouteName.SignIn, query: { next } });

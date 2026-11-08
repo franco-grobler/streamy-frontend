@@ -31,3 +31,11 @@ export const CHANNEL_FIELDS = {
 	},
 	title: { name: 'title', autocomplete: 'off', maxlength: 100 },
 } as const satisfies Record<string, FieldInput>;
+
+/** A playlist's fields, with the API's limits on each (the `createPlaylist` and `updatePlaylist` request bodies). */
+export const PLAYLIST_FIELDS = {
+	title: { name: 'title', autocomplete: 'off', maxlength: 150 },
+} as const satisfies Record<string, FieldInput>;
+
+/** What each field of a playlist needs when the API would refuse it outright: in practice a title of only spaces. */
+export const PLAYLIST_NEEDS = { title: 'Enter a title.', visibility: 'Choose who can see it.' } as const;

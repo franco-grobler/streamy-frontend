@@ -3,9 +3,9 @@ import { computed, watchEffect } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
 
 import type { Category } from '@/api/types';
+import LoadFailure from '@/components/LoadFailure.vue';
 import QueryChoices from '@/components/QueryChoices.vue';
 import VideoCard from '@/components/VideoCard.vue';
-import { failureMessage } from '@/composables/use-form';
 import { useTrending } from '@/composables/use-trending';
 import type { DeepReadonly } from '@/lib/deep-readonly';
 import { RouteName } from '@/router/routes';
@@ -53,10 +53,7 @@ const now = new Date();
 <template>
 	<QueryChoices v-if="choices" label="Categories" :choices="choices" />
 	<p v-if="state.status === 'loading'" role="status">Loading trending videos…</p>
-	<div v-else-if="state.status === 'error'" class="notice" role="alert">
-		<p>{{ failureMessage('Trending videos could not be loaded', state.error) }}</p>
-		<button type="button" @click="tryAgain">Try again</button>
-	</div>
+	<LoadFailure v-else-if="state.status === 'error'" what="Trending videos" :error="state.error" @retry="tryAgain" />
 	<template v-else>
 		<!-- A shared link to a category the page can't tell apart says so, rather than passing all of trending off as it. -->
 		<p v-if="state.data.shown.kind === 'unknown'" class="notice" role="status">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Video, VideoStats } from '@/api/types';
 import ChannelByline from '@/components/ChannelByline.vue';
+import SaveVideo from '@/components/SaveVideo.vue';
 import { formatAge, formatLikes, formatViews } from '@/lib/format';
 
 const { video, counts } = defineProps<{
@@ -14,7 +15,10 @@ const now = new Date();
 
 <template>
 	<h1 id="watch-title" class="long-title">{{ video.title }}</h1>
-	<ChannelByline :channel-id="video.channelId" />
+	<div class="byline-row cluster">
+		<ChannelByline :channel-id="video.channelId" />
+		<SaveVideo :video-id="video.id" />
+	</div>
 	<section class="about well" aria-label="About this video">
 		<p class="meta facts">
 			<span v-if="counts">{{ formatViews(counts.views) }}</span>
@@ -26,6 +30,10 @@ const now = new Date();
 </template>
 
 <style scoped>
+.byline-row {
+	justify-content: space-between;
+}
+
 .about {
 	gap: var(--space-2);
 	padding: var(--space-4);

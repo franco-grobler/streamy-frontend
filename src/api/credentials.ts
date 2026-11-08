@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { zCreateChannelBody, zCreateTokenBody, zRegisterBody } from '@/api/generated/zod.gen';
+import { zCreateChannelBody, zCreatePlaylistBody, zCreateTokenBody, zRegisterBody } from '@/api/generated/zod.gen';
 import { RefusedFieldsError } from '@/api/refused-fields-error';
 
 /**
@@ -15,6 +15,9 @@ export type AccountField = 'displayName' | 'username' | 'password';
 
 /** A field of a new channel. */
 export type ChannelField = 'handle' | 'title';
+
+/** A field of a playlist, as it is made or changed. */
+export type PlaylistField = 'title' | 'visibility';
 
 /** A request body's schema, as far as a check needs it: something that parses a body and says what it found wrong. */
 interface BodySchema {
@@ -46,3 +49,6 @@ export const checkRegistrable = checkAgainst<AccountField>(zRegisterBody);
 
 /** Throws a RefusedFieldsError when the API would refuse to create a channel, saying what each field at fault needs. */
 export const checkChannel = checkAgainst<ChannelField>(zCreateChannelBody);
+
+/** Throws a RefusedFieldsError when the API would refuse a playlist's details, saying what each field at fault needs. */
+export const checkPlaylist = checkAgainst<PlaylistField>(zCreatePlaylistBody);

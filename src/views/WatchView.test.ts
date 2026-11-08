@@ -16,8 +16,8 @@ const VIDEO_PATH = `/videos/${VIDEO_ID}`;
 const STATS_PATH = `/videos/${VIDEO_ID}/stats`;
 const CHANNEL_PATH = `/channels/${channel().id}`;
 
-/** The player, the comments and up next have their own tests, and ask for their own data: here they are stand-ins. */
-const PLAYER_STUB = { VideoPlayer: true, VideoComments: true, UpNext: true };
+/** The player, the comments, up next and saving have their own tests, and ask for their own data: here, stand-ins. */
+const PLAYER_STUB = { VideoPlayer: true, VideoComments: true, UpNext: true, SaveVideo: true };
 
 /** Every request the page makes for a video, answered. */
 const answered = (id = VIDEO_ID): Routes => ({

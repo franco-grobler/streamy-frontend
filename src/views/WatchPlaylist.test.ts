@@ -66,7 +66,7 @@ const watchWithin = async (position: number, routes: Routes): Promise<Watching> 
 	const mounted = await mountWithApi(routes, () =>
 		mount(WatchView, {
 			props: { id, list: PLAYLIST_ID },
-			global: { plugins: [router], stubs: { VideoPlayer: true, VideoComments: true, UpNext: true } },
+			global: { plugins: [router], stubs: { VideoPlayer: true, VideoComments: true, UpNext: true, SaveVideo: true } },
 		}),
 	);
 	return { ...mounted, router };
