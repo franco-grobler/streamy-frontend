@@ -22,6 +22,7 @@ export const RouteName = {
 	YourPlaylists: 'your-playlists',
 	NotificationSettings: 'notification-settings',
 	AccountSettings: 'account-settings',
+	Studio: 'studio',
 	NotFound: 'not-found',
 } as const;
 
@@ -166,6 +167,12 @@ export const routes: readonly RouteRecordRaw[] = [
 		name: RouteName.AccountSettings,
 		component: async () => import('@/views/AccountSettingsView.vue'),
 		meta: { title: 'Account settings', requiresSignIn: true },
+	},
+	{
+		path: '/studio',
+		name: RouteName.Studio,
+		component: async () => import('@/views/StudioView.vue'),
+		meta: { title: 'Studio', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

@@ -18,10 +18,17 @@ h3,
 	letter-spacing: var(--tracking-display);
 	line-height: var(--leading-tight);
 	text-wrap: balance;
+
+	/*
+	 * A word wider than its column, such as a channel's long name, is hyphenated where the browser can, and broken where
+	 * it cannot, rather than pushing the page sideways: "anywhere", unlike "break-word", also lets a grid column shrink.
+	 */
+	overflow-wrap: anywhere;
+	hyphens: auto;
 }
 
 h1 {
-	font-size: var(--text-4xl);
+	font-size: var(--text-page-title);
 }
 
 h2 {

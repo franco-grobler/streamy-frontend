@@ -1,11 +1,12 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Router } from 'vue-router';
 
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { mountWithApi } from '@/api/testing/mount-with-api';
 import { type Answer, paramsOf } from '@/api/testing/stub-fetch';
 import SearchBox from '@/components/SearchBox.vue';
+import { fakeTimeouts } from '@/composables/testing';
 import { routerAt } from '@/router/testing';
 
 const PAUSE_MS = 200;
@@ -31,10 +32,7 @@ interface Box {
  * with `answers` in turn, on a fake clock for the pause.
  */
 const mountBox = async (...answers: readonly Answer[]): Promise<Box> => {
-	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-	onTestFinished(() => {
-		vi.useRealTimers();
-	});
+	fakeTimeouts();
 	const router = await routerAt('/search?q=rye');
 	const { wrapper, sentRequests } = await mountWithApi({ '/search/suggest': answers }, () =>
 		mount(SearchBox, { global: { plugins: [router] }, attachTo: document.body }),

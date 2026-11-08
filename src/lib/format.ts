@@ -43,6 +43,16 @@ const monthYear = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeri
 /** When a channel was made: `Joined October 2024`. */
 export const formatJoined = (iso: string): string => `Joined ${monthYear.format(new Date(iso))}`;
 
+const dateTime = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
+
+/** A moment as the reader's language writes a date and time: `2 Nov 2026, 18:00`. */
+export const formatDateTime = (iso: string): string => dateTime.format(new Date(iso));
+
+const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 });
+
+/** A share, from 0 to 1, as a percentage: `42%`. */
+export const formatPercent = (share: number): string => percent.format(Math.min(1, Math.max(0, share)));
+
 /** Each unit and how many seconds it holds, largest first: an age is told in the largest unit it fills. */
 const UNITS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
 	['year', SECONDS_PER_YEAR],

@@ -9,8 +9,15 @@ const fire = async (wrapper: Pick<VueWrapper, 'get'>, selector: string, event: s
 /** Presses "Try again" on a page's failure notice, and lets the request it makes settle. */
 export const tryAgain = async (wrapper: VueWrapper): Promise<void> => fire(wrapper, '[role="alert"] button', 'click');
 
-/** Submits a component's form, and lets what that sends settle. */
-export const submitForm = async (wrapper: VueWrapper): Promise<void> => fire(wrapper, 'form', 'submit');
+/** Fills in a component's form fields with `values`, by name, submits the form, and lets what that sends settle. */
+export const submitForm = async (wrapper: VueWrapper, values: Readonly<Record<string, string>> = {}): Promise<void> => {
+	await Promise.all(
+		Object.entries(values).map(async ([name, value]: Readonly<[string, string]>) =>
+			wrapper.get(`[name="${name}"]`).setValue(value),
+		),
+	);
+	await fire(wrapper, 'form', 'submit');
+};
 
 /** The value of a component's form field named `name`. */
 export const valueOf = (wrapper: VueWrapper, name: string): string =>

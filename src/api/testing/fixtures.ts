@@ -191,3 +191,19 @@ export const viewerPreferences = (): ViewerPreferences => ({
 	defaultQuality: '720p',
 	defaultPlaybackRate: 1.5,
 });
+
+/** The fixture channel's video number `index`, as its creator sees it in the studio, in `status`. */
+export const studioVideo = (
+	index: number,
+	status: Video['status'],
+	visibility: Video['visibility'] = 'public',
+): Video => {
+	const { publishedAt, ...record } = video(`7a8b9c0d-1e2f-4a3b-8c4d-00000000000${String(index)}`);
+	return {
+		...record,
+		title: `Video ${String(index)}`,
+		status,
+		visibility,
+		...(status === 'published' ? { publishedAt } : {}),
+	};
+};

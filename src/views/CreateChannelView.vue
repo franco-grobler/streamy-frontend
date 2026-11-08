@@ -3,10 +3,10 @@ import { shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { type ChannelField, checkChannel } from '@/api/credentials';
-import { useApi } from '@/api/plugin';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
 import { nextPageFailed, useFieldErrors, useSubmission } from '@/composables/use-form';
+import { useCreateOwnChannel } from '@/composables/use-own-channel';
 import { asHandle, channelRefusal, type HandleRefusal } from '@/lib/channel-handle';
 import { CHANNEL_FIELDS } from '@/lib/fields';
 import { RouteName } from '@/router/routes';
@@ -28,7 +28,7 @@ const REFUSALS: Readonly<Record<HandleRefusal, string>> = {
 /** What each field the API would refuse outright needs: in practice a name of nothing but spaces. */
 const NEEDED: Readonly<Record<ChannelField, string>> = { handle: REFUSALS.invalid, title: 'Enter a channel name.' };
 
-const api = useApi();
+const createOwnChannel = useCreateOwnChannel();
 const router = useRouter();
 
 const handle = shallowRef('');
@@ -43,21 +43,21 @@ const report = (error: unknown): string | undefined => {
 		return nextPageFailed('Your channel is made');
 	}
 	const refusal = channelRefusal(error);
+	if (refusal === undefined) {
+		return describe(error);
+	}
 	if (refusal === 'second-channel') {
 		return 'You already have a channel.';
 	}
-	if (refusal !== undefined) {
-		against('handle', REFUSALS[refusal]);
-		return undefined;
-	}
-	return describe(error);
+	against('handle', REFUSALS[refusal]);
+	return undefined;
 };
 
 const { pending, problem, submit } = useSubmission(async () => {
 	clear();
 	const channel = { handle: asHandle(handle.value), title: title.value.trim() };
 	checkChannel(channel, NEEDED);
-	made.value = await api.users.createChannel(channel);
+	made.value = await createOwnChannel(channel);
 	await router.replace(next ?? { name: RouteName.Channel, params: { handle: made.value.handle } });
 }, report);
 </script>

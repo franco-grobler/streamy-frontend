@@ -12,6 +12,7 @@ import type {
 	GetTrendingFeedResponse,
 	GetVideoResponse,
 	GetVideoStatsResponse,
+	GetVideoTranscodeStatusResponse,
 } from '@/api/generated';
 
 /** One item of a page the API returns: a feed's video, a list's comment, an inbox's notification. */
@@ -72,3 +73,6 @@ export type OwnProfile = GetOwnProfileResponse;
 
 /** How the signed-in viewer likes to watch: language, region, restricted mode, autoplay, quality and speed. */
 export type ViewerPreferences = GetPreferencesResponse;
+
+/** How far a video's encoding has got: queued, under way with its progress, done, or failed and why. */
+export type TranscodeJob = GetVideoTranscodeStatusResponse;
