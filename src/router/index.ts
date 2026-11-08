@@ -8,6 +8,7 @@ import {
 } from 'vue-router';
 
 import { localPath } from '@/router/local-path';
+import { signInLocation } from '@/router/locations';
 import { RouteName, routes } from '@/router/routes';
 import type { Session } from '@/session/session';
 
@@ -55,7 +56,7 @@ export const createAppRouter = (
 	const router = createRouter({ history, routes });
 	router.beforeEach(async (to) => {
 		if (to.meta.requiresSignIn === true) {
-			return (await isSignedIn(session)) || { name: RouteName.SignIn, query: { next: to.fullPath } };
+			return (await isSignedIn(session)) || signInLocation(to.fullPath);
 		}
 		// Someone already signed in has no use for signing in or making an account: on to where that would have led.
 		if (to.meta.signedOutOnly === true && (await isSignedIn(session))) {
@@ -74,7 +75,7 @@ export const createAppRouter = (
 		watch(session.signedIn, (signedIn) => {
 			const { meta, fullPath } = router.currentRoute.value;
 			if (!signedIn && meta.requiresSignIn === true) {
-				void router.replace({ name: RouteName.SignIn, query: { next: fullPath } });
+				void router.replace(signInLocation(fullPath));
 			}
 		});
 	}

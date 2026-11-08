@@ -28,40 +28,29 @@ const describedBy = computed((): string | undefined => {
 	return ids.length === 0 ? undefined : ids.join(' ');
 });
 
-/** What the input and the text area have alike, besides what may be left out. */
-const shared = computed(() => ({ id, name: input.name, required: input.optional !== true }));
-const invalid = computed(() => (errors.length > 0 ? 'true' : undefined));
+/** What the field's control has, whether it is a line or a textarea. */
+const attributes = computed(() => ({
+	id,
+	class: 'field',
+	name: input.name,
+	autocomplete: input.autocomplete,
+	minlength: input.minlength,
+	maxlength: input.maxlength,
+	autocapitalize: input.plain === true ? 'none' : undefined,
+	spellcheck: input.plain === true ? false : undefined,
+	'aria-invalid': errors.length > 0 ? ('true' as const) : undefined,
+	'aria-describedby': describedBy.value,
+	required: input.optional !== true,
+}));
 </script>
 
 <template>
 	<div class="form-field">
 		<label class="field-label" :for="id">{{ label }}</label>
 		<p v-if="hint" :id="hintId" class="secondary">{{ hint }}</p>
-		<textarea
-			v-if="input.multiline === true"
-			v-model="value"
-			class="field"
-			rows="4"
-			v-bind="shared"
-			:maxlength="input.maxlength"
-			:aria-invalid="invalid"
-			:aria-describedby="describedBy"
-		/>
-		<input
-			v-else
-			v-model="value"
-			class="field"
-			v-bind="shared"
-			:maxlength="input.maxlength"
-			:aria-invalid="invalid"
-			:aria-describedby="describedBy"
-			:type="input.type ?? 'text'"
-			:autocomplete="input.autocomplete"
-			:minlength="input.minlength"
-			:pattern="input.pattern"
-			:autocapitalize="input.plain === true ? 'none' : undefined"
-			:spellcheck="input.plain === true ? false : undefined"
-		/>
+		<!-- A field of more than one line is a textarea; any other, an input of its type. -->
+		<textarea v-if="input.lines !== undefined" v-model="value" v-bind="attributes" :rows="input.lines" />
+		<input v-else v-model="value" v-bind="attributes" :type="input.type ?? 'text'" :pattern="input.pattern" />
 		<p v-if="errors.length > 0" :id="errorId" class="field-error">{{ errors.join(' ') }}</p>
 	</div>
 </template>

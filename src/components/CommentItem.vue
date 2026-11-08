@@ -47,6 +47,10 @@ const { comment, now, replyingTo } = defineProps<{
 					<span>{{ formatLikes(comment.likes) }}</span>
 					<span v-if="comment.replyCount">{{ formatReplies(comment.replyCount) }}</span>
 				</p>
+				<p v-if="comment.state === 'held'" class="secondary">
+					Held for review: the channel sees it before anyone else does.
+				</p>
+				<slot name="actions" />
 			</div>
 		</template>
 	</article>

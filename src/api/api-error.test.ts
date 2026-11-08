@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { ApiError, fieldErrors, isConflict, isNotFound, isUnauthorized } from '@/api/api-error';
+import { ApiError, fieldErrors, isConflict, isForbidden, isNotFound, isUnauthorized } from '@/api/api-error';
 import {
 	HTTP_BAD_REQUEST,
 	HTTP_CONFLICT,
+	HTTP_FORBIDDEN,
 	HTTP_NOT_FOUND,
 	HTTP_UNAUTHORIZED,
 	HTTP_UNAVAILABLE,
@@ -12,6 +13,7 @@ import {
 describe.each([
 	{ check: 'isNotFound', is: isNotFound, status: HTTP_NOT_FOUND },
 	{ check: 'isUnauthorized', is: isUnauthorized, status: HTTP_UNAUTHORIZED },
+	{ check: 'isForbidden', is: isForbidden, status: HTTP_FORBIDDEN },
 	{ check: 'isConflict', is: isConflict, status: HTTP_CONFLICT },
 ] as const)('$check', ({ is, status }) => {
 	it('is true for its status from the API', () => {

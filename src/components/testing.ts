@@ -44,6 +44,13 @@ export const SESSION_CONTROLS = { SubscribeButton: true, VideoRating: true, Save
 /** The parts of the watch page that have their own tests and make their own requests, stubbed for the page's tests. */
 export const WATCH_PAGE_PARTS = { VideoPlayer: true, VideoComments: true, UpNext: true, ...SESSION_CONTROLS } as const;
 
+/** Types `text` into the one text area there is, sends its form, and lets the request that makes settle. */
+export const submitText = async (wrapper: VueWrapper, text: string): Promise<void> => {
+	await wrapper.get('textarea').setValue(text);
+	await wrapper.get('form').trigger('submit');
+	await flushPromises();
+};
+
 /** Presses the list's "Show more" button, and lets the next page settle. */
 export const showMore = async (wrapper: VueWrapper): Promise<void> => {
 	await wrapper.get('button.more').trigger('click');

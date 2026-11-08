@@ -2,15 +2,17 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import { comment, video } from '@/api/testing/fixtures';
-import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
+import { HTTP_CREATED, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Answer } from '@/api/testing/stub-fetch';
-import { showMore } from '@/components/testing';
+import { showMore, submitText } from '@/components/testing';
 import VideoComments from '@/components/VideoComments.vue';
-import { memoryRouter, mountWithApiAndRouter } from '@/router/testing';
+import { memoryRouter } from '@/router/testing';
+import { mountWithSession, signedOutPlugin } from '@/session/testing';
 
 const VIDEO_ID = video().id;
 const COMMENTS_PATH = `/videos/${VIDEO_ID}/comments`;
+const WATCH_PATH = `/watch/${VIDEO_ID}`;
 
 /** A page with one comment, `text`, followed by another page when `nextCursor` is given. */
 const page = (text: string, nextCursor?: string): Answer => [
@@ -29,7 +31,7 @@ interface Mounted {
  * document, so focus can move.
  */
 const mountComments = async (...answers: readonly Answer[]): Promise<Mounted> => {
-	const { wrapper, sentRequests } = await mountWithApiAndRouter({ [COMMENTS_PATH]: answers }, () =>
+	const { wrapper, sentRequests } = await mountWithSession({ [COMMENTS_PATH]: answers }, { path: WATCH_PATH }, () =>
 		mount(VideoComments, { props: { videoId: VIDEO_ID }, attachTo: document.body }),
 	);
 	return {
@@ -46,11 +48,11 @@ const press = async (wrapper: VueWrapper): Promise<void> => {
 const textsOf = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('.text').map((text) => text.text());
 
 describe('video comments', () => {
-	it('says it is loading until the first comments arrive', () => {
+	it('says it is loading until the first comments arrive', async () => {
 		const { plugin } = stubApi({ [COMMENTS_PATH]: [page('First')] });
 		const wrapper = mount(VideoComments, {
 			props: { videoId: VIDEO_ID },
-			global: { plugins: [plugin, memoryRouter()] },
+			global: { plugins: [plugin, memoryRouter(), await signedOutPlugin()] },
 		});
 		expect(wrapper.get('[role="status"]').text()).toBe('Loading comments…');
 	});
@@ -65,7 +67,7 @@ describe('video comments', () => {
 
 	it('says so when there are no comments', async () => {
 		const { wrapper } = await mountComments([HTTP_OK, { items: [] }]);
-		expect(wrapper.get('h2 + p').text()).toBe('No comments yet.');
+		expect(wrapper.text()).toContain('No comments yet.');
 	});
 
 	it('shows more on "Show more comments", from where the last page ended', async () => {
@@ -138,5 +140,43 @@ describe('video comments, and keyboard focus', () => {
 		await flushPromises();
 
 		expect(document.activeElement).toBe(document.body);
+	});
+});
+
+const POSTED = comment('7e57c0de-0000-4c19-9e8f-0a1b2c3d4e5f', 'Mine.');
+
+describe('video comments, posting', () => {
+	it('asks a signed-out viewer to sign in to comment, and to come back here after', async () => {
+		const { wrapper } = await mountWithSession(
+			{ [COMMENTS_PATH]: [page('First')] },
+			{ path: WATCH_PATH, signedIn: false },
+			() => mount(VideoComments, { props: { videoId: VIDEO_ID } }),
+		);
+
+		expect(wrapper.find('form').exists()).toBe(false);
+		expect(wrapper.get('h2 + p a').attributes('href')).toBe(`/sign-in?next=${WATCH_PATH}`);
+	});
+
+	it('forgets what was posted once the video changes', async () => {
+		const { wrapper } = await mountComments(page('First'), [HTTP_CREATED, POSTED]);
+		await submitText(wrapper, 'Mine.');
+		await wrapper.setProps({ videoId: '0f1e2d3c-4b5a-4968-8778-695a4b3c2d1e' });
+		await flushPromises();
+
+		expect(textsOf(wrapper)).toStrictEqual([]);
+	});
+
+	it('shows a posted comment first, and once, when a later page brings it again', async () => {
+		const { wrapper } = await mountComments(
+			page('First', 'after-first'),
+			[HTTP_CREATED, POSTED],
+			[HTTP_OK, { items: [POSTED] }],
+		);
+		await submitText(wrapper, '  Mine.  ');
+		expect(textsOf(wrapper)).toStrictEqual(['Mine.', 'First']);
+		expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('');
+
+		await press(wrapper);
+		expect(textsOf(wrapper)).toStrictEqual(['Mine.', 'First']);
 	});
 });

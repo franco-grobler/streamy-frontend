@@ -7,10 +7,21 @@ import CommentItem from '@/components/CommentItem.vue';
 import PagedList from '@/components/PagedList.vue';
 import { usePages } from '@/composables/use-pages';
 
-const { comment, now } = defineProps<{
+const {
+	comment,
+	now,
+	added = [],
+} = defineProps<{
 	/** The top-level comment the replies hang from. */
 	comment: Comment;
 	now: Date;
+	/** Replies the viewer posted since the thread opened, after those loaded. */
+	added?: readonly Comment[];
+}>();
+
+const emit = defineEmits<{
+	/** The viewer asked to answer `reply`. */
+	reply: [reply: Comment];
 }>();
 
 const api = useApi();
@@ -25,7 +36,7 @@ const pages = usePages(
  */
 const handles = computed(() => {
 	const known = new Map<string, string>();
-	for (const entry of [comment, ...pages.items.value]) {
+	for (const entry of [comment, ...pages.items.value, ...added]) {
 		if (entry.author !== undefined) {
 			known.set(entry.authorChannelId, entry.author.handle);
 		}
@@ -35,13 +46,17 @@ const handles = computed(() => {
 </script>
 
 <template>
-	<PagedList :pages="pages" noun="replies" quiet>
+	<PagedList :pages="pages" noun="replies" :added="added" quiet>
 		<template #item="{ item }">
 			<CommentItem
 				:comment="item"
 				:now="now"
 				:replying-to="item.replyToChannelId === undefined ? undefined : handles.get(item.replyToChannelId)"
-			/>
+			>
+				<template v-if="item.state !== 'deleted'" #actions>
+					<button type="button" class="quiet reply" @click="emit('reply', item)">Reply</button>
+				</template>
+			</CommentItem>
 		</template>
 	</PagedList>
 </template>

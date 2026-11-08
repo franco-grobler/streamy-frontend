@@ -1,6 +1,6 @@
 import { useRoute, useRouter } from 'vue-router';
 
-import { RouteName } from '@/router/routes';
+import { signInLocation } from '@/router/locations';
 import { useSession } from '@/session/plugin';
 
 /**
@@ -15,7 +15,7 @@ export const useSignInFirst = (): (() => boolean) => {
 		if (session.signedIn.value) {
 			return true;
 		}
-		void router.push({ name: RouteName.SignIn, query: { next: route.fullPath } });
+		void router.push(signInLocation(route.fullPath));
 		return false;
 	};
 };

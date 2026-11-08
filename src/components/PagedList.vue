@@ -8,6 +8,8 @@ const {
 	noun,
 	quiet = false,
 	grid = false,
+	added = [],
+	addedFirst = false,
 } = defineProps<{
 	/** The list, a page at a time, as usePages loads it. */
 	pages: Pages<TItem>;
@@ -17,6 +19,12 @@ const {
 	quiet?: boolean;
 	/** Lays the items out as the grid of video cards, not one under another. */
 	grid?: boolean;
+	/**
+	 * Items added since the list was loaded, such as comments the viewer posted: shown after the loaded ones, or before
+	 * them when `addedFirst`, and left out of any later page that brings them again.
+	 */
+	added?: readonly TItem[];
+	addedFirst?: boolean;
 }>();
 
 defineSlots<{
@@ -27,7 +35,19 @@ defineSlots<{
 }>();
 
 const list = useTemplateRef<HTMLOListElement>('list');
-const items = computed(() => pages.items.value);
+const items = computed(() => {
+	const addedIds = new Set<string>();
+	for (const item of added) {
+		addedIds.add(item.id);
+	}
+	const loaded: TItem[] = [];
+	for (const item of pages.items.value) {
+		if (!addedIds.has(item.id)) {
+			loaded.push(item);
+		}
+	}
+	return addedFirst ? [...added, ...loaded] : [...loaded, ...added];
+});
 const status = computed(() => pages.status.value);
 const hasMore = computed(() => pages.hasMore.value);
 

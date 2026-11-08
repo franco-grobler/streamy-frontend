@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import { zCreateChannelBody, zCreatePlaylistBody, zCreateTokenBody, zRegisterBody } from '@/api/generated/zod.gen';
+import {
+	zCreateChannelBody,
+	zCreateCommentBody,
+	zCreatePlaylistBody,
+	zCreateTokenBody,
+	zRegisterBody,
+} from '@/api/generated/zod.gen';
 import { RefusedFieldsError } from '@/api/refused-fields-error';
 
 /**
@@ -9,15 +15,6 @@ import { RefusedFieldsError } from '@/api/refused-fields-error';
  */
 export const couldBeCredentials = (username: string, password: string): boolean =>
 	zCreateTokenBody.safeParse({ username, password }).success;
-
-/** A field of a new account. */
-export type AccountField = 'displayName' | 'username' | 'password';
-
-/** A field of a new channel. */
-export type ChannelField = 'handle' | 'title';
-
-/** A field of a playlist, as it is made or changed. */
-export type PlaylistField = 'title' | 'visibility';
 
 /** A request body's schema, as far as a check needs it: something that parses a body and says what it found wrong. */
 interface BodySchema {
@@ -44,11 +41,26 @@ const checkAgainst =
 		);
 	};
 
+/** A field of a new account. */
+export type AccountField = 'displayName' | 'username' | 'password';
+
 /** Throws a RefusedFieldsError when the API would refuse to register an account, saying what each field at fault needs. */
 export const checkRegistrable = checkAgainst<AccountField>(zRegisterBody);
 
+/** A field of a new channel. */
+export type ChannelField = 'handle' | 'title';
+
 /** Throws a RefusedFieldsError when the API would refuse to create a channel, saying what each field at fault needs. */
 export const checkChannel = checkAgainst<ChannelField>(zCreateChannelBody);
+
+/** A field of a new comment or reply. */
+export type CommentField = 'text';
+
+/** Throws a RefusedFieldsError when the API would refuse to post a comment or reply, saying what its text needs. */
+export const checkComment = checkAgainst<CommentField>(zCreateCommentBody);
+
+/** A field of a playlist, as it is made or changed. */
+export type PlaylistField = 'title' | 'visibility';
 
 /** Throws a RefusedFieldsError when the API would refuse a playlist's details, saying what each field at fault needs. */
 export const checkPlaylist = checkAgainst<PlaylistField>(zCreatePlaylistBody);
