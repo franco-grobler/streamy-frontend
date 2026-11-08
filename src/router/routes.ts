@@ -23,6 +23,7 @@ export const RouteName = {
 	NotificationSettings: 'notification-settings',
 	AccountSettings: 'account-settings',
 	Studio: 'studio',
+	StudioUpload: 'studio-upload',
 	NotFound: 'not-found',
 } as const;
 
@@ -173,6 +174,17 @@ export const routes: readonly RouteRecordRaw[] = [
 		name: RouteName.Studio,
 		component: async () => import('@/views/StudioView.vue'),
 		meta: { title: 'Studio', requiresSignIn: true },
+	},
+	{
+		path: '/studio/upload',
+		name: RouteName.StudioUpload,
+		component: async () => import('@/views/StudioUploadView.vue'),
+		// An upload carried on after a reload names its video as ?resume=; anything but one UUID there is a new upload.
+		props: (route) => {
+			const { resume } = route.query;
+			return { resume: typeof resume === 'string' && IS_UUID.test(resume) ? resume : undefined };
+		},
+		meta: { title: 'Upload a video', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

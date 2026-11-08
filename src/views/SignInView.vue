@@ -57,7 +57,7 @@ const { pending, problem, submit } = useSubmission(async () => {
 </script>
 
 <template>
-	<section class="sign-in" aria-labelledby="sign-in-title">
+	<section class="sign-in form-page" aria-labelledby="sign-in-title">
 		<h1 id="sign-in-title">Sign in</h1>
 		<SubmitForm label="Sign in" busy-label="Signing in…" :pending="pending" :problem="problem" @submit="submit">
 			<TextField v-model="username" label="Username" :input="ACCOUNT_FIELDS.username" />
@@ -75,9 +75,3 @@ const { pending, problem, submit } = useSubmission(async () => {
 		</p>
 	</section>
 </template>
-
-<style scoped>
-.sign-in {
-	max-inline-size: var(--form-max-inline);
-}
-</style>

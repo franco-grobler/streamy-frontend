@@ -10,7 +10,7 @@ const { state, reload } = useAsync(async () => api.notifications.getNotification
 </script>
 
 <template>
-	<section class="notification-settings" aria-labelledby="notification-settings-title">
+	<section class="notification-settings form-page" aria-labelledby="notification-settings-title">
 		<h1 id="notification-settings-title">Notifications</h1>
 		<p v-if="state.status === 'loading'" role="status">Loading your settings…</p>
 		<NotificationPreferencesForm v-else-if="state.status === 'ready'" :preferences="state.data" />
@@ -23,6 +23,5 @@ const { state, reload } = useAsync(async () => api.notifications.getNotification
 /* A section, so already a grid (base.css): wider gaps, between the form and the channels. */
 .notification-settings {
 	gap: var(--space-6);
-	max-inline-size: var(--form-max-inline);
 }
 </style>

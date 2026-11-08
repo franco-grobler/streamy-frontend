@@ -5,6 +5,7 @@ import {
 	zCreateCommentBody,
 	zCreatePlaylistBody,
 	zCreateTokenBody,
+	zCreateVideoBody,
 	zRegisterBody,
 	zUpdateOwnProfileBody,
 } from '@/api/generated/zod.gen';
@@ -74,3 +75,12 @@ export type PlaylistField = 'title' | 'visibility';
 
 /** Throws a RefusedFieldsError when the API would refuse a playlist's details, saying what each field at fault needs. */
 export const checkPlaylist = checkAgainst<PlaylistField>(zCreatePlaylistBody);
+
+/** A field of a new video that the viewer types. */
+export type VideoField = 'title';
+
+/**
+ * Throws a RefusedFieldsError when the API would refuse a new video's title, saying what it needs: the rest of the body
+ * comes from the file, not the viewer.
+ */
+export const checkNewVideo = checkAgainst<VideoField>(zCreateVideoBody.pick({ title: true }));

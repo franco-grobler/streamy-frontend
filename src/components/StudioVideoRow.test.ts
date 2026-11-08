@@ -3,11 +3,12 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { studioVideo } from '@/api/testing/fixtures';
 import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer } from '@/api/testing/stub-fetch';
 import type { Video } from '@/api/types';
 import StudioVideoRow from '@/components/StudioVideoRow.vue';
 import { fakeTimeouts } from '@/composables/testing';
+import { keepPendingUpload } from '@/lib/pending-uploads';
+import { mountWithApiAndRouter } from '@/router/testing';
 
 const NOW = new Date('2026-10-30T18:00:00Z');
 const PROCESSING = studioVideo(1, 'processing');
@@ -30,10 +31,10 @@ interface Shown {
 const mountRow = async (
 	{ status, visibility = 'public', scheduledAt }: Shown,
 	...answers: readonly Answer[]
-): Promise<MountedWithApi> => {
+): ReturnType<typeof mountWithApiAndRouter> => {
 	fakeTimeouts();
 	const video = { ...studioVideo(1, status, visibility), ...(scheduledAt === undefined ? {} : { scheduledAt }) };
-	return mountWithApi({ [JOB_PATH]: answers }, () => mount(StudioVideoRow, { props: { video, now: NOW } }));
+	return mountWithApiAndRouter({ [JOB_PATH]: answers }, () => mount(StudioVideoRow, { props: { video, now: NOW } }));
 };
 
 const factsOf = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('.facts > span').map((part) => part.text());
@@ -59,6 +60,24 @@ describe('studio video row', () => {
 		expect(wrapper.get('h3').text()).toBe('Video 1');
 		expect(factsOf(wrapper)).toStrictEqual(facts);
 		expect(sentRequests()).toHaveLength(0);
+	});
+});
+
+describe('studio video row, while uploading', () => {
+	const UPLOADING = studioVideo(1, 'uploading');
+
+	it('offers to carry on an upload this browser started', async () => {
+		keepPendingUpload(UPLOADING.id, '5d6e7f80-9a1b-4c2d-8e3f-405162738495', new File(['x'], 'clip.mp4'));
+		const { wrapper } = await mountRow({ status: 'uploading' });
+
+		expect(wrapper.get('a[href^="/studio/upload"]').attributes('href')).toBe(`/studio/upload?resume=${UPLOADING.id}`);
+	});
+
+	it('offers nothing for an upload started elsewhere', async () => {
+		localStorage.clear();
+		const { wrapper } = await mountRow({ status: 'uploading' });
+
+		expect(wrapper.find('a[href^="/studio/upload"]').exists()).toBe(false);
 	});
 });
 

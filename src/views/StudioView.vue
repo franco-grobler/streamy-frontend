@@ -40,6 +40,7 @@ const notYours = async (userId: string): Promise<void> => {
 				This browser remembers this channel as yours.
 				<button type="button" class="quiet" @click="notYours(state.data.userId)">Not yours? Change channel</button>
 			</p>
+			<RouterLink class="control upload" :to="{ name: RouteName.StudioUpload }">Upload a video</RouterLink>
 			<StudioVideos :channel-id="state.data.channel.id" />
 		</template>
 		<ClaimChannel v-else :user-id="state.data.userId" :claim="claim" />
@@ -50,6 +51,10 @@ const notYours = async (userId: string): Promise<void> => {
 .studio {
 	display: grid;
 	gap: var(--space-6);
+}
+
+.upload {
+	justify-self: start;
 }
 
 .own-channel {

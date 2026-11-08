@@ -1,27 +1,21 @@
-import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { defineComponent, h, type VNode } from 'vue';
 
 import { channel, ownProfile } from '@/api/testing/fixtures';
 import { HTTP_CREATED, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer } from '@/api/testing/stub-fetch';
 import type { Channel } from '@/api/types';
-import { type NewChannel, useCreateOwnChannel } from '@/composables/use-own-channel';
+import { runComposable } from '@/composables/testing';
+import { useCreateOwnChannel } from '@/composables/use-own-channel';
 
 const KEY = `streamy.own-channel.${ownProfile().id}`;
 
 /** Creates the fixture channel, with the profile answered with `profile`; resolves to what creating it gave back. */
 const createWith = async (profile: Answer): Promise<Channel> => {
-	const created: { create?: (channel: NewChannel) => Promise<Channel> } = {};
-	const Harness = defineComponent({
-		setup: () => {
-			created.create = useCreateOwnChannel();
-			return (): VNode => h('div');
-		},
-	});
-	await mountWithApi({ '/channels': [[HTTP_CREATED, channel()]], '/users/me': [profile] }, () => mount(Harness));
-	const result = await created.create?.({ handle: '@coldwaterclub', title: 'Cold Water Club' });
+	const { result: create } = await runComposable(
+		{ '/channels': [[HTTP_CREATED, channel()]], '/users/me': [profile] },
+		useCreateOwnChannel,
+	);
+	const result = await create?.({ handle: '@coldwaterclub', title: 'Cold Water Club' });
 	return result ?? channel();
 };
 

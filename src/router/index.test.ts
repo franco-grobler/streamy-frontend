@@ -85,8 +85,8 @@ describe('createAppRouter, for other paths', () => {
 	});
 });
 
-/** The props the watch route gives its view at `path`. */
-const watchProps = (path: string): unknown => {
+/** The props the route at `path` gives its view: resolved, not navigated, so a route needing sign-in needs none. */
+const routeProps = (path: string): unknown => {
 	const { name, ...route } = resolved(path);
 	const [record] = route.matched;
 	const props = record?.props['default'];
@@ -100,7 +100,7 @@ describe('watch route', () => {
 		['no playlist', '', undefined],
 		['a list that is not a playlist id', '?list=junk', undefined],
 	])('gives the watch page the video and %s', (_case, search, list) => {
-		expect(watchProps(`/watch/6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6${search}`)).toStrictEqual({
+		expect(routeProps(`/watch/6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6${search}`)).toStrictEqual({
 			id: '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6',
 			list,
 		});
@@ -113,12 +113,23 @@ const signedInAt = async (path: string): Promise<RouteLocationNormalizedLoaded> 
 	return router.currentRoute.value;
 };
 
-describe('the settings', () => {
+describe('the pages for someone signed in', () => {
 	it.each([
 		['/settings/notifications', RouteName.NotificationSettings],
 		['/settings/account', RouteName.AccountSettings],
+		['/studio/upload', RouteName.StudioUpload],
 	])('are at %s, for someone signed in', async (path, name) => {
 		await expect(signedInAt(path)).resolves.toHaveProperty('name', name);
+	});
+});
+
+describe('studio upload route', () => {
+	it.each([
+		['a video to carry on', '?resume=9a0b1c2d-3e4f-4a5b-8c6d-000000000009', '9a0b1c2d-3e4f-4a5b-8c6d-000000000009'],
+		['nothing to carry on', '', undefined],
+		['something that is not a video id', '?resume=junk', undefined],
+	])('gives the upload page %s', (_case, search, resume) => {
+		expect(routeProps(`/studio/upload${search}`)).toStrictEqual({ resume });
 	});
 });
 

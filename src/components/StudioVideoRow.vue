@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 
 import type { Video } from '@/api/types';
 import VideoThumbnail from '@/components/VideoThumbnail.vue';
 import { useTranscodeJob } from '@/composables/use-transcode-job';
 import { formatAge, formatDateTime } from '@/lib/format';
+import { pendingUpload } from '@/lib/pending-uploads';
 import { isProcessing, jobLabel, STATUS_LABELS, VISIBILITY_LABELS } from '@/lib/video-status';
+import { RouteName } from '@/router/routes';
 
 const { video, now } = defineProps<{
 	/** One of the creator's videos, in any state. */
@@ -23,6 +26,9 @@ const status = computed(() => {
 	// No job has been found for it: it is waiting to be processed, as far as anyone can tell.
 	return waiting.value ? STATUS_LABELS.uploaded : STATUS_LABELS[video.status];
 });
+
+// An upload this device started, and that stopped before it was done, can be carried on from here.
+const resumable = video.status === 'uploading' && pendingUpload(video.id) !== undefined;
 
 const when = computed(() => {
 	if (video.status === 'published' && video.publishedAt !== undefined) {
@@ -44,6 +50,9 @@ const when = computed(() => {
 				<span>{{ VISIBILITY_LABELS[video.visibility] }}</span>
 				<span>{{ when }}</span>
 			</p>
+			<RouterLink v-if="resumable" :to="{ name: RouteName.StudioUpload, query: { resume: video.id } }">
+				Carry on uploading
+			</RouterLink>
 		</div>
 	</article>
 </template>

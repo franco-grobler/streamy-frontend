@@ -15,7 +15,7 @@ const { state, reload } = useAsync(async () => {
 </script>
 
 <template>
-	<section class="account-settings" aria-labelledby="account-settings-title">
+	<section class="account-settings form-page" aria-labelledby="account-settings-title">
 		<h1 id="account-settings-title">Account</h1>
 		<p v-if="state.status === 'loading'" role="status">Loading your account…</p>
 		<template v-else-if="state.status === 'ready'">
@@ -40,7 +40,6 @@ const { state, reload } = useAsync(async () => {
 /* A section, so already a grid (base.css): wider gaps, between its parts. */
 .account-settings {
 	gap: var(--space-8);
-	max-inline-size: var(--form-max-inline);
 }
 
 .part {

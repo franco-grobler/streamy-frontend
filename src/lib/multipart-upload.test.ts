@@ -1,7 +1,7 @@
 import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import { HTTP_FORBIDDEN, HTTP_UNAVAILABLE } from '@/api/testing/http';
-import { fakeTimeouts } from '@/composables/testing';
+import { fakeTimeouts, later, untilStopped } from '@/composables/testing';
 import { type PartToPut, type PartUrl, type PutPart, type UploadCalls, uploadFile } from '@/lib/multipart-upload';
 import { PartRefusedError } from '@/lib/part-refused-error';
 
@@ -11,12 +11,6 @@ const SOON = '2026-11-03T10:00:30Z';
 const PART_BYTES = 10;
 /** 25 bytes: two whole parts and a third of 5. */
 const FILE = new Blob(['a'.repeat(25)]);
-
-/** `value`, a tick later, as the network answers. */
-const later = async <TValue>(value: TValue): Promise<TValue> => {
-	await Promise.resolve();
-	return value;
-};
 
 const etagOf = (url: string): string => `etag-${url.slice(-1)}`;
 
@@ -50,15 +44,6 @@ interface Upload {
 /** The URLs parts were sent to, by their last few characters (`part-1`), in the order the parts went. */
 const sentTo = (calls: readonly (readonly [Readonly<PartToPut>])[]): string[] =>
 	calls.map(([{ url }]) => url.slice(-6));
-
-/** A part that is never answered: it goes until the upload stops it, and rejects with the reason it was. */
-const untilStopped = async ({ signal }: Readonly<PartToPut>): Promise<string> => {
-	const { promise, reject } = Promise.withResolvers<string>();
-	signal.addEventListener('abort', () => {
-		reject(signal.reason);
-	});
-	return promise;
-};
 
 /** An upload of FILE over fakes: storage gives each part `etag-<n>`, and the API fresh URLs for whatever is asked. */
 const setUp = (signal: Readonly<AbortSignal> = new AbortController().signal): Upload => {

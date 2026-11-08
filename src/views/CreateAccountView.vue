@@ -16,7 +16,7 @@ const { displayName, username, password, fields, pending, problem, submit } = us
 </script>
 
 <template>
-	<section class="create-account" aria-labelledby="create-account-title">
+	<section class="create-account form-page" aria-labelledby="create-account-title">
 		<h1 id="create-account-title">Create an account</h1>
 		<SubmitForm
 			label="Create account"
@@ -53,9 +53,3 @@ const { displayName, username, password, fields, pending, problem, submit } = us
 		</p>
 	</section>
 </template>
-
-<style scoped>
-.create-account {
-	max-inline-size: var(--form-max-inline);
-}
-</style>

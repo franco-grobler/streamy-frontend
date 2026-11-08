@@ -24,6 +24,9 @@ const DESCRIPTION = {
 	optional: true,
 } as const satisfies FieldInput;
 
+/** A title of up to 100 characters, as channels and videos take one. */
+const TITLE = { name: 'title', autocomplete: 'off', maxlength: 100 } as const satisfies FieldInput;
+
 /** An account's fields, with the API's limits on each (the `register` and `createToken` request bodies). */
 export const ACCOUNT_FIELDS = {
 	displayName: { name: 'displayName', autocomplete: 'name', maxlength: 100 },
@@ -62,7 +65,7 @@ export const CHANNEL_FIELDS = {
 		pattern: String.raw`@?[A-Za-z0-9._\-]{3,30}`,
 		plain: true,
 	},
-	title: { name: 'title', autocomplete: 'off', maxlength: 100 },
+	title: TITLE,
 } as const satisfies Record<string, FieldInput>;
 
 /** A playlist's fields, with the API's limits on each (the `createPlaylist` and `updatePlaylist` request bodies). */
@@ -79,6 +82,11 @@ export const COMMENT_FIELDS = {
 /** A report's fields, with the API's limits (the `reportComment` request body). */
 export const REPORT_FIELDS = {
 	detail: { name: 'detail', autocomplete: 'off', maxlength: 1000, lines: 2, optional: true },
+} as const satisfies Record<string, FieldInput>;
+
+/** A video's fields, with the API's limits on each (the `createVideo` and `updateVideo` request bodies). */
+export const VIDEO_FIELDS = {
+	title: TITLE,
 } as const satisfies Record<string, FieldInput>;
 
 /** What each field of a playlist needs when the API would refuse it outright: in practice a title of only spaces. */

@@ -3,11 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { feedItem } from '@/api/testing/fixtures';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { mountWithApi } from '@/api/testing/mount-with-api';
 import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
-import { memoryRouter } from '@/router/testing';
-import { createSessionPlugin } from '@/session/plugin';
-import { testSession, visitAs } from '@/session/testing';
+import { tryAgain } from '@/components/testing';
+import { mountWithSession, visitAs } from '@/session/testing';
 import HomeView from '@/views/HomeView.vue';
 
 const SECOND = feedItem({ videoId: '9d8e7f60-5a4b-4c3d-9e2f-1a0b9c8d7e6f', title: 'Second' });
@@ -21,12 +19,8 @@ interface Viewer {
 
 /** The home page for a viewer signed in or not, with the feeds answering from `routes`, once its requests settle. */
 const mountHome = async (routes: Routes, { signedIn = false, feed }: Viewer = {}): Promise<VueWrapper> => {
-	const { session } = await testSession(signedIn);
-	const { wrapper } = await mountWithApi(routes, () =>
-		mount(HomeView, {
-			props: feed === undefined ? {} : { feed },
-			global: { plugins: [memoryRouter(), createSessionPlugin(session)] },
-		}),
+	const { wrapper } = await mountWithSession(routes, { path: '/', signedIn }, () =>
+		mount(HomeView, { props: feed === undefined ? {} : { feed } }),
 	);
 	return wrapper;
 };
@@ -55,8 +49,7 @@ describe('home page, signed out', () => {
 		const wrapper = await mountHome({ '/feed/trending': [UNAVAILABLE, FEED] });
 		expect(wrapper.get('[role="alert"]').text()).toContain('Trending videos could not be loaded.');
 
-		await wrapper.get('[role="alert"] button').trigger('click');
-		await flushPromises();
+		await tryAgain(wrapper);
 		expect(titlesOf(wrapper)).toHaveLength(2);
 	});
 });

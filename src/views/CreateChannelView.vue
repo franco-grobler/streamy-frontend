@@ -63,7 +63,7 @@ const { pending, problem, submit } = useSubmission(async () => {
 </script>
 
 <template>
-	<section class="create-channel" aria-labelledby="create-channel-title">
+	<section class="create-channel form-page" aria-labelledby="create-channel-title">
 		<h1 id="create-channel-title">Create your channel</h1>
 		<p>A channel is how you appear when you comment, and where your videos live.</p>
 		<SubmitForm
@@ -90,9 +90,3 @@ const { pending, problem, submit } = useSubmission(async () => {
 		</SubmitForm>
 	</section>
 </template>
-
-<style scoped>
-.create-channel {
-	max-inline-size: var(--form-max-inline);
-}
-</style>

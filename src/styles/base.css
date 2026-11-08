@@ -301,6 +301,11 @@ button:hover,
 	white-space: pre-line;
 }
 
+/* A page that is a form, or a few: a column narrow enough for a field's line to read as one. */
+.form-page {
+	max-inline-size: var(--form-max-inline);
+}
+
 /* A form: its fields one under another, and its button at its own width. */
 .form {
 	display: grid;
