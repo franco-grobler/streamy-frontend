@@ -1,7 +1,7 @@
 import { config, flushPromises, type VueWrapper } from '@vue/test-utils';
 
 import { stubApi } from '@/api/testing/stub-api';
-import type { Routes } from '@/api/testing/stub-fetch';
+import { callsOf, type Routes } from '@/api/testing/stub-fetch';
 
 export interface MountedWithApi {
 	readonly wrapper: VueWrapper;
@@ -30,7 +30,7 @@ export const mountWithApi = async (routes: Routes, mounting: () => VueWrapper): 
 		return {
 			wrapper,
 			sentRequests,
-			sent: () => sentRequests().map((request) => `${request.method} ${new URL(request.url).pathname}`),
+			sent: () => callsOf(sentRequests()),
 			sentBodies: async () =>
 				Promise.all(
 					sentRequests()

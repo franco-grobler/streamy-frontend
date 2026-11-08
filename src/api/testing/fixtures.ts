@@ -1,6 +1,16 @@
 import { HTTP_OK } from '@/api/testing/http';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
-import type { Channel, Comment, FeedItem, Playback, Playlist, PlaylistItem, Video, VideoStats } from '@/api/types';
+import type {
+	Channel,
+	Comment,
+	FeedItem,
+	InboxEntry,
+	Playback,
+	Playlist,
+	PlaylistItem,
+	Video,
+	VideoStats,
+} from '@/api/types';
 
 const VIDEO_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6';
 const CHANNEL_ID = '0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e';
@@ -147,3 +157,16 @@ export const playlistVideoRoutes = (count: number): Routes =>
 			return [`/videos/${id}`, [[HTTP_OK, { ...video(id), title: `Swim ${String(index + 1)}` }]]];
 		}),
 	);
+
+/** The inbox entry at `index` (from 1): a new video from the Cold Water Club, unread, the newest first. */
+export const inboxEntry = (index: number): InboxEntry => ({
+	id: `0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3${String(index)}`,
+	kind: 'video-published',
+	read: false,
+	createdAt: CREATED_AT,
+	videoId: VIDEO_ID,
+	channelId: CHANNEL_ID,
+	title: 'Night swim in the Atlantic',
+	body: 'Cold Water Club published a new video.',
+	thumbnailUrl: 'https://cdn.streamy.test/thumbnails/night-swim.webp',
+});

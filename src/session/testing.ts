@@ -86,8 +86,11 @@ export interface SessionPlace {
 	readonly signedIn?: boolean;
 }
 
-/** A component mounted with a session: the session, what it sent the API, and where it asked a viewer to sign in. */
-export type MountedWithSession = MountedWithApi & Pick<SessionPage, 'session' | 'whenSignInAsked'>;
+/**
+ * A component mounted with a session: the session, the router, what it sent the API, and where it asked a viewer to
+ * sign in.
+ */
+export type MountedWithSession = MountedWithApi & Pick<SessionPage, 'router' | 'session' | 'whenSignInAsked'>;
 
 /**
  * As mountWithApi, with the app's router at `path` and a test session installed for that one mount: `mounting` mounts
@@ -103,6 +106,7 @@ export const mountWithSession = async (
 	try {
 		return {
 			...(await mountWithApi(routes, mounting)),
+			router: page.router,
 			session: page.session,
 			whenSignInAsked: page.whenSignInAsked,
 		};

@@ -24,7 +24,7 @@ const { videoId, playlistId, title, thumbnailUrl, durationSeconds, channel, publ
 
 <template>
 	<!-- A video in a list: its thumbnail beside its title, rather than above it as on a card. -->
-	<article class="video-row linked-card">
+	<article class="video-row media-row linked-card">
 		<VideoThumbnail :url="thumbnailUrl" :duration-seconds="durationSeconds" />
 		<div class="card-text">
 			<h3 class="card-title">
@@ -44,10 +44,6 @@ const { videoId, playlistId, title, thumbnailUrl, durationSeconds, channel, publ
 
 <style scoped>
 .video-row {
-	display: grid;
-	grid-template-columns: var(--row-thumbnail-inline) minmax(0, 1fr);
-	gap: var(--space-3);
-	align-items: start;
 	border-radius: var(--radius-media);
 }
 </style>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
 import { useApi } from '@/api/plugin';
 import { useAsync } from '@/composables/use-async';
+import { useHeaderPopup } from '@/composables/use-header-popup';
 import { RouteName } from '@/router/routes';
 import { useSession } from '@/session/plugin';
 
@@ -21,8 +22,9 @@ const { state } = useAsync(async () => {
 const profile = computed(() => (state.value.status === 'ready' ? state.value.data : undefined));
 const name = computed(() => profile.value?.displayName ?? 'Your account');
 
-/** Whether the menu is open: it closes once one of its links has been followed. */
-const open = shallowRef(false);
+/** Whether the menu is open: it closes once one of its links has been followed, or another header popup opens. */
+const root = useTemplateRef('root');
+const open = useHeaderPopup('account', () => root.value);
 watch(
 	() => route.fullPath,
 	() => {
@@ -41,6 +43,7 @@ const closeFromKeyboard = (): void => {
 
 <template>
 	<details
+		ref="root"
 		class="account-menu"
 		:open="open"
 		@toggle="open = ($event.target as HTMLDetailsElement).open"

@@ -52,6 +52,11 @@ describe('account controls, signed out', () => {
 		expect(wrapper.get('a').attributes('href')).toBe('/sign-in?next=/search?q=rye');
 	});
 
+	it('show no notification bell', async () => {
+		const { wrapper } = await mountNav('/', false);
+		expect(wrapper.find('button[aria-controls="notifications-inbox"]').exists()).toBe(false);
+	});
+
 	it('offer to sign in without a page to come back to, from the sign-in page itself', async () => {
 		const { wrapper } = await mountNav('/sign-in', false);
 		expect(wrapper.get('a').attributes('href')).toBe('/sign-in');
@@ -93,18 +98,23 @@ describe('account controls, signed in', () => {
 		expect(wrapper.get('.initial').text()).toBe('A');
 	});
 
+	it('come with the notification bell', async () => {
+		const { wrapper } = await mountNav('/', true);
+		expect(wrapper.find('button[aria-controls="notifications-inbox"]').exists()).toBe(true);
+	});
+
 	it('still offer to sign out when the profile could not be loaded', async () => {
 		const { wrapper } = await mountNav('/', true, UNAVAILABLE);
 
 		expect(wrapper.get('.name').text()).toBe('Your account');
-		expect(wrapper.find('button').exists()).toBe(true);
+		expect(wrapper.find('.account-menu button').exists()).toBe(true);
 	});
 });
 
 describe('account controls, signing out', () => {
 	it('sign out, and offer to sign in again', async () => {
 		const { wrapper, session } = await mountNav('/', true);
-		await wrapper.get('button').trigger('click');
+		await wrapper.get('.account-menu button').trigger('click');
 		await flushPromises();
 
 		expect(session.signedIn.value).toBe(false);
@@ -113,7 +123,7 @@ describe('account controls, signing out', () => {
 
 	it('leave a page that needs an account, for signing in again to come back to it', async () => {
 		const { wrapper, router } = await mountNav('/private', true);
-		await wrapper.get('button').trigger('click');
+		await wrapper.get('.account-menu button').trigger('click');
 		await flushPromises();
 
 		expect(router.currentRoute.value.fullPath).toBe('/sign-in?next=/private');
@@ -136,5 +146,45 @@ describe('account menu', () => {
 		await wrapper.get('details').trigger('keydown', { key: 'Escape' });
 
 		expect(document.activeElement).not.toBe(opener);
+	});
+});
+
+/** Opens the notifications inbox from its bell. */
+const openInbox = async (wrapper: VueWrapper): Promise<void> => {
+	await wrapper.get('button.opener').trigger('click');
+	await flushPromises();
+};
+
+describe('header popups', () => {
+	it('open one at a time: the inbox closes the account menu, and the menu the inbox', async () => {
+		const { wrapper } = await mountNav('/', true);
+		const menu = await openMenu(wrapper);
+		await openInbox(wrapper);
+		expect([menu.open, wrapper.find('#notifications-inbox').exists()]).toStrictEqual([false, true]);
+
+		await openMenu(wrapper);
+		expect([menu.open, wrapper.find('#notifications-inbox').exists()]).toStrictEqual([true, false]);
+	});
+
+	it('close on a click outside them, and stay open for a click inside', async () => {
+		const { wrapper } = await mountNav('/', true);
+		await openInbox(wrapper);
+		await wrapper.get('#notifications-inbox h2').trigger('click');
+		expect(wrapper.find('#notifications-inbox').exists()).toBe(true);
+
+		document.body.click();
+		await flushPromises();
+		expect(wrapper.find('#notifications-inbox').exists()).toBe(false);
+	});
+
+	it('leave the account menu closed when a page change closes the inbox', async () => {
+		const { wrapper, router } = await mountNav('/', true);
+		await openInbox(wrapper);
+		await router.push('/search?q=rye');
+		await flushPromises();
+		expect([
+			wrapper.get<HTMLDetailsElement>('details').element.open,
+			wrapper.find('#notifications-inbox').exists(),
+		]).toStrictEqual([false, false]);
 	});
 });

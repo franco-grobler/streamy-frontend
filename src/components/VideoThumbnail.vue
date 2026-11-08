@@ -13,8 +13,10 @@ const { url, durationSeconds, caption } = defineProps<{
 	<!-- The frame keeps the video's shape whether or not there is a thumbnail to fill it. -->
 	<div class="video-thumbnail well">
 		<img v-if="url" class="image" :src="url" alt="" loading="lazy" />
-		<span v-if="caption" class="duration scrim">{{ caption }}</span>
-		<span v-else-if="durationSeconds !== undefined" class="duration scrim">{{ formatDuration(durationSeconds) }}</span>
+		<span v-if="caption" class="duration scrim tag">{{ caption }}</span>
+		<span v-else-if="durationSeconds !== undefined" class="duration scrim tag">{{
+			formatDuration(durationSeconds)
+		}}</span>
 	</div>
 </template>
 
@@ -35,10 +37,7 @@ const { url, durationSeconds, caption } = defineProps<{
 	position: absolute;
 	inset-block-end: var(--space-2);
 	inset-inline-end: var(--space-2);
-	padding-inline: var(--space-1);
 	border-radius: var(--radius-control);
-	font-size: var(--text-sm);
-	font-weight: var(--weight-semibold);
 	font-variant-numeric: tabular-nums;
 }
 </style>

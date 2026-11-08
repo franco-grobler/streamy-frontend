@@ -117,9 +117,10 @@ normalises browsers. `base.css` also holds the patterns more than one component 
 `.notice`, `.well`, `.scrim`, `.avatar`, `.quiet` (a button that reads as a link), `.pill` (a toggle that stays down
 while on) with its slimmer `.small-pill`, `.video-grid`, `.field` (a text field), `.check` (a checkbox or radio button
 with its words), `.choices` with its `.choice` (links to views of one thing, as pills), `.as-typed` (text with its
-author's line breaks), and the two title styles: `.card-title` for a title on a card or a list row (body type, two lines
-at most) and `.long-title` for a page heading that holds someone's title, such as a video's or a playlist's (one step
-below the page heading size, never cut short).
+author's line breaks), `.accent-fill` (the accent filled in, as on a button), `.media-row` (a thumbnail beside lines
+about it), `.tag` (a small label over something else), and the two title styles: `.card-title` for a title on a card or
+a list row (body type, two lines at most) and `.long-title` for a page heading that holds someone's title, such as a
+video's or a playlist's (one step below the page heading size, never cut short).
 
 Type is Bricolage Grotesque for display and Instrument Sans for text, self-hosted from Fontsource.
 

@@ -105,6 +105,15 @@ section {
 	gap: var(--space-4);
 }
 
+/* The accent, filled in, with text that reads on it: buttons, links that act as one, a pill pressed on, the unread count. */
+button,
+.control,
+.pill[aria-pressed='true'],
+.accent-fill {
+	background-color: var(--color-accent);
+	color: var(--color-on-accent);
+}
+
 /* A control's look: buttons, and links that act as one (the skip link). */
 button,
 .control {
@@ -112,8 +121,6 @@ button,
 	padding-inline: var(--space-4);
 	border: 0;
 	border-radius: var(--radius-control);
-	background-color: var(--color-accent);
-	color: var(--color-on-accent);
 	font-weight: var(--weight-semibold);
 	text-decoration: none;
 	transition: background-color var(--duration-quick) var(--ease-standard);
@@ -244,8 +251,9 @@ button:hover,
 }
 
 /*
- * A video's or a playlist's title on a card or in a list: a heading for structure but body text to read, so it takes the
- * body's type, and runs to two lines at most, a word longer than the line breaking rather than running out of it.
+ * A title on a card or in a list, a video's, a playlist's or a notification's: a heading for structure but body text to
+ * read, so it takes the body's type, and runs to two lines at most, a word longer than the line breaking rather than
+ * running out of it.
  */
 .card-title {
 	display: -webkit-box;
@@ -382,13 +390,24 @@ button:hover,
 	border-radius: var(--radius-pill);
 }
 
-.pill:hover,
+/* A pill pressed on hovers as a button does (button:hover), in the accent. */
+.pill:not([aria-pressed='true']):hover,
 .stepped-back:hover {
 	background-color: var(--color-border);
 	color: var(--color-text);
 }
 
-.pill[aria-pressed='true'] {
-	background-color: var(--color-accent);
-	color: var(--color-on-accent);
+/* A thumbnail beside lines about it: a video in a list, a notification. */
+.media-row {
+	display: grid;
+	grid-template-columns: var(--row-thumbnail-inline) minmax(0, 1fr);
+	gap: var(--space-3);
+	align-items: start;
+}
+
+/* A small label over something else: a video's length on its thumbnail, the unread count on the bell. */
+.tag {
+	padding-inline: var(--space-1);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
 }

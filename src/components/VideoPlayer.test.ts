@@ -12,7 +12,7 @@ import {
 	HTTP_UNAVAILABLE,
 } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
-import type { Answer, Routes } from '@/api/testing/stub-fetch';
+import { type Answer, type Routes, callsOf } from '@/api/testing/stub-fetch';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import { attachStream, type Detach, type Stream } from '@/lib/attach-stream';
 
@@ -67,7 +67,7 @@ const renderPlayer = (routes: Routes, props: PlayerProps = WITH_POSTER): Rendere
 	const { plugin, sentRequests } = stubApi(routes);
 	return {
 		wrapper: mount(VideoPlayer, { props, global: { plugins: [plugin] } }),
-		sent: () => sentRequests().map((request) => `${request.method} ${new URL(request.url).pathname}`),
+		sent: () => callsOf(sentRequests()),
 	};
 };
 

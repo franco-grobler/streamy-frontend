@@ -80,3 +80,7 @@ export const paramsOf = (requests: readonly Request[], names: readonly string[],
 			const query = new URL(request.url).searchParams;
 			return names.map((name) => query.get(name) ?? '').join(' | ');
 		});
+
+/** Each of `requests` as `METHOD /path`, to say in a test what was asked of the API. */
+export const callsOf = (requests: readonly Request[]): readonly string[] =>
+	requests.map((request) => `${request.method} ${new URL(request.url).pathname}`);

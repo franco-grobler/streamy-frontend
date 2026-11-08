@@ -2,6 +2,7 @@ import type {
 	GetChannelResponse,
 	ListCategoriesResponse,
 	ListCommentsResponse,
+	ListNotificationsResponse,
 	SearchResponse,
 	GetPlaybackResponse,
 	GetPlaylistResponse,
@@ -10,8 +11,11 @@ import type {
 	GetVideoStatsResponse,
 } from '@/api/generated';
 
+/** One item of a page the API returns: a feed's video, a list's comment, an inbox's notification. */
+type ItemOf<TPage extends { readonly items: readonly unknown[] }> = TPage['items'][number];
+
 /** One video in a feed: what a card shows. Every feed (home, subscriptions, trending, related) returns this shape. */
-export type FeedItem = GetTrendingFeedResponse['items'][number];
+export type FeedItem = ItemOf<GetTrendingFeedResponse>;
 
 /** A video's own record: title, description, channel and state. Its counters are in VideoStats. */
 export type Video = GetVideoResponse;
@@ -26,10 +30,10 @@ export type Channel = GetChannelResponse;
 export type Playback = GetPlaybackResponse;
 
 /** A comment, top-level or a reply, with its author's display fields when they could be fetched. */
-export type Comment = ListCommentsResponse['items'][number];
+export type Comment = ItemOf<ListCommentsResponse>;
 
 /** One search result: a video, a channel or a playlist, by its `type`. */
-export type SearchResult = SearchResponse['items'][number];
+export type SearchResult = ItemOf<SearchResponse>;
 
 /** A playlist's own record: title, description, owner and how many videos it holds. */
 export type Playlist = GetPlaylistResponse['playlist'];
@@ -38,7 +42,21 @@ export type Playlist = GetPlaylistResponse['playlist'];
 export type PlaylistPage = GetPlaylistResponse['items'];
 
 /** A video's place in a playlist; `unavailable` once the video has been deleted or made private. */
-export type PlaylistItem = PlaylistPage['items'][number];
+export type PlaylistItem = ItemOf<PlaylistPage>;
 
 /** A category on the platform's fixed list. */
-export type Category = ListCategoriesResponse['items'][number];
+export type Category = ItemOf<ListCategoriesResponse>;
+
+type ListedEntry = ItemOf<ListNotificationsResponse>;
+
+/**
+ * One entry in the signed-in viewer's notification inbox: what happened, and what it is about. Its kind is one the spec
+ * lists, or `other` for one it doesn't list yet (see InboxApi).
+ */
+export type InboxEntry = Omit<ListedEntry, 'kind'> & { readonly kind: ListedEntry['kind'] | 'other' };
+
+/** A page of the inbox, as InboxApi reads it. */
+export interface InboxPage {
+	readonly items: readonly InboxEntry[];
+	readonly nextCursor?: string;
+}
