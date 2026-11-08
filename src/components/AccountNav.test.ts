@@ -74,6 +74,7 @@ describe('account controls, signed in', () => {
 			['History', '/history'],
 			['Liked videos', '/liked'],
 			['Watch later', '/watch-later'],
+			['Your playlists', '/playlists'],
 			['Create your channel', '/channel/new'],
 		]);
 	});

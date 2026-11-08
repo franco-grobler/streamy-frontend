@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { video } from '@/api/testing/fixtures';
 import { HTTP_NO_CONTENT, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
-import { refusalOf, REMOVAL_REFUSED } from '@/components/testing';
+import { pressButton, refusalOf, REMOVAL_REFUSED } from '@/components/testing';
 import { visitAs } from '@/session/testing';
 
 const FIRST = video('6f1c2a9e-3b4d-4c5e-8f60-718293a40001');
@@ -36,13 +36,6 @@ const visitHistory = async (history: readonly Answer[], routes: Routes = {}): Re
 		[`/videos/${SECOND.id}`]: [[HTTP_OK, { ...SECOND, title: 'Second' }]],
 		...routes,
 	});
-
-/** Presses the button named `name`, and lets what it asks the API settle. */
-const press = async (wrapper: VueWrapper, name: string): Promise<void> => {
-	const button = wrapper.findAll('button').find((candidate) => candidate.text() === name);
-	await button?.trigger('click');
-	await flushPromises();
-};
 
 describe('history page', () => {
 	it('lists the videos watched, most recent first, with when', { timeout: FIRST_LOAD_MS }, async () => {
@@ -106,11 +99,11 @@ describe('pausing and resuming the history', () => {
 
 	it('pauses, says so, and resumes from the same button', async () => {
 		const { wrapper, sentBodies } = await visitPausing([HTTP_OK, { paused: true }], [HTTP_OK, { paused: false }]);
-		await press(wrapper, 'Pause watch history');
+		await pressButton(wrapper, 'Pause watch history');
 		expect(pauseButtons(wrapper)).toStrictEqual(['Resume watch history']);
 		expect(wrapper.get('[role="status"]').text()).toBe("Watch history is paused: what you watch now isn't added.");
 
-		await press(wrapper, 'Resume watch history');
+		await pressButton(wrapper, 'Resume watch history');
 		expect(pauseButtons(wrapper)).toStrictEqual(['Pause watch history']);
 		expect(wrapper.get('[role="status"]').text()).toBe('Watch history is on: what you watch is added.');
 		await expect(sentBodies()).resolves.toStrictEqual([{ paused: true }, { paused: false }]);
@@ -119,7 +112,7 @@ describe('pausing and resuming the history', () => {
 	it('resumes before it knows, and moves focus to the button left', async () => {
 		const { wrapper, sentBodies } = await visitPausing([HTTP_OK, { paused: false }]);
 		const focus = vi.spyOn(wrapper.get<HTMLButtonElement>('.controls > button').element, 'focus');
-		await press(wrapper, 'Resume watch history');
+		await pressButton(wrapper, 'Resume watch history');
 
 		expect(pauseButtons(wrapper)).toStrictEqual(['Pause watch history']);
 		expect(focus).toHaveBeenCalledOnce();
@@ -146,14 +139,14 @@ describe('when the history cannot be paused or resumed', () => {
 		['no network', [], 'Watch history could not be paused. Check your connection and try again.'],
 	] as const)('says why it cannot be paused, after %s', async (_cause, answers, message) => {
 		const { wrapper } = await visitPausing(...answers);
-		await press(wrapper, 'Pause watch history');
+		await pressButton(wrapper, 'Pause watch history');
 		expect(wrapper.get('[role="alert"]').text()).toBe(message);
 	});
 
 	it('says so when it cannot be resumed, and stays paused', async () => {
 		const { wrapper } = await visitPausing([HTTP_OK, { paused: true }], UNAVAILABLE);
-		await press(wrapper, 'Pause watch history');
-		await press(wrapper, 'Resume watch history');
+		await pressButton(wrapper, 'Pause watch history');
+		await pressButton(wrapper, 'Resume watch history');
 
 		expect(wrapper.get('[role="alert"]').text()).toBe('Watch history could not be resumed. Try again in a moment.');
 		expect(wrapper.get('[role="status"]').text()).toContain('Watch history is paused');
@@ -169,7 +162,7 @@ describe('clearing the history', () => {
 		const focus = vi.spyOn(wrapper.get('h1').element, 'focus');
 
 		disclosure.element.open = true;
-		await press(wrapper, 'Clear history');
+		await pressButton(wrapper, 'Clear history');
 		expect(wrapper.text()).toContain('Videos you watch appear here.');
 		expect(disclosure.element.open).toBe(false);
 		expect(wrapper.get('[role="status"]').text()).toBe('Watch history cleared.');
@@ -181,7 +174,7 @@ describe('clearing the history', () => {
 		['no network', [HISTORY], 'Watch history could not be cleared. Check your connection and try again.'],
 	] as const)('says why it cannot be cleared, after %s, and keeps the list', async (_cause, answers, message) => {
 		const { wrapper } = await visitHistory(answers);
-		await press(wrapper, 'Clear history');
+		await pressButton(wrapper, 'Clear history');
 
 		expect(wrapper.get('[role="alert"]').text()).toBe(message);
 		expect(wrapper.find('[role="status"]').exists()).toBe(false);
@@ -192,8 +185,8 @@ describe('clearing the history', () => {
 describe('removing a video from the history', () => {
 	it('says it was removed, keeping its button in place, and asks only once', async () => {
 		const { wrapper, sentRequests } = await visitRemoving([HTTP_NO_CONTENT]);
-		await press(wrapper, 'Remove');
-		await press(wrapper, 'Removed');
+		await pressButton(wrapper, 'Remove');
+		await pressButton(wrapper, 'Removed');
 
 		const entry = wrapper.get('.history-entry');
 		expect(entry.get('[role="status"]').text()).toBe('Removed from your history.');

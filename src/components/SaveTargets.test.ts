@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { playlist, playlistItem, video } from '@/api/testing/fixtures';
 import { HTTP_BAD_REQUEST, HTTP_CREATED, HTTP_NO_CONTENT, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { mountWithApi } from '@/api/testing/mount-with-api';
+import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import type { Playlist } from '@/api/types';
 import SaveTargets from '@/components/SaveTargets.vue';
@@ -51,24 +51,14 @@ const EVERY_ROW = [
 	['Gloves', 'false'],
 ] as const;
 
-interface Mounted {
-	readonly wrapper: VueWrapper;
-	/** Every request sent, as `METHOD /path`. */
-	readonly sent: () => readonly string[];
-}
-
-const mountTargets = async (answers: Routes = routes()): Promise<Mounted> => {
-	const { wrapper, sentRequests } = await mountWithApi(answers, () =>
-		mount(SaveTargets, { props: { videoId: VIDEO_ID } }),
-	);
-	return { wrapper, sent: () => sentRequests().map((request) => `${request.method} ${new URL(request.url).pathname}`) };
-};
+const mountTargets = async (answers: Routes = routes()): Promise<MountedWithApi> =>
+	mountWithApi(answers, () => mount(SaveTargets, { props: { videoId: VIDEO_ID } }));
 
 const rows = (wrapper: VueWrapper): readonly (readonly [string, string | undefined])[] =>
 	wrapper.findAll('.target').map((row) => [row.get('.name').text(), row.attributes('aria-pressed')]);
 
 /** Presses the row for `one`, and lets what it sends settle. */
-const press = async ({ wrapper }: Mounted, one: Readonly<Playlist>): Promise<void> => {
+const press = async ({ wrapper }: MountedWithApi, one: Readonly<Playlist>): Promise<void> => {
 	const row = wrapper.findAll('.target').find((candidate) => candidate.get('.name').text() === one.title);
 	await row?.trigger('click');
 	await flushPromises();
@@ -169,7 +159,7 @@ describe('save targets, when something fails', () => {
 const MADE: Playlist = { ...GLOVES, id: 'a1a1a1a1-0000-4000-8000-000000000009', title: 'Night swims' };
 
 /** The targets, with a new playlist made by the form: its items answered by `saves`. */
-const makeOne = async (saves: readonly Answer[], changes: Routes = {}): Promise<Mounted> => {
+const makeOne = async (saves: readonly Answer[], changes: Routes = {}): Promise<MountedWithApi> => {
 	const mounted = await mountTargets(
 		routes({
 			'/playlists': [

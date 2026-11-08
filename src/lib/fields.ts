@@ -9,6 +9,10 @@ export interface FieldInput {
 	readonly pattern?: string;
 	/** A value typed exactly, such as a username: no capitalising, no spellchecking. */
 	readonly plain?: boolean;
+	/** Several lines, such as a description: a text area rather than a text field. */
+	readonly multiline?: boolean;
+	/** A value that may be left empty. */
+	readonly optional?: boolean;
 }
 
 /** An account's fields, with the API's limits on each (the `register` and `createToken` request bodies). */
@@ -35,6 +39,7 @@ export const CHANNEL_FIELDS = {
 /** A playlist's fields, with the API's limits on each (the `createPlaylist` and `updatePlaylist` request bodies). */
 export const PLAYLIST_FIELDS = {
 	title: { name: 'title', autocomplete: 'off', maxlength: 150 },
+	description: { name: 'description', autocomplete: 'off', maxlength: 5000, multiline: true, optional: true },
 } as const satisfies Record<string, FieldInput>;
 
 /** What each field of a playlist needs when the API would refuse it outright: in practice a title of only spaces. */

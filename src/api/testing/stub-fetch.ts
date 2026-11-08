@@ -80,7 +80,3 @@ export const paramsOf = (requests: readonly Request[], names: readonly string[],
 			const query = new URL(request.url).searchParams;
 			return names.map((name) => query.get(name) ?? '').join(' | ');
 		});
-
-/** How many of `requests` were sent with `method`, such as DELETE. */
-export const sentWith = (requests: readonly Request[], method: string): number =>
-	requests.filter((request) => request.method === method).length;

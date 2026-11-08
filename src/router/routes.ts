@@ -19,6 +19,7 @@ export const RouteName = {
 	History: 'history',
 	Liked: 'liked',
 	WatchLater: 'watch-later',
+	YourPlaylists: 'your-playlists',
 	NotFound: 'not-found',
 } as const;
 
@@ -145,6 +146,12 @@ export const routes: readonly RouteRecordRaw[] = [
 		component: async () => import('@/views/SavedVideosView.vue'),
 		props: { list: 'watch-later' },
 		meta: { title: 'Watch later', requiresSignIn: true },
+	},
+	{
+		path: '/playlists',
+		name: RouteName.YourPlaylists,
+		component: async () => import('@/views/YourPlaylistsView.vue'),
+		meta: { title: 'Your playlists', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

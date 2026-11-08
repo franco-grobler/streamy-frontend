@@ -13,8 +13,8 @@ const id = useId();
 </script>
 
 <template>
-	<div class="select-field">
-		<label class="label" :for="id">{{ label }}</label>
+	<div class="form-field select-field">
+		<label class="field-label" :for="id">{{ label }}</label>
 		<select :id="id" v-model="value" class="field" :name="name">
 			<option v-for="choice in choices" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
 		</select>
@@ -23,12 +23,6 @@ const id = useId();
 
 <style scoped>
 .select-field {
-	display: grid;
-	gap: var(--space-1);
 	justify-items: start;
-}
-
-.label {
-	font-weight: var(--weight-semibold);
 }
 </style>

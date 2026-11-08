@@ -23,3 +23,10 @@ export const refusalOf = async (wrapper: VueWrapper, scope: string): Promise<str
 	await pressRemove(wrapper, scope);
 	return wrapper.get(`${scope} [role="alert"]`).text();
 };
+
+/** Presses the button labelled `label`, within `within` when given, and lets what it asks the API settle. */
+export const pressButton = async (wrapper: VueWrapper, label: string, within = ''): Promise<void> => {
+	const button = wrapper.findAll(`${within} button`).find((candidate) => candidate.text() === label);
+	await button?.trigger('click');
+	await flushPromises();
+};

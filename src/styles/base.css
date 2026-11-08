@@ -237,12 +237,13 @@ button:hover,
 }
 
 /*
- * A video's title on a card or in a list: a heading for structure but body text to read, so it takes the body's type,
- * and runs to two lines at most.
+ * A video's or a playlist's title on a card or in a list: a heading for structure but body text to read, so it takes the
+ * body's type, and runs to two lines at most, a word longer than the line breaking rather than running out of it.
  */
 .card-title {
 	display: -webkit-box;
 	overflow: hidden;
+	overflow-wrap: anywhere;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 	line-clamp: 2;
@@ -324,4 +325,18 @@ button:hover,
 	border-color: var(--color-accent);
 	color: var(--color-accent);
 	font-weight: var(--weight-semibold);
+}
+
+/* A form's field: its label above it, then a note on what it takes, or what is wrong with it. */
+.form-field {
+	display: grid;
+	gap: var(--space-1);
+}
+
+.field-label {
+	font-weight: var(--weight-semibold);
+}
+
+.field-error {
+	color: var(--color-danger);
 }

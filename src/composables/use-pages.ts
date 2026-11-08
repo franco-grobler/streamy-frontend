@@ -23,6 +23,8 @@ export interface Pages<TItem> {
 	readonly hasMore: ComputedRef<boolean>;
 	/** Loads the next page; after a failure, the page that failed. */
 	readonly loadMore: () => Promise<void>;
+	/** Replaces the items loaded so far, as the viewer reorders or removes them; the pages still to come stay as they are. */
+	readonly setItems: (items: readonly TItem[]) => void;
 }
 
 /**
@@ -75,7 +77,10 @@ export const usePages = <TItem>(
 		},
 		{ immediate: true },
 	);
-	return { items, status, hasMore: computed(() => next.value !== undefined), loadMore };
+	const setItems = (changed: readonly TItem[]): void => {
+		items.value = changed;
+	};
+	return { items, status, hasMore: computed(() => next.value !== undefined), loadMore, setItems };
 };
 
 /** `page` with its items turned into what the list shows, by `mapItems`: its cursor is kept. */

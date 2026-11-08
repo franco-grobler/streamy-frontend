@@ -56,6 +56,7 @@ const closeFromKeyboard = (): void => {
 			<RouterLink :to="{ name: RouteName.History }">History</RouterLink>
 			<RouterLink :to="{ name: RouteName.Liked }">Liked videos</RouterLink>
 			<RouterLink :to="{ name: RouteName.WatchLater }">Watch later</RouterLink>
+			<RouterLink :to="{ name: RouteName.YourPlaylists }">Your playlists</RouterLink>
 			<!--
 				TODO(franco-grobler/streamy-backend#9): offered to everyone, as the API can't say yet whether the viewer has a
 				channel; once it can, link to theirs instead for someone who has one.

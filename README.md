@@ -56,9 +56,10 @@ src/
 
 Tests sit next to the code they cover as `*.test.ts`. A component that loads data is mounted with
 `mountWithApi(routes, mounting)`, where `routes` gives the answers for each path (`{ path: answers }`): requests are
-answered by path, so a component's parallel requests can arrive in any order. `memoryRouter()` provides the router.
-Fixtures for feed items, videos, stats, channels, playback and comments are in `src/api/testing/fixtures.ts`, and the
-HTTP statuses tests answer with in `src/api/testing/http.ts`.
+answered by path, so a component's parallel requests can arrive in any order, and `sent()` lists what was asked for, as
+`METHOD /path`. `memoryRouter()` provides the router. Fixtures for feed items, videos, stats, channels, playback,
+comments and playlists are in `src/api/testing/fixtures.ts`, and the HTTP statuses tests answer with in
+`src/api/testing/http.ts`.
 
 ## Playback
 

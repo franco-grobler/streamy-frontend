@@ -37,14 +37,18 @@ describe('save video', () => {
 
 		await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
 		expect(wrapper.get<HTMLDialogElement>('dialog').element.open).toBe(true);
-		expect(document.activeElement).toBe(wrapper.get('#save-title').element);
+		expect(document.activeElement).toBe(wrapper.get('dialog h2').element);
 		expect(wrapper.getComponent(SaveTargets).props()).toStrictEqual({ videoId: VIDEO_ID });
 	});
 
-	it('closes the dialog with Done, and lets its list go', async () => {
+	// Escape closes a modal dialog in the browser itself, which then says so with a close event.
+	it.each([
+		['with Done', 'button.done', 'click'],
+		['with Escape', 'dialog', 'close'],
+	] as const)('closes the dialog %s, and lets its list go', async (_case, closer, event) => {
 		const wrapper = await mountSave(true);
 		await wrapper.get('button[aria-haspopup="dialog"]').trigger('click');
-		await wrapper.get('button.done').trigger('click');
+		await wrapper.get(closer).trigger(event);
 
 		expect(wrapper.get<HTMLDialogElement>('dialog').element.open).toBe(false);
 		expect(wrapper.findComponent(SaveTargets).exists()).toBe(false);

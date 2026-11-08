@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { playlist, playlistAnswer, playlistVideoId, playlistVideoRoutes } from '@/api/testing/fixtures';
 import { HTTP_NO_CONTENT, HTTP_NOT_FOUND, UNAVAILABLE } from '@/api/testing/http';
-import { type Answer, type Routes, sentWith } from '@/api/testing/stub-fetch';
+import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import { pressRemove, REMOVAL_REFUSED } from '@/components/testing';
 import { visitAs } from '@/session/testing';
 
@@ -90,10 +90,10 @@ describe('saved videos, taken off their list', () => {
 		['/liked', 'Removed from your liked videos.', ['Unliked', 'Unlike']],
 		['/watch-later', 'Removed from Watch later.', ['Removed', 'Remove']],
 	] as const)('on %s, saying so in its place', async (path, done, buttons) => {
-		const { wrapper, sentRequests } = await takeOffFirst(path, [[HTTP_NO_CONTENT]]);
+		const { wrapper, sent } = await takeOffFirst(path, [[HTTP_NO_CONTENT]]);
 
 		expect(wrapper.get('.saved-video [role="status"]').text()).toBe(done);
 		expect(removeButtons(wrapper)).toStrictEqual(buttons);
-		expect(sentWith(sentRequests(), 'DELETE')).toBe(1);
+		expect(sent().filter((call) => call.startsWith('DELETE'))).toHaveLength(1);
 	});
 });
