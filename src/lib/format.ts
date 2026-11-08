@@ -27,6 +27,9 @@ const counted =
 	(count: number): string =>
 		`${compact.format(count)} ${count === 1 ? one : other}`;
 
+/** A count on its own, compact past a thousand: `950`, `1.2K`. */
+export const formatCount = (count: number): string => compact.format(count);
+
 export const formatViews = counted('view', 'views');
 
 export const formatLikes = counted('like', 'likes');

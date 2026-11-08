@@ -1,12 +1,12 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { config, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { type Mock, type MockInstance, vi } from 'vitest';
 import type { Plugin } from 'vue';
-import type { Router } from 'vue-router';
+import type { RouteLocationNormalizedLoadedGeneric, Router } from 'vue-router';
 
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import type { Routes } from '@/api/testing/stub-fetch';
 import App from '@/App.vue';
-import { routerAt } from '@/router/testing';
+import { routerAt, whenSignInAsked } from '@/router/testing';
 import { createSessionPlugin } from '@/session/plugin';
 import { Session, type TokenCalls } from '@/session/session';
 
@@ -55,21 +55,54 @@ export const signedOutPlugin = async (): Promise<Plugin> => {
 	return createSessionPlugin(session);
 };
 
-interface SessionPage extends TestSession {
+/** A test session, the app's router, and both to install where a page is mounted. */
+export interface SessionPage extends TestSession {
 	readonly router: Router;
 	/** The router and the session, to install where a page is mounted. */
 	readonly plugins: readonly [Router, Plugin];
+	/** The sign-in route, once the viewer has been sent there: it is loaded lazily, so the navigation settles later. */
+	readonly whenSignInAsked: () => Promise<RouteLocationNormalizedLoadedGeneric>;
 }
 
 /** A test session, signed in or not, and the app's router at `path`, for mounting what depends on who is signed in. */
 export const sessionAt = async (path: string, signedIn: boolean): Promise<SessionPage> => {
 	const { session, createToken } = await testSession(signedIn);
 	const router = await routerAt(path, session);
-	return { session, createToken, router, plugins: [router, createSessionPlugin(session)] };
+	return {
+		session,
+		createToken,
+		router,
+		plugins: [router, createSessionPlugin(session)],
+		whenSignInAsked: async () => whenSignInAsked(() => router.currentRoute.value),
+	};
 };
 
 /** A signed-out test session and the app's router at `path`, for mounting a page that signs in or out. */
 export const signedOutAt = async (path: string): Promise<SessionPage> => sessionAt(path, false);
+
+/** Where a component is mounted with a session: the page's path, and whether the viewer is signed in (yes by default). */
+interface SessionPlace {
+	readonly path: string;
+	readonly signedIn?: boolean;
+}
+
+/**
+ * As mountWithApi, with the app's router at `path` and a test session installed for that one mount: `mounting` mounts
+ * the component. For what only a signed-in viewer can use, and what it does for one who is not.
+ */
+export const mountWithSession = async (
+	routes: Routes,
+	{ path, signedIn = true }: SessionPlace,
+	mounting: () => VueWrapper,
+): Promise<MountedWithApi & Pick<SessionPage, 'whenSignInAsked'>> => {
+	const page = await sessionAt(path, signedIn);
+	config.global.plugins.push(...page.plugins);
+	try {
+		return { ...(await mountWithApi(routes, mounting)), whenSignInAsked: page.whenSignInAsked };
+	} finally {
+		config.global.plugins.splice(-page.plugins.length);
+	}
+};
 
 /** The whole app, mounted for a test, with the requests it sent and its router. */
 export interface Visit extends MountedWithApi {

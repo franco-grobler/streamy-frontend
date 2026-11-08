@@ -13,8 +13,8 @@ const SUBSCRIPTION = {
 };
 
 describe('subscriptions page', () => {
-	it('shows the latest videos from subscribed channels, then the channels', async () => {
-		const { wrapper } = await visitAs(true, '/subscriptions', {
+	it('shows the latest videos from subscribed channels, then the channels, each as subscribed to', async () => {
+		const { wrapper, sent } = await visitAs(true, '/subscriptions', {
 			'/feed/subscriptions': [[HTTP_OK, { items: [feedItem()] }]],
 			'/users/me/subscriptions': [[HTTP_OK, { items: [SUBSCRIPTION] }]],
 			[`/channels/${channel().id}`]: [[HTTP_OK, channel()]],
@@ -26,6 +26,9 @@ describe('subscriptions page', () => {
 		]);
 		expect(wrapper.get('.video-card h2').text()).toBe('Night swim in the Atlantic');
 		expect(wrapper.get('.byline .name').text()).toBe('Cold Water Club');
+		// Its button knows from the page, and doesn't read the subscriptions again.
+		expect(wrapper.get('.byline button').attributes('aria-pressed')).toBe('true');
+		expect(sent().filter((request) => request === 'GET /users/me/subscriptions')).toHaveLength(1);
 	});
 
 	it.each([

@@ -3,6 +3,7 @@ import { RouterLink } from 'vue-router';
 
 import { isNotFound } from '@/api/api-error';
 import { useApi } from '@/api/plugin';
+import SubscribeButton from '@/components/SubscribeButton.vue';
 import { useAsync } from '@/composables/use-async';
 import { RouteName } from '@/router/routes';
 
@@ -35,6 +36,7 @@ const { state } = useAsync(
 				</p>
 				<p class="handle secondary">{{ state.data.handle }}</p>
 			</div>
+			<SubscribeButton :channel-id="channelId" />
 		</template>
 		<p v-else-if="saysFailure && state.status === 'error'" class="secondary">
 			<template v-if="isNotFound(state.error)">This channel is no longer available.</template>
@@ -50,8 +52,9 @@ const { state } = useAsync(
 /* Held at the avatar's height while the channel loads, so the description below does not jump when it arrives. */
 .byline {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--space-3);
+	gap: var(--space-3) var(--space-4);
 	min-block-size: var(--space-12);
 }
 

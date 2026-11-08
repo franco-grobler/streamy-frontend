@@ -42,3 +42,11 @@ export const readPages = async <TItem>(
 	const { items } = await readSomePages(loadPage, pagesLeft, cursor);
 	return items;
 };
+
+/** The most pages `readAll` reads: past them, the rest of a list goes unread. */
+export const MAX_PAGES = 10;
+
+/** A cursor-paged list read whole, as `readPages` reads it: the most items a request may ask for, up to `MAX_PAGES`. */
+export const readAll = async <TItem>(
+	loadPage: (query: PageQuery & { readonly limit: number }) => Promise<Page<TItem>>,
+): Promise<readonly TItem[]> => readPages(async (query) => loadPage({ ...query, limit: MAX_PAGE_SIZE }), MAX_PAGES);

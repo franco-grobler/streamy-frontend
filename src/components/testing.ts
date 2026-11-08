@@ -35,6 +35,15 @@ export const pressButton = async (wrapper: VueWrapper, label: string, within = '
 export const entryTitles = (wrapper: VueWrapper): readonly string[] =>
 	wrapper.findAll('.playlist-entry h3').map((title) => title.text());
 
+/**
+ * The controls only a signed-in viewer can use, stubbed where a test is about the page around them: each has tests of
+ * its own, with a session.
+ */
+export const SESSION_CONTROLS = { SubscribeButton: true, VideoRating: true, SaveVideo: true } as const;
+
+/** The parts of the watch page that have their own tests and make their own requests, stubbed for the page's tests. */
+export const WATCH_PAGE_PARTS = { VideoPlayer: true, VideoComments: true, UpNext: true, ...SESSION_CONTROLS } as const;
+
 /** Presses the list's "Show more" button, and lets the next page settle. */
 export const showMore = async (wrapper: VueWrapper): Promise<void> => {
 	await wrapper.get('button.more').trigger('click');

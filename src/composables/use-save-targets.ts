@@ -8,10 +8,7 @@ import { failureMessage } from '@/composables/use-form';
 import type { DeepReadonly } from '@/lib/deep-readonly';
 import { inBatches } from '@/lib/in-batches';
 import type { PlaylistVisibility } from '@/lib/playlist-visibility';
-import { MAX_PAGE_SIZE, readPages, readSomePages } from '@/lib/read-pages';
-
-/** The most pages read of the viewer's playlists, and of each one's items. */
-const MAX_PAGES = 10;
+import { MAX_PAGE_SIZE, MAX_PAGES, readAll, readSomePages } from '@/lib/read-pages';
 
 /** How many playlists' items are read at once, so opening the dialog doesn't send every request in one burst. */
 const AT_ONCE = 4;
@@ -61,10 +58,7 @@ const watchLaterFirst = (one: DeepReadonly<Playlist>, other: DeepReadonly<Playli
  * video fills it.
  */
 const loadTargets = async (calls: SaveCalls, videoId: string): Promise<readonly SaveTarget[]> => {
-	const playlists: readonly DeepReadonly<Playlist>[] = await readPages(
-		async (query) => calls.listPlaylists({ ...query, limit: MAX_PAGE_SIZE }),
-		MAX_PAGES,
-	);
+	const playlists: readonly DeepReadonly<Playlist>[] = await readAll(async (query) => calls.listPlaylists(query));
 	const writable = playlists.filter((playlist) => playlist.kind !== 'liked').toSorted(watchLaterFirst);
 	return inBatches(writable, AT_ONCE, async (playlist) => placeIn(calls, playlist, videoId));
 };

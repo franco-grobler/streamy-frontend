@@ -13,7 +13,7 @@ import { HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/tes
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import { stubApi } from '@/api/testing/stub-api';
 import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
-import { entryTitles, failureHeading, showMore, tryAgain } from '@/components/testing';
+import { entryTitles, failureHeading, SESSION_CONTROLS, showMore, tryAgain } from '@/components/testing';
 import { sessionAt } from '@/session/testing';
 import PlaylistView from '@/views/PlaylistView.vue';
 
@@ -26,7 +26,7 @@ const ITEMS_PATH = `/playlists/${PLAYLIST_ID}/items`;
 const mountPlaylist = async (routes: Routes, signedIn = false): Promise<MountedWithApi> => {
 	const { plugins } = await sessionAt(PLAYLIST_PATH, signedIn);
 	return mountWithApi({ [`/channels/${channel().id}`]: [[HTTP_OK, channel()]], ...routes }, () =>
-		mount(PlaylistView, { props: { id: PLAYLIST_ID }, global: { plugins: [...plugins] } }),
+		mount(PlaylistView, { props: { id: PLAYLIST_ID }, global: { plugins: [...plugins], stubs: SESSION_CONTROLS } }),
 	);
 };
 
@@ -43,7 +43,7 @@ describe('playlist page', () => {
 		const { plugins } = await sessionAt(PLAYLIST_PATH, false);
 		const wrapper = mount(PlaylistView, {
 			props: { id: PLAYLIST_ID },
-			global: { plugins: [...plugins, stubApi({}).plugin] },
+			global: { plugins: [...plugins, stubApi({}).plugin], stubs: SESSION_CONTROLS },
 		});
 		expect(wrapper.text()).toBe('Loading the playlist…');
 	});

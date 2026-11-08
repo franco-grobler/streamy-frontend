@@ -44,12 +44,12 @@ const UNKNOWN = {
 	<p v-if="state.status === 'loading'" role="status">Loading your playlists…</p>
 	<LoadFailure v-else-if="state.status === 'error'" what="Your playlists" :error="state.error" @retry="reload" />
 	<template v-else>
-		<!-- Each playlist is a toggle: pressed while the video is in it, and changed one at a time. -->
+		<!-- Each playlist is a row toggle: the box, the playlist and who can see it, pressed while the video is in it. -->
 		<ul class="targets" role="list">
 			<li v-for="target in targets" :key="target.playlist.id">
 				<button
 					type="button"
-					class="target"
+					class="target row-toggle"
 					:aria-pressed="target.itemId !== undefined"
 					:aria-disabled="pending !== undefined || target.unknown !== undefined"
 					:aria-describedby="target.unknown ? `unknown-${target.playlist.id}` : undefined"
@@ -82,25 +82,6 @@ const UNKNOWN = {
 .targets {
 	display: grid;
 	gap: var(--space-1);
-}
-
-/* A row the width of the dialog: the box, the playlist, and who can see it. */
-.target {
-	display: flex;
-	inline-size: 100%;
-	align-items: center;
-	gap: var(--space-3);
-	padding-block: var(--space-2);
-	padding-inline: var(--space-2);
-	background-color: transparent;
-	color: var(--color-text);
-	font-weight: var(--weight-regular);
-	text-align: start;
-}
-
-.target:hover {
-	background-color: var(--color-surface-sunken);
-	color: var(--color-text);
 }
 
 .name {

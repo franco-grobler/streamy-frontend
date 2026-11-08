@@ -1,6 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import type { Router } from 'vue-router';
 
 import {
 	channel,
@@ -12,11 +11,9 @@ import {
 	videoStats,
 } from '@/api/testing/fixtures';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
 import VideoPlayer from '@/components/VideoPlayer.vue';
-import { routerAt } from '@/router/testing';
-import WatchView from '@/views/WatchView.vue';
+import { watchPage, type Watching } from '@/views/testing';
 
 const PLAYLIST_ID = playlist().id;
 const PLAYLIST_PATH = `/playlists/${PLAYLIST_ID}`;
@@ -55,22 +52,9 @@ const watching = (position: number, count: number): Routes => {
 	return routes;
 };
 
-interface Watching extends MountedWithApi {
-	readonly router: Router;
-}
-
 /** The watch page for the video at `position` of the fixture playlist, with the API answering from `routes`. */
-const watchWithin = async (position: number, routes: Routes): Promise<Watching> => {
-	const id = playlistVideoId(position);
-	const router = await routerAt(`/watch/${id}?list=${PLAYLIST_ID}`);
-	const mounted = await mountWithApi(routes, () =>
-		mount(WatchView, {
-			props: { id, list: PLAYLIST_ID },
-			global: { plugins: [router], stubs: { VideoPlayer: true, VideoComments: true, UpNext: true, SaveVideo: true } },
-		}),
-	);
-	return { ...mounted, router };
-};
+const watchWithin = async (position: number, routes: Routes): Promise<Watching> =>
+	watchPage(routes, playlistVideoId(position), PLAYLIST_ID);
 
 describe('watch page within a playlist', () => {
 	it("shows the playlist, the video's place in it, and its neighbours", async () => {

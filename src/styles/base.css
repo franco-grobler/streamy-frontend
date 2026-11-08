@@ -340,3 +340,43 @@ button:hover,
 .field-error {
 	color: var(--color-danger);
 }
+
+/* A whole row of a list to press, plain until hovered, such as a playlist in the Save dialog. */
+.row-toggle {
+	display: flex;
+	inline-size: 100%;
+	align-items: center;
+	gap: var(--space-3);
+	padding-block: var(--space-2);
+	padding-inline: var(--space-2);
+	background-color: transparent;
+	color: var(--color-text);
+	font-weight: var(--weight-regular);
+	text-align: start;
+}
+
+/*
+ * Buttons that step back, on the sunken surface rather than the accent: Subscribe once subscribed (.stepped-back), a
+ * hovered row toggle, and a pill, rounded, that stays down while what it stands for is on, such as a like.
+ */
+.pill,
+.stepped-back,
+.row-toggle:hover {
+	background-color: var(--color-surface-sunken);
+	color: var(--color-text);
+}
+
+.pill {
+	border-radius: var(--radius-pill);
+}
+
+.pill:hover,
+.stepped-back:hover {
+	background-color: var(--color-border);
+	color: var(--color-text);
+}
+
+.pill[aria-pressed='true'] {
+	background-color: var(--color-accent);
+	color: var(--color-on-accent);
+}

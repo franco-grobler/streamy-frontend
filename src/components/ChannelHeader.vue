@@ -1,23 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import { useApi } from '@/api/plugin';
 import type { Channel } from '@/api/types';
-import { useAsync } from '@/composables/use-async';
-import { formatJoined, formatSubscribers } from '@/lib/format';
+import SubscribeButton from '@/components/SubscribeButton.vue';
+import { formatJoined } from '@/lib/format';
 import { webUrl } from '@/lib/web-url';
 
 const { channel } = defineProps<{ channel: Channel }>();
-
-const api = useApi();
-/*
- * The count is extra: without it the header still shows the channel, and leaves the number out. Only the count is
- * wanted, so a public list comes back as short as the API allows.
- */
-const { state: subscribers } = useAsync(
-	async () => api.engagement.getSubscribers(channel.id, { limit: 1 }),
-	() => channel.id,
-);
 
 /** The channel's links that go to web pages; any other kind is left out rather than linked. */
 const links = computed(() => {
@@ -41,11 +30,11 @@ const links = computed(() => {
 				<h1 id="channel-title">{{ channel.title }}</h1>
 				<p class="facts secondary">
 					<span>{{ channel.handle }}</span>
-					<span v-if="subscribers.status === 'ready'">{{ formatSubscribers(subscribers.data.count) }}</span>
 					<span>{{ formatJoined(channel.createdAt) }}</span>
 				</p>
 			</div>
 		</div>
+		<SubscribeButton :channel-id="channel.id" />
 		<p v-if="channel.description" class="description as-typed">{{ channel.description }}</p>
 		<ul v-if="links.length > 0" class="links facts" role="list">
 			<li v-for="link in links" :key="link.href">

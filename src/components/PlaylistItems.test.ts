@@ -1,9 +1,8 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { createApiPlugin } from '@/api/plugin';
-import { createStreamyApi } from '@/api/streamy';
 import { playlist, playlistItem, playlistItems, playlistVideoId } from '@/api/testing/fixtures';
+import { holdingApi } from '@/api/testing/holding-api';
 import { HTTP_FORBIDDEN, HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
@@ -144,14 +143,14 @@ const mountWithMoveHeld = async (): Promise<{
 	readonly answerMove: (answer: Response) => void;
 }> => {
 	const move = Promise.withResolvers<Response>();
-	const api = createStreamyApi({
-		baseUrl: 'https://api.streamy.test',
-		fetch: async (input) =>
-			new Request(input).method === 'PATCH' ? move.promise : Response.json({ items: [item(3)] }),
-	});
+	const api = holdingApi(
+		({ method }) => method === 'PATCH',
+		move.promise,
+		() => Response.json({ items: [item(3)] }),
+	);
 	const wrapper = mount(PlaylistItems, {
 		props: { playlistId: PLAYLIST_ID, firstPage: { items: playlistItems(2), nextCursor: 'page-2' }, editable: true },
-		global: { plugins: [createApiPlugin(api)], stubs: { PlaylistEntry: true } },
+		global: { plugins: [api], stubs: { PlaylistEntry: true } },
 		attachTo: document.body,
 	});
 	await flushPromises();

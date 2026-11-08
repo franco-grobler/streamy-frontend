@@ -5,6 +5,8 @@ import { channel } from '@/api/testing/fixtures';
 import { HTTP_OK, HTTP_UNAVAILABLE } from '@/api/testing/http';
 import type { Answer } from '@/api/testing/stub-fetch';
 import ChannelByline from '@/components/ChannelByline.vue';
+import SubscribeButton from '@/components/SubscribeButton.vue';
+import { SESSION_CONTROLS } from '@/components/testing';
 import { mountWithApiAndRouter } from '@/router/testing';
 
 const CHANNEL_ID = channel().id;
@@ -12,13 +14,13 @@ const CHANNEL_ID = channel().id;
 /** The byline for the fixture channel, which the API answers with `answer`. */
 const mountByline = async (answer: Answer): Promise<VueWrapper> => {
 	const { wrapper } = await mountWithApiAndRouter({ [`/channels/${CHANNEL_ID}`]: [answer] }, () =>
-		mount(ChannelByline, { props: { channelId: CHANNEL_ID } }),
+		mount(ChannelByline, { props: { channelId: CHANNEL_ID }, global: { stubs: SESSION_CONTROLS } }),
 	);
 	return wrapper;
 };
 
 describe('channel byline', () => {
-	it("shows the channel's avatar, name and handle", async () => {
+	it("shows the channel's avatar, name, handle and a way to subscribe", async () => {
 		const wrapper = await mountByline([HTTP_OK, channel()]);
 
 		expect(wrapper.get('.avatar').attributes()).toMatchObject({
@@ -28,6 +30,7 @@ describe('channel byline', () => {
 		expect(wrapper.get('.name a').attributes('href')).toBe('/@coldwaterclub');
 		expect(wrapper.get('.name').text()).toBe('Cold Water Club');
 		expect(wrapper.get('.handle').text()).toBe('@coldwaterclub');
+		expect(wrapper.getComponent(SubscribeButton).props()).toStrictEqual({ channelId: CHANNEL_ID });
 	});
 
 	it('leaves the avatar out for a channel without one', async () => {

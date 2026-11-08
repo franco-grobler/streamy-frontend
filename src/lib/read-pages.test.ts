@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Page, PageQuery } from '@/composables/use-pages';
-import { readPages } from '@/lib/read-pages';
+import { MAX_PAGE_SIZE, MAX_PAGES, readAll, readPages } from '@/lib/read-pages';
 
 type LoadPage = (query: PageQuery) => Promise<Page<string>>;
 
@@ -31,5 +31,19 @@ describe(readPages, () => {
 		const loadPage = pagesOf(['a'], ['b'], ['c']);
 		await expect(readPages(loadPage, 2)).resolves.toStrictEqual(['a', 'b']);
 		expect(loadPage).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe(readAll, () => {
+	it('asks for the most items a request may', async () => {
+		const loadPage = pagesOf(['a'], ['b']);
+		await expect(readAll(loadPage)).resolves.toStrictEqual(['a', 'b']);
+		expect(loadPage.mock.calls).toStrictEqual([[{ limit: MAX_PAGE_SIZE }], [{ cursor: '1', limit: MAX_PAGE_SIZE }]]);
+	});
+
+	it('reads no more than its most pages', async () => {
+		const loadPage = pagesOf(...Array.from({ length: MAX_PAGES + 1 }, (_unused, index) => [String(index)]));
+		await expect(readAll(loadPage)).resolves.toHaveLength(MAX_PAGES);
+		expect(loadPage).toHaveBeenCalledTimes(MAX_PAGES);
 	});
 });

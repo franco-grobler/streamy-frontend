@@ -16,9 +16,9 @@ const open = shallowRef(false);
 
 <template>
 	<!-- Saving needs an account: signed out, Save goes to sign in, and comes back. -->
-	<RouterLink v-if="!session.signedIn.value" class="control" :to="signInLocation(route.fullPath)">Save</RouterLink>
+	<RouterLink v-if="!session.signedIn.value" class="control pill" :to="signInLocation(route.fullPath)">Save</RouterLink>
 	<template v-else>
-		<button type="button" aria-haspopup="dialog" @click="open = true">Save</button>
+		<button type="button" class="pill" aria-haspopup="dialog" @click="open = true">Save</button>
 		<ModalDialog v-model:open="open" title="Save to…">
 			<SaveTargets :video-id="videoId" />
 			<template #actions>

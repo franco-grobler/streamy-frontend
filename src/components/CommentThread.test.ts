@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { comment } from '@/api/testing/fixtures';
 import { HTTP_OK } from '@/api/testing/http';
-import { mountWithApi } from '@/api/testing/mount-with-api';
+import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer } from '@/api/testing/stub-fetch';
 import type { Comment } from '@/api/types';
 import CommentThread from '@/components/CommentThread.vue';
@@ -34,11 +34,6 @@ const REPLIES: Answer = [
 	},
 ];
 
-interface Mounted {
-	readonly wrapper: VueWrapper;
-	readonly sentRequests: () => readonly Request[];
-}
-
 /** What a test changes about the fixture comment. */
 interface Variant {
 	readonly replyCount?: number;
@@ -46,7 +41,7 @@ interface Variant {
 }
 
 /** The thread of the fixture comment, as `variant` changes it, whose replies the API answers with `answers` in turn. */
-const mountThread = async (variant: Variant, ...answers: readonly Answer[]): Promise<Mounted> =>
+const mountThread = async (variant: Variant, ...answers: readonly Answer[]): Promise<MountedWithApi> =>
 	mountWithApi({ [REPLIES_PATH]: answers }, () =>
 		mount(CommentThread, {
 			props: { comment: { ...PARENT, ...variant }, now: NOW },
@@ -67,26 +62,26 @@ describe('comment thread', () => {
 	});
 
 	it('shows its replies when asked, and says how to hide them', async () => {
-		const { wrapper, sentRequests } = await mountThread({}, REPLIES);
+		const { wrapper, sent } = await mountThread({}, REPLIES);
 		const button = wrapper.get('button.toggle');
 		expect(button.text()).toBe('Show 3 replies');
 		await toggle(wrapper);
 
-		expect(sentRequests().map((request) => new URL(request.url).pathname)).toStrictEqual([REPLIES_PATH]);
+		expect(sent()).toStrictEqual([`GET ${REPLIES_PATH}`]);
 		expect(wrapper.findAll('.replies .text').map((text) => text.text())).toHaveLength(3);
 		expect(button.attributes()).toMatchObject({ 'aria-expanded': 'true', 'aria-controls': `replies-${PARENT.id}` });
 		expect(button.text()).toBe('Hide replies');
 	});
 
 	it('hides its replies, and shows them again without asking twice', async () => {
-		const { wrapper, sentRequests } = await mountThread({}, REPLIES);
+		const { wrapper, sent } = await mountThread({}, REPLIES);
 		await toggle(wrapper);
 		await toggle(wrapper);
 		expect(wrapper.get('.replies').attributes('style')).toBe('display: none;');
 
 		await toggle(wrapper);
 		expect(wrapper.get('.replies').attributes('style')).toBeUndefined();
-		expect(sentRequests()).toHaveLength(1);
+		expect(sent()).toHaveLength(1);
 	});
 });
 

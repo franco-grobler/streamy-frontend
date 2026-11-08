@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+	formatCount,
 	formatAge,
 	formatDuration,
 	formatJoined,
@@ -96,4 +97,11 @@ describe(formatJoined, () => {
 	it('tells the month and year a channel was made', () => {
 		expect(formatJoined('2024-10-03T12:00:00Z')).toBe('Joined October 2024');
 	});
+});
+
+describe(formatCount, () => {
+	it.each([
+		[950, '950'],
+		[1250, '1.3K'],
+	])('shows %d as %s', expectShows(formatCount));
 });

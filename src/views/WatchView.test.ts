@@ -1,13 +1,13 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { channel, video, videoStats } from '@/api/testing/fixtures';
 import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { stubApi } from '@/api/testing/stub-api';
 import type { Routes } from '@/api/testing/stub-fetch';
-import { failureHeading, tryAgain } from '@/components/testing';
+import { failureHeading, tryAgain, WATCH_PAGE_PARTS } from '@/components/testing';
 import VideoPlayer from '@/components/VideoPlayer.vue';
-import { routerAt, withRouterAndApi } from '@/router/testing';
+import { withRouterAndApi } from '@/router/testing';
+import { watchPage, type Watching } from '@/views/testing';
 import WatchView from '@/views/WatchView.vue';
 
 const VIDEO_ID = video().id;
@@ -16,8 +16,8 @@ const VIDEO_PATH = `/videos/${VIDEO_ID}`;
 const STATS_PATH = `/videos/${VIDEO_ID}/stats`;
 const CHANNEL_PATH = `/channels/${channel().id}`;
 
-/** The player, the comments, up next and saving have their own tests, and ask for their own data: here, stand-ins. */
-const PLAYER_STUB = { VideoPlayer: true, VideoComments: true, UpNext: true, SaveVideo: true };
+/** The player, the comments, up next, saving and rating have their own tests and their own data: here, stand-ins. */
+const PLAYER_STUB = WATCH_PAGE_PARTS;
 
 /** Every request the page makes for a video, answered. */
 const answered = (id = VIDEO_ID): Routes => ({
@@ -27,15 +27,7 @@ const answered = (id = VIDEO_ID): Routes => ({
 });
 
 /** The watch page for the fixture video, with the API answering from `routes`, once its requests have settled. */
-const mountWatch = async (routes: Routes): Promise<{ wrapper: VueWrapper; paths: () => readonly string[] }> => {
-	const { plugin, sentRequests } = stubApi(routes);
-	// Already at the video, so no first navigation retitles the document behind the page's back.
-	const plugins = [await routerAt(`/watch/${VIDEO_ID}`), plugin];
-	const wrapper = mount(WatchView, { props: { id: VIDEO_ID }, global: { plugins, stubs: PLAYER_STUB } });
-	await flushPromises();
-	const paths = (): readonly string[] => sentRequests().map((request) => new URL(request.url).pathname);
-	return { wrapper, paths };
-};
+const mountWatch = async (routes: Routes): Promise<Watching> => watchPage(routes, VIDEO_ID);
 
 describe('watch page', () => {
 	it('says it is loading until the video arrives', () => {
@@ -45,8 +37,8 @@ describe('watch page', () => {
 	});
 
 	it('asks for the video, its counters and its channel', async () => {
-		const { paths } = await mountWatch(answered());
-		expect(paths().toSorted()).toStrictEqual([CHANNEL_PATH, VIDEO_PATH, STATS_PATH]);
+		const { sent } = await mountWatch(answered());
+		expect(sent().toSorted()).toStrictEqual([`GET ${CHANNEL_PATH}`, `GET ${VIDEO_PATH}`, `GET ${STATS_PATH}`]);
 	});
 
 	it('titles the document after the video', async () => {
@@ -55,11 +47,11 @@ describe('watch page', () => {
 	});
 
 	it('loads the other video when the route moves to it', async () => {
-		const { wrapper, paths } = await mountWatch({ ...answered(), ...answered(OTHER_ID) });
+		const { wrapper, sent } = await mountWatch({ ...answered(), ...answered(OTHER_ID) });
 		await wrapper.setProps({ id: OTHER_ID });
 		await flushPromises();
 
-		expect(paths()).toStrictEqual(expect.arrayContaining([`/videos/${OTHER_ID}`, `/videos/${OTHER_ID}/stats`]));
+		expect(sent()).toStrictEqual(expect.arrayContaining([`GET /videos/${OTHER_ID}`, `GET /videos/${OTHER_ID}/stats`]));
 		expect(wrapper.get('.meta').text()).toContain('12.4K views');
 	});
 });
@@ -77,7 +69,7 @@ describe('watch page content', () => {
 		expect(wrapper.get('.byline').text()).toBe('Cold Water Club@coldwaterclub');
 	});
 
-	it('shows the views, the age, the likes and the description', async () => {
+	it('shows the views, the age, a way to rate it and the description', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2026-10-30T18:00:00Z'));
 		onTestFinished(() => {
@@ -85,11 +77,11 @@ describe('watch page content', () => {
 		});
 		const { wrapper } = await mountWatch(answered());
 
-		expect(wrapper.findAll('.meta > *').map((part) => part.text())).toStrictEqual([
-			'12.4K views',
-			'3 days ago',
-			'1.3K likes',
-		]);
+		expect(wrapper.findAll('.meta > *').map((part) => part.text())).toStrictEqual(['12.4K views', '3 days ago']);
+		expect(wrapper.getComponent({ name: 'VideoRating' }).props()).toStrictEqual({
+			videoId: VIDEO_ID,
+			stats: videoStats(),
+		});
 		expect(wrapper.get('time').attributes('datetime')).toBe(video().publishedAt);
 		expect(wrapper.get('.description').text()).toBe(video().description);
 	});
@@ -116,6 +108,7 @@ describe('watch page, when a request fails', () => {
 		expect(wrapper.get('h1').text()).toBe('Night swim in the Atlantic');
 		expect(wrapper.get('.byline').text()).toBe('');
 		expect(wrapper.findAll('.meta > *').map((part) => part.element.tagName)).toStrictEqual(['TIME']);
+		expect(wrapper.findComponent({ name: 'VideoRating' }).exists()).toBe(false);
 	});
 
 	it('says a missing or private video is not available, and links home', async () => {

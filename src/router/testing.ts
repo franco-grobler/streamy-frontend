@@ -1,11 +1,18 @@
 import { config, type VueWrapper } from '@vue/test-utils';
+import { vi } from 'vitest';
 import type { Plugin } from 'vue';
-import { createMemoryHistory, type Router, type RouteRecordRaw } from 'vue-router';
+import {
+	createMemoryHistory,
+	type RouteLocationNormalizedLoadedGeneric,
+	type Router,
+	type RouteRecordRaw,
+} from 'vue-router';
 
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Routes } from '@/api/testing/stub-fetch';
 import { createAppRouter, type SignedIn } from '@/router';
+import { RouteName } from '@/router/routes';
 
 /** The app's router over an in-memory history, for tests that render links or navigate; signed in as `session` says. */
 export const memoryRouter = (session?: SignedIn): Router => createAppRouter(createMemoryHistory(), session);
@@ -58,3 +65,18 @@ export const mountWithApiAndRouter = async (routes: Routes, mounting: () => VueW
 		config.global.plugins.pop();
 	}
 };
+
+/**
+ * The sign-in route, once `currentRoute` says the viewer has been sent there: it is loaded lazily, so the navigation
+ * settles later than the click that started it.
+ */
+export const whenSignInAsked = async (
+	currentRoute: () => RouteLocationNormalizedLoadedGeneric,
+): Promise<RouteLocationNormalizedLoadedGeneric> =>
+	vi.waitFor(() => {
+		const route = currentRoute();
+		if (route.name !== RouteName.SignIn) {
+			throw new Error(`Still at ${route.fullPath}, not asked to sign in.`);
+		}
+		return route;
+	});
