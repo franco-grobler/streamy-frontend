@@ -115,6 +115,13 @@ describe('analytics route', () => {
 	])('gives the analytics page %s', (_case, search, days) => {
 		expect(routeProps(`/studio/analytics${search}`)).toStrictEqual({ days });
 	});
+
+	it("gives a video's analytics page the video and its period", () => {
+		expect(routeProps('/studio/videos/9a0b1c2d-3e4f-4a5b-8c6d-000000000009/analytics?days=90')).toStrictEqual({
+			id: '9a0b1c2d-3e4f-4a5b-8c6d-000000000009',
+			days: 90,
+		});
+	});
 });
 
 /** Where someone signed in ends up on opening `path`. */
@@ -130,6 +137,7 @@ describe('the pages for someone signed in', () => {
 		['/studio/upload', RouteName.StudioUpload],
 		['/studio/channel', RouteName.StudioChannel],
 		['/studio/analytics', RouteName.StudioAnalytics],
+		['/studio/videos/9a0b1c2d-3e4f-4a5b-8c6d-000000000009/analytics', RouteName.StudioVideoAnalytics],
 	])('are at %s, for someone signed in', async (path, name) => {
 		await expect(signedInAt(path)).resolves.toHaveProperty('name', name);
 	});

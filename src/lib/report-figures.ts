@@ -18,3 +18,12 @@ export const reachFigures = (totals: DeepReadonly<ReportTotals>): Figure[] => [
 	{ name: 'Subscribers', value: formatCount((totals.subscribersGained ?? 0) - (totals.subscribersLost ?? 0)) },
 	{ name: 'Click-through rate', value: formatPercent(totals.clickThroughRate ?? 0) },
 ];
+
+/** How viewers took to a video: how much of it they watched, and what they said of it. */
+export const engagementFigures = (totals: DeepReadonly<ReportTotals>): Figure[] => [
+	{ name: 'Average viewed', value: formatPercent(totals.averagePercentageViewed ?? 0) },
+	{ name: 'Likes', value: formatCount(totals.likes ?? 0) },
+	{ name: 'Dislikes', value: formatCount(totals.dislikes ?? 0) },
+	{ name: 'Comments', value: formatCount(totals.comments ?? 0) },
+	{ name: 'Engagement rate', value: formatPercent(totals.engagementRate ?? 0) },
+];

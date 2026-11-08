@@ -25,6 +25,12 @@ export interface ReportPeriod {
 	readonly to: string;
 }
 
+/** What each report on a video's analytics page takes: the video, and the days it covers. */
+export interface VideoReportProps {
+	readonly videoId: string;
+	readonly period: ReportPeriod;
+}
+
 /**
  * The `days` days up to and including `today`'s UTC date. The API's days are UTC days (its reports anchor every period
  * at midnight UTC, and count each view into the UTC day it happened on), so "today" is the UTC date, not the local one:

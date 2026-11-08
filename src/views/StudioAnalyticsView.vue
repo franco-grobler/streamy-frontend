@@ -28,7 +28,7 @@ const period = useReportPeriod(() => days);
 		<h1 id="analytics-title">Analytics</h1>
 		<template v-if="state.status === 'ready' && state.data.channel">
 			<PeriodChoices :days="days" />
-			<ReportOverview :channel-id="state.data.channel.id" :period="period" />
+			<ReportOverview kind="channel" :subject-id="state.data.channel.id" :period="period" />
 			<VideoPerformance :channel-id="state.data.channel.id" :period="period" />
 		</template>
 		<p v-else-if="state.status === 'loading'" role="status">Loading your channel…</p>

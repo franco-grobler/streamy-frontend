@@ -15,6 +15,7 @@ import type {
 	GetVideoTranscodeStatusResponse,
 	ListCaptionsResponse,
 	GetChannelOverviewResponse,
+	GetVideoTrafficSourcesResponse,
 } from '@/api/generated';
 
 /** One item of a page the API returns: a feed's video, a list's comment, an inbox's notification. */
@@ -69,6 +70,17 @@ type ListedEntry = ItemOf<ListNotificationsResponse>;
  * lists, or `other` for one it doesn't list yet (see InboxApi).
  */
 export type InboxEntry = Omit<ListedEntry, 'kind'> & { readonly kind: ListedEntry['kind'] | 'other' };
+
+/** Where a video's views came from over a period, as the API reports it. */
+type ListedTraffic = GetVideoTrafficSourcesResponse;
+
+/**
+ * A video's traffic sources, as TrafficApi reads them: each source is one the spec lists, or another string for one it
+ * doesn't list yet.
+ */
+export type TrafficReport = Omit<ListedTraffic, 'items'> & {
+	readonly items: readonly (Omit<ItemOf<ListedTraffic>, 'source'> & { readonly source: string })[];
+};
 
 /** A page of the inbox, as InboxApi reads it. */
 export interface InboxPage {

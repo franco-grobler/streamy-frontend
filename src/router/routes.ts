@@ -28,6 +28,7 @@ export const RouteName = {
 	StudioVideo: 'studio-video',
 	StudioChannel: 'studio-channel',
 	StudioAnalytics: 'studio-analytics',
+	StudioVideoAnalytics: 'studio-video-analytics',
 	NotFound: 'not-found',
 } as const;
 
@@ -210,6 +211,13 @@ export const routes: readonly RouteRecordRaw[] = [
 		// The period is in the address, like a search's filter, so a report can be shared as it is shown.
 		props: (route) => ({ days: periodDaysOf(route.query['days']) }),
 		meta: { title: 'Analytics', requiresSignIn: true },
+	},
+	{
+		path: `/studio/videos/:id(${UUID})/analytics`,
+		name: RouteName.StudioVideoAnalytics,
+		component: async () => import('@/views/StudioVideoAnalyticsView.vue'),
+		props: (route) => ({ id: route.params['id'], days: periodDaysOf(route.query['days']) }),
+		meta: { title: 'Video analytics', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

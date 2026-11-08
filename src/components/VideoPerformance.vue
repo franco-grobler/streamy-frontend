@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { shallowRef, useId } from 'vue';
+import { RouterLink } from 'vue-router';
 
 import { useApi } from '@/api/plugin';
 import ReportSection from '@/components/ReportSection.vue';
 import type { ReportLoader, ReportPeriod } from '@/lib/analytics-period';
 import { formatCount, formatPercent, formatWatchHours } from '@/lib/format';
+import { RouteName } from '@/router/routes';
 
 const { channelId, period } = defineProps<{
 	channelId: string;
@@ -56,7 +58,11 @@ const load: ReportLoader<'getChannelVideos'> = async () =>
 					</thead>
 					<tbody>
 						<tr v-for="video in report.items" :key="video.videoId">
-							<th class="name" scope="row">{{ video.title ?? 'Untitled video' }}</th>
+							<th class="name" scope="row">
+								<RouterLink :to="{ name: RouteName.StudioVideoAnalytics, params: { id: video.videoId } }">
+									{{ video.title ?? 'Untitled video' }}
+								</RouterLink>
+							</th>
 							<td>{{ formatCount(video.totals?.views ?? 0) }}</td>
 							<td>{{ formatWatchHours(video.totals?.watchTimeSeconds ?? 0) }}</td>
 							<td>{{ formatPercent(video.totals?.averagePercentageViewed ?? 0) }}</td>

@@ -1,4 +1,4 @@
-import { useRouter } from 'vue-router';
+import { type Router, useRouter } from 'vue-router';
 
 import { isForbidden } from '@/api/api-error';
 import type { StreamyApi } from '@/api/domains/streamy-api.gen';
@@ -22,6 +22,12 @@ const forgetOwnChannel = async (api: StreamyApi): Promise<void> => {
 };
 
 /**
+ * The trip back to the studio under way for each app, by its router: refusals that arrive together (every report on a
+ * page refused at once) share one, so the channel is forgotten once and the viewer taken back once.
+ */
+const returning = new WeakMap<Router, Promise<void>>();
+
+/**
  * For what only the owner of a channel may do in the studio: upload to it, or change its videos. The API answers anyone
  * else with a 403, which means the channel this browser remembers as the viewer's is not theirs. Then `stop` is given
  * the refusal (a NotYoursError) and ends what this was part of, so nothing holds the viewer on the page (an upload
@@ -32,6 +38,24 @@ export const useOwnerOnly = (stop?: (refused: Readonly<NotYoursError>) => void):
 	const api = useApi();
 	const router = useRouter();
 	const notice = useNotice();
+	/** Forgets the channel and takes the viewer back to the studio, saying why: once, for refusals that come together. */
+	const goBack = async (refused: Readonly<NotYoursError>): Promise<void> => {
+		const underWay = returning.get(router);
+		if (underWay !== undefined) {
+			return underWay;
+		}
+		const trip = (async (): Promise<void> => {
+			try {
+				await forgetOwnChannel(api);
+				await router.replace({ name: RouteName.Studio });
+				notice.value = refused.message;
+			} finally {
+				returning.delete(router);
+			}
+		})();
+		returning.set(router, trip);
+		return trip;
+	};
 	return async (change) => {
 		try {
 			return await change();
@@ -41,9 +65,7 @@ export const useOwnerOnly = (stop?: (refused: Readonly<NotYoursError>) => void):
 			}
 			const refused = new NotYoursError();
 			stop?.(refused);
-			await forgetOwnChannel(api);
-			await router.replace({ name: RouteName.Studio });
-			notice.value = refused.message;
+			await goBack(refused);
 			throw refused;
 		}
 	};

@@ -30,6 +30,9 @@ const { state, reload, video, save } = useStudioVideo(() => id);
 				<span class="lead">{{ STATUS_LABELS[video.status] }}</span>
 				<span>{{ VISIBILITY_LABELS[video.visibility] }}</span>
 			</p>
+			<RouterLink :to="{ name: RouteName.StudioVideoAnalytics, params: { id: video.id } }"
+				>See its analytics</RouterLink
+			>
 			<VideoDetailsForm :key="video.id" :video="video" @saved="save" />
 			<VideoThumbnails :video-id="video.id" />
 			<VideoCaptions :video-id="video.id" />
