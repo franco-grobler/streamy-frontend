@@ -16,12 +16,18 @@
 # applies:
 #
 #   if: github.event_name == 'push' || github.base_ref == 'main'
+#
+# Every job also skips an `edited` event that didn't change the base (see
+# `on:`), and commit-convention one that changed neither the title nor the base.
 
 name: ci
 
 on:
   pull_request:
-    # edited: a retitled pull request is checked again.
+    # edited: a retitled or retargeted pull request is checked again. A
+    # description-only edit changes no code, so the jobs skip it: Forgejo
+    # sends `changes.title` for a new title and `changes.ref` for a new base
+    # (not GitHub's `changes.base`), and no `changes` for the description.
     types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
@@ -58,6 +64,7 @@ jobs:
   # retitle. On main it checks the commit that landed, whose message the merge
   # dialog lets someone edit after the title passed.
   commit-convention:
+    if: github.event.action != 'edited' || github.event.changes.title != null || github.event.changes.ref != null
     runs-on: docker
     container:
       image: node:24.12.0-bookworm
@@ -93,6 +100,7 @@ jobs:
   # These are the quick gates, on every pull request; node-full has the rest.
   node:
     name: ${{ matrix.script }}
+    if: github.event.action != 'edited' || github.event.changes.ref != null
     runs-on: docker
     container:
       image: node:24.12.0-bookworm
@@ -143,7 +151,9 @@ jobs:
   # run for a stacked pull request (see the top of this file).
   node-full:
     name: ${{ matrix.script }}
-    if: github.event_name == 'push' || github.base_ref == 'main'
+    if:
+      (github.event_name == 'push' || github.base_ref == 'main') && (github.event.action != 'edited' ||
+      github.event.changes.ref != null)
     runs-on: docker
     container:
       image: node:24.12.0-bookworm
@@ -194,6 +204,7 @@ jobs:
 
   # typos is one static binary: no toolchain to install.
   spellcheck:
+    if: github.event.action != 'edited' || github.event.changes.ref != null
     runs-on: docker
     container:
       image: node:24.12.0-bookworm
@@ -214,6 +225,7 @@ jobs:
 
   # git grep over the checkout: no toolchain to install either.
   dashes:
+    if: github.event.action != 'edited' || github.event.changes.ref != null
     runs-on: docker
     container:
       image: node:24.12.0-bookworm
@@ -231,7 +243,9 @@ jobs:
   # Full history: a secret that was committed and then deleted is still
   # published by the push. Not run for a stacked pull request.
   secrets:
-    if: github.event_name == 'push' || github.base_ref == 'main'
+    if:
+      (github.event_name == 'push' || github.base_ref == 'main') && (github.event.action != 'edited' ||
+      github.event.changes.ref != null)
     runs-on: docker
     container:
       image: node:24.12.0-bookworm
@@ -256,7 +270,9 @@ jobs:
   # every run, so a sudden failure on unchanged code is a new upstream rule.
   # Not run for a stacked pull request.
   sast:
-    if: github.event_name == 'push' || github.base_ref == 'main'
+    if:
+      (github.event_name == 'push' || github.base_ref == 'main') && (github.event.action != 'edited' ||
+      github.event.changes.ref != null)
     runs-on: docker
     container:
       image: node:24.12.0-bookworm

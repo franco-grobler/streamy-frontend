@@ -161,7 +161,8 @@ locally.
 
 A stacked pull request (one whose base is another pull request's branch) gets the quick gates only: the commit
 convention, `format:check`, `lint`, `typecheck`, `test:coverage`, typos and the dash check. Everything runs for a pull
-request into `main`, and a stacked one is retargeted to `main` before it can land, so nothing lands unchecked.
+request into `main`, and a stacked one is retargeted to `main` before it can land, so nothing lands unchecked. Editing a
+pull request's description runs nothing; a new title runs the commit convention, and a new base runs everything.
 
 ## Commits
 
