@@ -78,7 +78,7 @@ const start = async (): Promise<void> => {
 			:problem="problem"
 			@submit="submit"
 		>
-			<fieldset ref="reasons" class="reasons" :aria-labelledby="legendId">
+			<fieldset ref="reasons" class="options" :aria-labelledby="legendId">
 				<legend :id="legendId">Why are you reporting this comment?</legend>
 				<label v-for="[value, words] in REASONS" :key="value" class="check">
 					<input v-model="reason" type="radio" name="reason" :value="value" />
@@ -98,12 +98,5 @@ const start = async (): Promise<void> => {
 
 .report-form {
 	flex-basis: 100%;
-}
-
-.reasons {
-	display: grid;
-	gap: var(--space-1);
-	padding: 0;
-	border: 0;
 }
 </style>

@@ -243,6 +243,14 @@ button:hover,
 	gap: var(--space-2);
 }
 
+/* Checks under their legend, one per line: the reasons to report a comment, what to be notified of. */
+.options {
+	display: grid;
+	gap: var(--space-2);
+	padding: 0;
+	border: 0;
+}
+
 /* A panel that opens over the page, such as the suggestions under the search box. */
 .popup {
 	z-index: var(--z-overlay);

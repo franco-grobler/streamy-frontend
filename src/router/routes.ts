@@ -20,6 +20,7 @@ export const RouteName = {
 	Liked: 'liked',
 	WatchLater: 'watch-later',
 	YourPlaylists: 'your-playlists',
+	NotificationSettings: 'notification-settings',
 	NotFound: 'not-found',
 } as const;
 
@@ -152,6 +153,12 @@ export const routes: readonly RouteRecordRaw[] = [
 		name: RouteName.YourPlaylists,
 		component: async () => import('@/views/YourPlaylistsView.vue'),
 		meta: { title: 'Your playlists', requiresSignIn: true },
+	},
+	{
+		path: '/settings/notifications',
+		name: RouteName.NotificationSettings,
+		component: async () => import('@/views/NotificationSettingsView.vue'),
+		meta: { title: 'Notification settings', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

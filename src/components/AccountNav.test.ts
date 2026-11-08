@@ -72,7 +72,7 @@ describe('account controls, signed in', () => {
 		expect(wrapper.get('.name').text()).toBe('Ada Swims');
 	});
 
-	it('lead to the library, and offer to create a channel', async () => {
+	it('lead to the library and the settings, and offer to create a channel', async () => {
 		const { wrapper } = await mountNav('/', true);
 		expect(wrapper.findAll('.panel a').map((link) => [link.text(), link.attributes('href')])).toStrictEqual([
 			['Subscriptions', '/subscriptions'],
@@ -81,6 +81,7 @@ describe('account controls, signed in', () => {
 			['Watch later', '/watch-later'],
 			['Your playlists', '/playlists'],
 			['Create your channel', '/channel/new'],
+			['Notification settings', '/settings/notifications'],
 		]);
 	});
 

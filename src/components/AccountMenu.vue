@@ -65,6 +65,7 @@ const closeFromKeyboard = (): void => {
 				channel; once it can, link to theirs instead for someone who has one.
 			-->
 			<RouterLink :to="{ name: RouteName.CreateChannel }">Create your channel</RouterLink>
+			<RouterLink :to="{ name: RouteName.NotificationSettings }">Notification settings</RouterLink>
 			<button type="button" class="quiet" @click="session.signOut()">Sign out</button>
 		</div>
 	</details>

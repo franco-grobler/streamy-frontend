@@ -1,11 +1,11 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { createMemoryHistory, type Router } from 'vue-router';
+import { createMemoryHistory, type RouteLocationNormalizedLoaded, type Router } from 'vue-router';
 
 import { createAppRouter, documentTitle, keepsPage } from '@/router';
 import { RouteName } from '@/router/routes';
 import { routerAt } from '@/router/testing';
-import { testSession } from '@/session/testing';
+import { sessionAt, testSession } from '@/session/testing';
 
 /** Where the app's router takes `path`: matched, without loading the page, which these tests are not about. */
 const resolved = (path: string): ReturnType<Router['resolve']> => createAppRouter(createMemoryHistory()).resolve(path);
@@ -107,6 +107,21 @@ describe('watch route', () => {
 	});
 });
 
+/** Where someone signed in ends up on opening `path`. */
+const signedInAt = async (path: string): Promise<RouteLocationNormalizedLoaded> => {
+	const { router } = await sessionAt(path, true);
+	return router.currentRoute.value;
+};
+
+describe('the settings', () => {
+	it.each([['/settings/notifications', RouteName.NotificationSettings]])(
+		'are at %s, for someone signed in',
+		async (path, name) => {
+			await expect(signedInAt(path)).resolves.toHaveProperty('name', name);
+		},
+	);
+});
+
 /** Where a page that needs an account, `/private?tab=videos`, sends someone signed out. */
 const SIGN_IN_TO_COME_BACK = '/sign-in?next=/private?tab=videos';
 
@@ -150,10 +165,7 @@ describe('the pages for signing in and making an account, for someone already si
 		['the home page, without anywhere to go', '/sign-in', '/'],
 		['where making an account would have taken them', '/create-account?next=%2Fsearch%3Fq%3Drye', '/search?q=rye'],
 	])('send them on: to %s', async (_case, path, destination) => {
-		const { session } = await testSession(true);
-		const router = await routerAt(path, session);
-
-		expect(router.currentRoute.value.fullPath).toBe(destination);
+		await expect(signedInAt(path)).resolves.toHaveProperty('fullPath', destination);
 	});
 
 	it('shows the form to someone signed out', async () => {

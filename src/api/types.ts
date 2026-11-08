@@ -1,6 +1,7 @@
 import type {
 	GetChannelResponse,
 	ListCategoriesResponse,
+	GetNotificationPreferencesResponse,
 	ListCommentsResponse,
 	ListNotificationsResponse,
 	SearchResponse,
@@ -46,6 +47,9 @@ export type PlaylistItem = ItemOf<PlaylistPage>;
 
 /** A category on the platform's fixed list. */
 export type Category = ItemOf<ListCategoriesResponse>;
+
+/** How the signed-in viewer is notified: by default, of what, where, and when not to be. */
+export type NotificationPreferences = GetNotificationPreferencesResponse;
 
 type ListedEntry = ItemOf<ListNotificationsResponse>;
 
