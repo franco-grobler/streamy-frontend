@@ -14,6 +14,7 @@ import type {
 	GetVideoStatsResponse,
 	GetVideoTranscodeStatusResponse,
 	ListCaptionsResponse,
+	GetChannelOverviewResponse,
 } from '@/api/generated';
 
 /** One item of a page the API returns: a feed's video, a list's comment, an inbox's notification. */
@@ -24,6 +25,9 @@ export type FeedItem = ItemOf<GetTrendingFeedResponse>;
 
 /** A video's own record: title, description, channel and state. Its counters are in VideoStats. */
 export type Video = GetVideoResponse;
+
+/** The figures a report gives for a period: views, watch time, engagement, subscribers. */
+export type ReportTotals = NonNullable<GetChannelOverviewResponse['totals']>;
 
 /** A video's views, likes and dislikes, and the caller's own rating. */
 export type VideoStats = GetVideoStatsResponse;

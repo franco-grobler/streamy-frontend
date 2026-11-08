@@ -43,6 +43,7 @@ const notYours = async (userId: string): Promise<void> => {
 			<div class="cluster actions">
 				<RouterLink class="control" :to="{ name: RouteName.StudioUpload }">Upload a video</RouterLink>
 				<RouterLink :to="{ name: RouteName.StudioChannel }">Channel settings</RouterLink>
+				<RouterLink :to="{ name: RouteName.StudioAnalytics }">Analytics</RouterLink>
 			</div>
 			<StudioVideos :channel-id="state.data.channel.id" />
 		</template>

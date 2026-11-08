@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router';
 import type { Channel } from '@/api/types';
 import ChannelBranding from '@/components/ChannelBranding.vue';
 import ChannelDetailsForm from '@/components/ChannelDetailsForm.vue';
+import NoOwnChannel from '@/components/NoOwnChannel.vue';
 import PageProblem from '@/components/PageProblem.vue';
 import { useOwnChannel } from '@/composables/use-own-channel';
 import type { DeepReadonly } from '@/lib/deep-readonly';
@@ -30,9 +31,6 @@ const save = (edited: DeepReadonly<Channel>): void => {
 			<ChannelBranding :channel="channel" @saved="save" />
 		</template>
 		<p v-else-if="state.status === 'loading'" role="status">Loading your channel…</p>
-		<p v-else>
-			The studio does not know your channel yet.
-			<RouterLink :to="{ name: RouteName.Studio }">Tell it which one is yours</RouterLink>, then come back.
-		</p>
+		<NoOwnChannel v-else />
 	</section>
 </template>

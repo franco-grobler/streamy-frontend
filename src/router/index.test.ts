@@ -107,6 +107,16 @@ describe('watch route', () => {
 	});
 });
 
+describe('analytics route', () => {
+	it.each([
+		['the period in the address', '?days=7', 7],
+		['the last four weeks without one', '', 28],
+		['the last four weeks for a period it does not offer', '?days=12', 28],
+	])('gives the analytics page %s', (_case, search, days) => {
+		expect(routeProps(`/studio/analytics${search}`)).toStrictEqual({ days });
+	});
+});
+
 /** Where someone signed in ends up on opening `path`. */
 const signedInAt = async (path: string): Promise<RouteLocationNormalizedLoaded> => {
 	const { router } = await sessionAt(path, true);
@@ -119,6 +129,7 @@ describe('the pages for someone signed in', () => {
 		['/settings/account', RouteName.AccountSettings],
 		['/studio/upload', RouteName.StudioUpload],
 		['/studio/channel', RouteName.StudioChannel],
+		['/studio/analytics', RouteName.StudioAnalytics],
 	])('are at %s, for someone signed in', async (path, name) => {
 		await expect(signedInAt(path)).resolves.toHaveProperty('name', name);
 	});

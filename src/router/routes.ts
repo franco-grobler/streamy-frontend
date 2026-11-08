@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router';
 
+import { periodDaysOf } from '@/lib/analytics-period';
 import { isSearchType } from '@/lib/search-items';
 import { localPath } from '@/router/local-path';
 
@@ -26,6 +27,7 @@ export const RouteName = {
 	StudioUpload: 'studio-upload',
 	StudioVideo: 'studio-video',
 	StudioChannel: 'studio-channel',
+	StudioAnalytics: 'studio-analytics',
 	NotFound: 'not-found',
 } as const;
 
@@ -200,6 +202,14 @@ export const routes: readonly RouteRecordRaw[] = [
 		name: RouteName.StudioChannel,
 		component: async () => import('@/views/StudioChannelView.vue'),
 		meta: { title: 'Channel settings', requiresSignIn: true },
+	},
+	{
+		path: '/studio/analytics',
+		name: RouteName.StudioAnalytics,
+		component: async () => import('@/views/StudioAnalyticsView.vue'),
+		// The period is in the address, like a search's filter, so a report can be shared as it is shown.
+		props: (route) => ({ days: periodDaysOf(route.query['days']) }),
+		meta: { title: 'Analytics', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

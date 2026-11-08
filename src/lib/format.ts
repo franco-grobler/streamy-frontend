@@ -38,15 +38,25 @@ export const formatVideos = counted('video', 'videos');
 
 export const formatSubscribers = counted('subscriber', 'subscribers');
 
+/** Watch time in hours, compact past a thousand: `12.5 hours`, `1.2K hours`. */
+export const formatWatchHours = (seconds: number): string => `${compact.format(seconds / SECONDS_PER_HOUR)} hours`;
+
 const monthYear = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
 
 /** When a channel was made: `Joined October 2024`. */
 export const formatJoined = (iso: string): string => `Joined ${monthYear.format(new Date(iso))}`;
 
-const dateTime = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
+/** Moments as the reader's language writes them, with `options`. */
+const moments = (options: Readonly<Intl.DateTimeFormatOptions>): ((iso: string) => string) => {
+	const format = new Intl.DateTimeFormat(LOCALE, options);
+	return (iso) => format.format(new Date(iso));
+};
 
 /** A moment as the reader's language writes a date and time: `2 Nov 2026, 18:00`. */
-export const formatDateTime = (iso: string): string => dateTime.format(new Date(iso));
+export const formatDateTime = moments({ dateStyle: 'medium', timeStyle: 'short' });
+
+/** The day a report's point is for, as the reader's language writes it: `3 Nov`. Report days are UTC days. */
+export const formatDay = moments({ day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 });
 
