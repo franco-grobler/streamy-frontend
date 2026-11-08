@@ -13,7 +13,7 @@ export const failureHeading = (wrapper: VueWrapper): string => wrapper.get('[rol
 export const REMOVAL_REFUSED = 'It could not be removed. Try again in a moment.';
 
 /** Presses the Remove button within `scope`, and lets the request it makes settle. */
-export const pressRemove = async (wrapper: VueWrapper, scope: string): Promise<void> => {
+const pressRemove = async (wrapper: VueWrapper, scope: string): Promise<void> => {
 	await wrapper.get(`${scope} button`).trigger('click');
 	await flushPromises();
 };
@@ -28,5 +28,15 @@ export const refusalOf = async (wrapper: VueWrapper, scope: string): Promise<str
 export const pressButton = async (wrapper: VueWrapper, label: string, within = ''): Promise<void> => {
 	const button = wrapper.findAll(`${within} button`).find((candidate) => candidate.text() === label);
 	await button?.trigger('click');
+	await flushPromises();
+};
+
+/** The titles of a playlist's videos, as its entries show them, in order. */
+export const entryTitles = (wrapper: VueWrapper): readonly string[] =>
+	wrapper.findAll('.playlist-entry h3').map((title) => title.text());
+
+/** Presses the list's "Show more" button, and lets the next page settle. */
+export const showMore = async (wrapper: VueWrapper): Promise<void> => {
+	await wrapper.get('button.more').trigger('click');
 	await flushPromises();
 };

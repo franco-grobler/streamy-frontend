@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { HTTP_CONFLICT, HTTP_NOT_FOUND, HTTP_UNAUTHORIZED } from '@/api/http-status';
+import { HTTP_CONFLICT, HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_UNAUTHORIZED } from '@/api/http-status';
 import { RefusedFieldsError } from '@/api/refused-fields-error';
 
 /** A response the API answered with a non-2xx status, carrying the status and the body it sent. */
@@ -28,6 +28,9 @@ export const isNotFound = answered(HTTP_NOT_FOUND);
 
 /** Whether `error` is the API refusing who the caller says they are: a wrong password, or a token it no longer honours. */
 export const isUnauthorized = answered(HTTP_UNAUTHORIZED);
+
+/** Whether `error` is the API refusing what the caller may not do, such as commenting where comments are off. */
+export const isForbidden = answered(HTTP_FORBIDDEN);
 
 /** Whether `error` is the API refusing a request that clashes with what exists, such as a username already taken. */
 export const isConflict = answered(HTTP_CONFLICT);

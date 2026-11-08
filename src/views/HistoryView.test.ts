@@ -2,7 +2,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import { video } from '@/api/testing/fixtures';
-import { HTTP_NO_CONTENT, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
+import { HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import { pressButton, refusalOf, REMOVAL_REFUSED } from '@/components/testing';
 import { visitAs } from '@/session/testing';
@@ -183,6 +183,14 @@ describe('clearing the history', () => {
 });
 
 describe('removing a video from the history', () => {
+	it('counts a video already gone from the history (removed in another tab, say) as removed', async () => {
+		const { wrapper } = await visitRemoving([HTTP_NOT_FOUND, { message: 'Not found.' }]);
+		await pressButton(wrapper, 'Remove');
+
+		expect(wrapper.get('.history-entry [role="status"]').text()).toBe('Removed from your history.');
+		expect(wrapper.find('.history-entry [role="alert"]').exists()).toBe(false);
+	});
+
 	it('says it was removed, keeping its button in place, and asks only once', async () => {
 		const { wrapper, sentRequests } = await visitRemoving([HTTP_NO_CONTENT]);
 		await pressButton(wrapper, 'Remove');

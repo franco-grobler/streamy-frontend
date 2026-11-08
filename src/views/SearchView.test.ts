@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { HTTP_OK } from '@/api/testing/http';
 import { type Answer, paramsOf } from '@/api/testing/stub-fetch';
+import { showMore } from '@/components/testing';
 import { visitAs } from '@/session/testing';
 
 /** A page of results: a video for each of `titles`, followed by another page when `nextCursor` is given. */
@@ -45,8 +46,7 @@ describe('search page', () => {
 
 	it('offers more results a page at a time', async () => {
 		const { wrapper, searches } = await visit('/search?q=rye', results(['Rye'], 'page-2'), results(['Rye, again']));
-		await wrapper.get('button.more').trigger('click');
-		await flushPromises();
+		await showMore(wrapper);
 
 		expect(searches()).toStrictEqual(['rye |  | ', 'rye |  | page-2']);
 	});
@@ -66,8 +66,7 @@ describe('search page', () => {
 		const { wrapper } = await visit('/search?q=rye', skipped, results(['Rye, again']));
 		expect(wrapper.text()).not.toContain('Nothing matches');
 
-		await wrapper.get('button.more').trigger('click');
-		await flushPromises();
+		await showMore(wrapper);
 		expect(titlesOf(wrapper)).toStrictEqual(['Rye, again']);
 	});
 

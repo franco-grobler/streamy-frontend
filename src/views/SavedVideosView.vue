@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import PagedList from '@/components/PagedList.vue';
-import SavedVideo from '@/components/SavedVideo.vue';
-import { useOwnPages } from '@/composables/use-own-pages';
-import { mapPage } from '@/composables/use-pages';
+import { useApi } from '@/api/plugin';
+import PageProblem from '@/components/PageProblem.vue';
+import PlaylistItems from '@/components/PlaylistItems.vue';
+import { useAsync } from '@/composables/use-async';
+import { useSession } from '@/session/plugin';
 
 const { list } = defineProps<{
 	/** Which of the viewer's own lists: the videos they liked, or saved to watch later. */
@@ -14,26 +15,35 @@ const LISTS = {
 	'watch-later': { title: 'Watch later', empty: 'Videos you save to watch later appear here.' },
 } as const;
 
-// Each page comes with its playlist, whose id each item carries, so its video is watched within the list.
-const pages = useOwnPages(
-	async (api, query) => {
-		const { playlist, items } =
-			list === 'liked' ? await api.playlists.getLikedVideos(query) : await api.playlists.getWatchLater(query);
-		return mapPage(items, (entries) => entries.map((entry) => ({ ...entry, playlistId: playlist.id })));
+const api = useApi();
+const session = useSession();
+// Each list is a playlist of the viewer's, and comes with its first page; it is asked for once a kept session is back.
+const { state, reload } = useAsync(
+	async () => {
+		await session.ready;
+		return list === 'liked' ? api.playlists.getLikedVideos() : api.playlists.getWatchLater();
 	},
 	() => list,
 );
-const now = new Date();
 </script>
 
 <template>
-	<section class="saved-videos" aria-labelledby="saved-title">
+	<PageProblem v-if="state.status === 'error'" thing="list" :error="state.error" @retry="reload" />
+	<section v-else class="saved-videos" aria-labelledby="saved-title">
 		<h1 id="saved-title">{{ LISTS[list].title }}</h1>
-		<PagedList :pages="pages" noun="videos">
-			<template #item="{ item, index }">
-				<SavedVideo :item="item" :position="index + 1" :playlist-id="item.playlistId" :list="list" :now="now" />
-			</template>
+		<!--
+			Watch later is edited like any of the viewer's playlists: the API's item paths take it as they take theirs. They
+			refuse only Liked videos, which follow what the viewer likes: a video leaves that list by being unliked.
+		-->
+		<PlaylistItems
+			v-if="state.status === 'ready'"
+			:playlist-id="state.data.playlist.id"
+			:first-page="state.data.items"
+			:editable="list === 'watch-later'"
+			:unlikable="list === 'liked'"
+		>
 			<template #empty>{{ LISTS[list].empty }}</template>
-		</PagedList>
+		</PlaylistItems>
+		<p v-else role="status">Loading your videos…</p>
 	</section>
 </template>

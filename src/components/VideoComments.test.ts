@@ -5,6 +5,7 @@ import { comment, video } from '@/api/testing/fixtures';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { stubApi } from '@/api/testing/stub-api';
 import type { Answer } from '@/api/testing/stub-fetch';
+import { showMore } from '@/components/testing';
 import VideoComments from '@/components/VideoComments.vue';
 import { memoryRouter, mountWithApiAndRouter } from '@/router/testing';
 
@@ -39,8 +40,7 @@ const mountComments = async (...answers: readonly Answer[]): Promise<Mounted> =>
 
 /** Presses the section's button, and lets the request it makes settle. */
 const press = async (wrapper: VueWrapper): Promise<void> => {
-	await wrapper.get('button.more').trigger('click');
-	await flushPromises();
+	await showMore(wrapper);
 };
 
 const textsOf = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('.text').map((text) => text.text());

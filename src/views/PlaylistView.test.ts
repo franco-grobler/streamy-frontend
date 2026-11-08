@@ -1,4 +1,4 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -9,11 +9,12 @@ import {
 	playlistVideoId,
 	playlistVideoRoutes,
 } from '@/api/testing/fixtures';
-import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
+import { HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
+import { stubApi } from '@/api/testing/stub-api';
 import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
-import PageProblem from '@/components/PageProblem.vue';
-import { withRouter, withRouterAndApi } from '@/router/testing';
+import { entryTitles, failureHeading, showMore, tryAgain } from '@/components/testing';
+import { sessionAt } from '@/session/testing';
 import PlaylistView from '@/views/PlaylistView.vue';
 
 const PLAYLIST_ID = playlist().id;
@@ -21,10 +22,13 @@ const PLAYLIST_PATH = `/playlists/${PLAYLIST_ID}`;
 const NO_SUCH_VIDEO: Answer = [HTTP_NOT_FOUND, { message: 'No such video.' }];
 const ITEMS_PATH = `/playlists/${PLAYLIST_ID}/items`;
 
-const mountPlaylist = async (routes: Routes): Promise<MountedWithApi> =>
-	mountWithApi({ [`/channels/${channel().id}`]: [[HTTP_OK, channel()]], ...routes }, () =>
-		mount(PlaylistView, { props: { id: PLAYLIST_ID }, ...withRouter() }),
+/** The page, for someone signed in or not, with the API answering from `routes`. */
+const mountPlaylist = async (routes: Routes, signedIn = false): Promise<MountedWithApi> => {
+	const { plugins } = await sessionAt(PLAYLIST_PATH, signedIn);
+	return mountWithApi({ [`/channels/${channel().id}`]: [[HTTP_OK, channel()]], ...routes }, () =>
+		mount(PlaylistView, { props: { id: PLAYLIST_ID }, global: { plugins: [...plugins] } }),
 	);
+};
 
 /** The page for a playlist answered with `answers` in turn, and nothing else. */
 const withPlaylist = async (...answers: readonly Answer[]): Promise<MountedWithApi> =>
@@ -34,11 +38,13 @@ const withPlaylist = async (...answers: readonly Answer[]): Promise<MountedWithA
 const twoSwims = async (): Promise<MountedWithApi> =>
 	mountPlaylist({ [PLAYLIST_PATH]: [playlistAnswer(2)], ...playlistVideoRoutes(2) });
 
-const titlesOf = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('h3').map((title) => title.text());
-
 describe('playlist page', () => {
-	it('says it is loading until the playlist arrives', () => {
-		const wrapper = mount(PlaylistView, { props: { id: PLAYLIST_ID }, ...withRouterAndApi() });
+	it('says it is loading until the playlist arrives', async () => {
+		const { plugins } = await sessionAt(PLAYLIST_PATH, false);
+		const wrapper = mount(PlaylistView, {
+			props: { id: PLAYLIST_ID },
+			global: { plugins: [...plugins, stubApi({}).plugin] },
+		});
 		expect(wrapper.text()).toBe('Loading the playlist…');
 	});
 
@@ -56,7 +62,7 @@ describe('playlist page', () => {
 		const { wrapper } = await twoSwims();
 
 		expect(wrapper.findAll('.position').map((position) => position.text())).toStrictEqual(['1', '2']);
-		expect(titlesOf(wrapper)).toStrictEqual(['Swim 1', 'Swim 2']);
+		expect(entryTitles(wrapper)).toStrictEqual(['Swim 1', 'Swim 2']);
 		expect(wrapper.get('h3 a').attributes('href')).toBe(`/watch/${playlistVideoId(1)}?list=${PLAYLIST_ID}`);
 	});
 
@@ -81,11 +87,10 @@ describe('playlist page items', () => {
 			[ITEMS_PATH]: [[HTTP_OK, { items: [playlistItem(2, playlistVideoId(2))] }]],
 			...playlistVideoRoutes(2),
 		});
-		await wrapper.get('button.more').trigger('click');
-		await flushPromises();
+		await showMore(wrapper);
 
 		expect(paramsOf(sentRequests(), ['cursor', 'limit'], ITEMS_PATH)).toStrictEqual(['after-1 | ']);
-		expect(titlesOf(wrapper)).toStrictEqual(['Swim 1', 'Swim 2']);
+		expect(entryTitles(wrapper)).toStrictEqual(['Swim 1', 'Swim 2']);
 	});
 
 	it('keeps the place of a video that is gone, without asking for it', async () => {
@@ -110,6 +115,55 @@ describe('playlist page items', () => {
 	});
 });
 
+const VIEWER_ID = '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b';
+/** The profile of whoever is signed in. */
+const VIEWER: Answer = [
+	HTTP_OK,
+	{ id: VIEWER_ID, createdAt: playlist().createdAt, updatedAt: playlist().createdAt, displayName: 'Ada Swims' },
+];
+
+/** The page for the fixture playlist of two videos, all answered, signed in or not, with `overrides` to the playlist. */
+const twoSwimsFor = async (
+	signedIn: boolean,
+	overrides: Readonly<Record<string, unknown>>,
+	routes: Routes = {},
+): Promise<MountedWithApi> =>
+	mountPlaylist(
+		{
+			'/users/me': [VIEWER],
+			[PLAYLIST_PATH]: [playlistAnswer(2, undefined, overrides)],
+			...playlistVideoRoutes(2),
+			...routes,
+		},
+		signedIn,
+	);
+
+describe('playlist page, for whoever made it', () => {
+	it('offers to move and remove its videos, and counts one fewer once one is removed', async () => {
+		const first = playlistItem(1, playlistVideoId(1));
+		const { wrapper } = await twoSwimsFor(
+			true,
+			{ ownerId: VIEWER_ID },
+			{ [`${ITEMS_PATH}/${first.id}`]: [[HTTP_NO_CONTENT]] },
+		);
+		expect(wrapper.findAll('.entry-controls')).toHaveLength(2);
+
+		await wrapper.get(`#remove-${first.id}`).trigger('click');
+		await flushPromises();
+		expect(wrapper.get('.facts').text()).toBe('1 video');
+		expect(entryTitles(wrapper)).toStrictEqual(['Swim 2']);
+	});
+
+	it.each([
+		['to someone else', true, { ownerId: '7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d' }],
+		['to someone signed out, made by no one known', false, {}],
+		['on Liked videos, which follow what the viewer likes', true, { ownerId: VIEWER_ID, kind: 'liked' }],
+	] as const)('offers no changes %s', async (_case, signedIn, overrides) => {
+		const { wrapper } = await twoSwimsFor(signedIn, overrides);
+		expect(wrapper.find('.entry-controls').exists()).toBe(false);
+	});
+});
+
 describe('playlist page, when the playlist cannot be shown', () => {
 	it('says a missing or private playlist is not available', async () => {
 		const { wrapper } = await withPlaylist([HTTP_NOT_FOUND, { message: 'No such playlist.' }]);
@@ -118,11 +172,9 @@ describe('playlist page, when the playlist cannot be shown', () => {
 
 	it('offers to load it again after any other failure', async () => {
 		const { wrapper } = await withPlaylist(UNAVAILABLE, playlistAnswer(0));
-		const problem = wrapper.getComponent(PageProblem);
-		expect(problem.props()).toMatchObject({ thing: 'playlist' });
+		expect(failureHeading(wrapper)).toBe('The playlist could not be loaded');
 
-		problem.vm.$emit('retry');
-		await flushPromises();
+		await tryAgain(wrapper);
 		expect(wrapper.get('h1').text()).toBe('Winter swims');
 	});
 });

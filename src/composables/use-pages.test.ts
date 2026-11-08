@@ -72,6 +72,15 @@ describe(usePages, () => {
 	});
 });
 
+describe('usePages, edited', () => {
+	it('replaces the items loaded, and goes on from the same next page', async () => {
+		const pages = await started(answering(FIRST, LAST));
+		pages.setItems(['b', 'a']);
+		await pages.loadMore();
+		expect(pages.items.value).toStrictEqual(['b', 'a', 'c']);
+	});
+});
+
 describe('usePages, when what the list belongs to changes', () => {
 	it('starts again from the first page when what it depends on changes', async () => {
 		const video = dependency();
