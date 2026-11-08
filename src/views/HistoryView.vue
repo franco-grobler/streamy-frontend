@@ -5,21 +5,18 @@ import { useApi } from '@/api/plugin';
 import HistoryEntry from '@/components/HistoryEntry.vue';
 import PagedList from '@/components/PagedList.vue';
 import { failureMessage, useSubmission } from '@/composables/use-form';
-import { mapPage, usePages } from '@/composables/use-pages';
-import { useSession } from '@/session/plugin';
+import { useOwnPages } from '@/composables/use-own-pages';
+import { mapPage } from '@/composables/use-pages';
 
 const api = useApi();
-const session = useSession();
 /** Moves on once the history is cleared, so the list starts again, empty. */
 const cleared = shallowRef(0);
-const pages = usePages(
-	async (query) => {
-		await session.ready;
-		// An entry names its video and no more: it is keyed by the video, which the history holds once.
-		return mapPage(await api.engagement.listHistory(query), (entries) =>
+// An entry names its video and no more: it is keyed by the video, which the history holds once.
+const pages = useOwnPages(
+	async (own, query) =>
+		mapPage(await own.engagement.listHistory(query), (entries) =>
 			entries.map((entry) => ({ id: entry.videoId, ...entry })),
-		);
-	},
+		),
 	() => cleared.value,
 );
 const now = new Date();

@@ -72,6 +72,8 @@ describe('account controls, signed in', () => {
 		expect(wrapper.findAll('.panel a').map((link) => [link.text(), link.attributes('href')])).toStrictEqual([
 			['Subscriptions', '/subscriptions'],
 			['History', '/history'],
+			['Liked videos', '/liked'],
+			['Watch later', '/watch-later'],
 			['Create your channel', '/channel/new'],
 		]);
 	});

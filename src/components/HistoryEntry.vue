@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue';
-
 import { useApi } from '@/api/plugin';
 import PlaylistVideo from '@/components/PlaylistVideo.vue';
-import { failureMessage, useSubmission } from '@/composables/use-form';
+import RemoveButton from '@/components/RemoveButton.vue';
+import { useRemoval } from '@/composables/use-removal';
 import { formatAge } from '@/lib/format';
 
 const { videoId, watchedAt, now } = defineProps<{
@@ -18,33 +17,17 @@ const { videoId, watchedAt, now } = defineProps<{
  * TODO(franco-grobler/streamy-backend#17): the video with each entry, or a batch lookup.
  */
 const api = useApi();
-/** Whether the entry has been removed; once it has, there is nothing left to ask. */
-const removed = shallowRef(false);
-const removalFailure = (error: unknown): string => failureMessage('It could not be removed', error);
-const { pending, problem, submit } = useSubmission(async () => {
-	await api.engagement.deleteHistoryEntry(videoId);
-	removed.value = true;
-}, removalFailure);
-
-const remove = async (): Promise<void> => {
-	if (!removed.value) {
-		await submit();
-	}
-};
+const removal = useRemoval(async () => api.engagement.deleteHistoryEntry(videoId));
 </script>
 
 <template>
 	<div class="history-entry">
-		<p v-if="removed" class="secondary" role="status">Removed from your history.</p>
+		<p v-if="removal.state.value === 'removed'" class="secondary" role="status">Removed from your history.</p>
 		<PlaylistVideo v-else :video-id="videoId" :now="now" />
 		<p class="when cluster secondary">
 			<time :datetime="watchedAt">Watched {{ formatAge(watchedAt, now) }}</time>
-			<!-- The button stays the same element through its states, so keyboard focus stays on it once it is done. -->
-			<button type="button" class="quiet" :aria-disabled="pending || removed" @click="remove">
-				{{ removed ? 'Removed' : 'Remove' }}
-			</button>
+			<RemoveButton :removal="removal" />
 		</p>
-		<p v-if="problem" role="alert">{{ problem }}</p>
 	</div>
 </template>
 

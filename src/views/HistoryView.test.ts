@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { video } from '@/api/testing/fixtures';
 import { HTTP_NO_CONTENT, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
+import { refusalOf, REMOVAL_REFUSED } from '@/components/testing';
 import { visitAs } from '@/session/testing';
 
 const FIRST = video('6f1c2a9e-3b4d-4c5e-8f60-718293a40001');
@@ -201,13 +202,12 @@ describe('removing a video from the history', () => {
 	});
 
 	it.each([
-		['an error', [UNAVAILABLE], 'It could not be removed. Try again in a moment.'],
+		['an error', [UNAVAILABLE], REMOVAL_REFUSED],
 		['no network', [], 'It could not be removed. Check your connection and try again.'],
 	] as const)('says why it cannot be removed, after %s', async (_cause, answers, message) => {
 		const { wrapper } = await visitRemoving(...answers);
-		await press(wrapper, 'Remove');
 
-		expect(wrapper.get('.history-entry [role="alert"]').text()).toBe(message);
+		await expect(refusalOf(wrapper, '.history-entry')).resolves.toBe(message);
 		expect(wrapper.get('.history-entry button').text()).toBe('Remove');
 	});
 });

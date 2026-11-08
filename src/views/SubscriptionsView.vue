@@ -1,27 +1,18 @@
 <script setup lang="ts">
-import { useApi } from '@/api/plugin';
 import ChannelByline from '@/components/ChannelByline.vue';
 import PagedList from '@/components/PagedList.vue';
 import VideoCardGrid from '@/components/VideoCardGrid.vue';
-import { mapPage, usePages } from '@/composables/use-pages';
+import { useOwnPages } from '@/composables/use-own-pages';
+import { mapPage } from '@/composables/use-pages';
 import { keyedByVideo } from '@/lib/video-cards';
-import { useSession } from '@/session/plugin';
 
-const api = useApi();
-const session = useSession();
-// Both are the viewer's own, so each is asked for once a kept session is restored and the request carries its token.
-const videos = usePages(
-	async (query) => {
-		await session.ready;
-		return mapPage(await api.feed.getSubscriptionFeed(query), keyedByVideo);
-	},
+// Both are the viewer's own: each is asked for with their token.
+const videos = useOwnPages(
+	async (api, query) => mapPage(await api.feed.getSubscriptionFeed(query), keyedByVideo),
 	() => 'subscriptions',
 );
-const channels = usePages(
-	async (query) => {
-		await session.ready;
-		return api.engagement.listSubscriptions(query);
-	},
+const channels = useOwnPages(
+	async (api, query) => api.engagement.listSubscriptions(query),
 	() => 'subscriptions',
 );
 </script>

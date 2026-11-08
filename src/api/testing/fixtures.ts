@@ -1,3 +1,5 @@
+import { HTTP_OK } from '@/api/testing/http';
+import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import type { Channel, Comment, FeedItem, Playback, Playlist, PlaylistItem, Video, VideoStats } from '@/api/types';
 
 const VIDEO_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6';
@@ -123,3 +125,25 @@ export const playlistVideoId = (index: number): string => `6f1c2a9e-3b4d-4c5e-8f
 /** The first `count` items of the fixture playlist, in order, each holding its own video. */
 export const playlistItems = (count: number): PlaylistItem[] =>
 	Array.from({ length: count }, (_unused, index) => playlistItem(index + 1, playlistVideoId(index + 1)));
+
+/**
+ * The answer for the fixture playlist with a first page of `count` items, followed by more when `nextCursor` is given;
+ * `overrides` changes the playlist itself. A viewer's own lists (liked, watch later) answer in the same shape.
+ */
+export const playlistAnswer = (
+	count: number,
+	nextCursor?: string,
+	overrides: Readonly<Record<string, unknown>> = {},
+): Answer => [
+	HTTP_OK,
+	{ playlist: { ...playlist(count), ...overrides }, items: { items: playlistItems(count), nextCursor } },
+];
+
+/** Every video of the fixture playlist, from the first to `count`, answered, each titled "Swim n". */
+export const playlistVideoRoutes = (count: number): Routes =>
+	Object.fromEntries(
+		Array.from({ length: count }, (_unused, index) => {
+			const id = playlistVideoId(index + 1);
+			return [`/videos/${id}`, [[HTTP_OK, { ...video(id), title: `Swim ${String(index + 1)}` }]]];
+		}),
+	);

@@ -1,7 +1,14 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { channel, playlist, playlistItem, playlistItems, playlistVideoId, video } from '@/api/testing/fixtures';
+import {
+	channel,
+	playlist,
+	playlistAnswer,
+	playlistItem,
+	playlistVideoId,
+	playlistVideoRoutes,
+} from '@/api/testing/fixtures';
 import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
@@ -14,30 +21,6 @@ const PLAYLIST_PATH = `/playlists/${PLAYLIST_ID}`;
 const NO_SUCH_VIDEO: Answer = [HTTP_NOT_FOUND, { message: 'No such video.' }];
 const ITEMS_PATH = `/playlists/${PLAYLIST_ID}/items`;
 
-/**
- * The fixture playlist with `itemCount` videos and a first page of `count` items, followed by more when `nextCursor` is
- * given.
- */
-const answer = (count: number, nextCursor?: string, overrides: Readonly<Record<string, unknown>> = {}): Answer => [
-	HTTP_OK,
-	{
-		playlist: { ...playlist(count), ...overrides },
-		items: {
-			items: playlistItems(count),
-			nextCursor,
-		},
-	},
-];
-
-/** Every video of the fixture playlist, from the first to `count`, answered. */
-const videos = (count: number): Routes =>
-	Object.fromEntries(
-		Array.from({ length: count }, (_unused, index) => {
-			const id = playlistVideoId(index + 1);
-			return [`/videos/${id}`, [[HTTP_OK, { ...video(id), title: `Swim ${String(index + 1)}` }]]];
-		}),
-	);
-
 const mountPlaylist = async (routes: Routes): Promise<MountedWithApi> =>
 	mountWithApi({ [`/channels/${channel().id}`]: [[HTTP_OK, channel()]], ...routes }, () =>
 		mount(PlaylistView, { props: { id: PLAYLIST_ID }, ...withRouter() }),
@@ -48,7 +31,8 @@ const withPlaylist = async (...answers: readonly Answer[]): Promise<MountedWithA
 	mountPlaylist({ [PLAYLIST_PATH]: answers });
 
 /** The page for the fixture playlist of two videos, all answered. */
-const twoSwims = async (): Promise<MountedWithApi> => mountPlaylist({ [PLAYLIST_PATH]: [answer(2)], ...videos(2) });
+const twoSwims = async (): Promise<MountedWithApi> =>
+	mountPlaylist({ [PLAYLIST_PATH]: [playlistAnswer(2)], ...playlistVideoRoutes(2) });
 
 const titlesOf = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('h3').map((title) => title.text());
 
@@ -80,12 +64,12 @@ describe('playlist page', () => {
 		['unlisted', 'Unlisted'],
 		['private', 'Private'],
 	])('says when it is %s', async (visibility, mark) => {
-		const { wrapper } = await withPlaylist(answer(0, undefined, { visibility }));
+		const { wrapper } = await withPlaylist(playlistAnswer(0, undefined, { visibility }));
 		expect(wrapper.findAll('.facts span').map((fact) => fact.text())).toStrictEqual(['0 videos', mark]);
 	});
 
 	it('says so when it has no videos', async () => {
-		const { wrapper } = await withPlaylist(answer(0));
+		const { wrapper } = await withPlaylist(playlistAnswer(0));
 		expect(wrapper.text()).toContain('This playlist has no videos yet.');
 	});
 });
@@ -93,9 +77,9 @@ describe('playlist page', () => {
 describe('playlist page items', () => {
 	it('asks for more from where the first page ended', async () => {
 		const { wrapper, sentRequests } = await mountPlaylist({
-			[PLAYLIST_PATH]: [answer(1, 'after-1')],
+			[PLAYLIST_PATH]: [playlistAnswer(1, 'after-1')],
 			[ITEMS_PATH]: [[HTTP_OK, { items: [playlistItem(2, playlistVideoId(2))] }]],
-			...videos(2),
+			...playlistVideoRoutes(2),
 		});
 		await wrapper.get('button.more').trigger('click');
 		await flushPromises();
@@ -119,7 +103,7 @@ describe('playlist page items', () => {
 		['failing', UNAVAILABLE, 'This video could not be loaded.'],
 	])('says so of a video %s when it is asked for', async (_case, videoAnswer, message) => {
 		const { wrapper } = await mountPlaylist({
-			[PLAYLIST_PATH]: [answer(1)],
+			[PLAYLIST_PATH]: [playlistAnswer(1)],
 			[`/videos/${playlistVideoId(1)}`]: [videoAnswer],
 		});
 		expect(wrapper.get('.playlist-entry p').text()).toBe(message);
@@ -133,7 +117,7 @@ describe('playlist page, when the playlist cannot be shown', () => {
 	});
 
 	it('offers to load it again after any other failure', async () => {
-		const { wrapper } = await withPlaylist(UNAVAILABLE, answer(0));
+		const { wrapper } = await withPlaylist(UNAVAILABLE, playlistAnswer(0));
 		const problem = wrapper.getComponent(PageProblem);
 		expect(problem.props()).toMatchObject({ thing: 'playlist' });
 

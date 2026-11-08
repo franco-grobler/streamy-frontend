@@ -8,3 +8,18 @@ export const tryAgain = async (wrapper: VueWrapper): Promise<void> => {
 
 /** The heading of a page's failure notice. */
 export const failureHeading = (wrapper: VueWrapper): string => wrapper.get('[role="alert"] h1').text();
+
+/** What a Remove button says once the API refuses the removal it asked for. */
+export const REMOVAL_REFUSED = 'It could not be removed. Try again in a moment.';
+
+/** Presses the Remove button within `scope`, and lets the request it makes settle. */
+export const pressRemove = async (wrapper: VueWrapper, scope: string): Promise<void> => {
+	await wrapper.get(`${scope} button`).trigger('click');
+	await flushPromises();
+};
+
+/** Presses the Remove button within `scope`, and gives what it then says went wrong. */
+export const refusalOf = async (wrapper: VueWrapper, scope: string): Promise<string> => {
+	await pressRemove(wrapper, scope);
+	return wrapper.get(`${scope} [role="alert"]`).text();
+};

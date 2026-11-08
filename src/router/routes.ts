@@ -17,6 +17,8 @@ export const RouteName = {
 	CreateChannel: 'create-channel',
 	Subscriptions: 'subscriptions',
 	History: 'history',
+	Liked: 'liked',
+	WatchLater: 'watch-later',
 	NotFound: 'not-found',
 } as const;
 
@@ -129,6 +131,20 @@ export const routes: readonly RouteRecordRaw[] = [
 		name: RouteName.History,
 		component: async () => import('@/views/HistoryView.vue'),
 		meta: { title: 'History', requiresSignIn: true },
+	},
+	{
+		path: '/liked',
+		name: RouteName.Liked,
+		component: async () => import('@/views/SavedVideosView.vue'),
+		props: { list: 'liked' },
+		meta: { title: 'Liked videos', requiresSignIn: true },
+	},
+	{
+		path: '/watch-later',
+		name: RouteName.WatchLater,
+		component: async () => import('@/views/SavedVideosView.vue'),
+		props: { list: 'watch-later' },
+		meta: { title: 'Watch later', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',
