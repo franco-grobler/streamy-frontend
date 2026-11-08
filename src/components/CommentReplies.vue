@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import { useApi } from '@/api/plugin';
 import type { Comment } from '@/api/types';
+import CommentActions from '@/components/CommentActions.vue';
 import CommentItem from '@/components/CommentItem.vue';
 import PagedList from '@/components/PagedList.vue';
 import { usePages } from '@/composables/use-pages';
@@ -54,7 +55,7 @@ const handles = computed(() => {
 				:replying-to="item.replyToChannelId === undefined ? undefined : handles.get(item.replyToChannelId)"
 			>
 				<template v-if="item.state !== 'deleted'" #actions>
-					<button type="button" class="quiet reply" @click="emit('reply', item)">Reply</button>
+					<CommentActions :comment="item" @reply="emit('reply', item)" />
 				</template>
 			</CommentItem>
 		</template>

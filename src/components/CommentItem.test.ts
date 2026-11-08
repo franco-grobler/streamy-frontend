@@ -14,14 +14,14 @@ const textsOf = (wrapper: VueWrapper, selector: string): readonly string[] =>
 	wrapper.findAll(`${selector} > *`).map((part) => part.text());
 
 describe('comment item', () => {
-	it('shows its author, age, text, likes and replies', () => {
+	it('shows its author, age, text and replies', () => {
 		const wrapper = mountDefault();
 
 		expect(wrapper.get('.avatar').attributes()).toMatchObject({ src: comment().author?.avatarUrl, alt: '' });
 		expect(textsOf(wrapper, '.byline')).toStrictEqual(['Harbour Lights', '@harbourlights', '2 days ago']);
 		expect(wrapper.get('time').attributes('datetime')).toBe(comment().createdAt);
 		expect(wrapper.get('.text').text()).toBe('The light on the water at 4:10 is unreal.');
-		expect(textsOf(wrapper, '.counts')).toStrictEqual(['42 likes', '3 replies']);
+		expect(wrapper.get('.counts').text()).toBe('3 replies');
 	});
 
 	it("links its author's name to their channel", () => {
@@ -56,7 +56,7 @@ describe('comment item, with parts missing', () => {
 
 		expect(wrapper.find('img').exists()).toBe(false);
 		expect(wrapper.find('.marks').exists()).toBe(false);
-		expect(textsOf(wrapper, '.counts')).toStrictEqual(['42 likes']);
+		expect(wrapper.find('.counts').exists()).toBe(false);
 	});
 
 	it('names an unknown channel when its author could not be fetched', () => {

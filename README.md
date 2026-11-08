@@ -115,10 +115,11 @@ fails `lint:css`. `src/styles/base.css` styles bare elements from the semantic t
 normalises browsers. `base.css` also holds the patterns more than one component uses, so jscpd never finds them twice:
 `.display` and `.control`, `.linked-card` with its `.card-link`, `.cluster` (a row that wraps), `.facts`, `.secondary`,
 `.notice`, `.well`, `.scrim`, `.avatar`, `.quiet` (a button that reads as a link), `.pill` (a toggle that stays down
-while on), `.video-grid`, `.field` (a text field), `.as-typed` (text with its author's line breaks), and the two title
-styles: `.card-title` for a title on a card or a list row (body type, two lines at most) and `.long-title` for a page
-heading that holds someone's title, such as a video's or a playlist's (one step below the page heading size, never cut
-short).
+while on) with its slimmer `.small-pill`, `.video-grid`, `.field` (a text field), `.check` (a checkbox or radio button
+with its words), `.choices` with its `.choice` (links to views of one thing, as pills), `.as-typed` (text with its
+author's line breaks), and the two title styles: `.card-title` for a title on a card or a list row (body type, two lines
+at most) and `.long-title` for a page heading that holds someone's title, such as a video's or a playlist's (one step
+below the page heading size, never cut short).
 
 Type is Bricolage Grotesque for display and Instrument Sans for text, self-hosted from Fontsource.
 

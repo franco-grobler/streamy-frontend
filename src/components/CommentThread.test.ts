@@ -8,7 +8,7 @@ import type { Answer } from '@/api/testing/stub-fetch';
 import type { Comment } from '@/api/types';
 import CommentThread from '@/components/CommentThread.vue';
 import { submitText } from '@/components/testing';
-import { mountWithSession } from '@/session/testing';
+import { mountWithSession, type MountedWithSession } from '@/session/testing';
 
 const NOW = new Date('2026-10-30T09:30:00Z');
 const PARENT = comment();
@@ -59,7 +59,7 @@ const commentAs = ({ bare = false, ...change }: Omit<Variant, 'signedIn'>): Comm
 const mountThread = async (
 	{ signedIn = true, ...variant }: Variant,
 	...answers: readonly Answer[]
-): Promise<Awaited<ReturnType<typeof mountWithSession>>> =>
+): Promise<MountedWithSession> =>
 	mountWithSession({ [REPLIES_PATH]: answers }, { path: `/watch/${PARENT.videoId}`, signedIn }, () =>
 		mount(CommentThread, { props: { comment: commentAs(variant), now: NOW } }),
 	);

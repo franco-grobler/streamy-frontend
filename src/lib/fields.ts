@@ -11,7 +11,7 @@ export interface FieldInput {
 	readonly plain?: boolean;
 	/** For text of more than one line, such as a comment or a description: how many lines the field shows. */
 	readonly lines?: number;
-	/** A value that may be left empty. */
+	/** A field that may be left empty; any other is required. */
 	readonly optional?: boolean;
 }
 
@@ -45,6 +45,11 @@ export const PLAYLIST_FIELDS = {
 /** A comment's or a reply's text, with the API's limits (the `createComment` and `createReply` request bodies). */
 export const COMMENT_FIELDS = {
 	text: { name: 'text', autocomplete: 'off', minlength: 1, maxlength: 10_000, lines: 3 },
+} as const satisfies Record<string, FieldInput>;
+
+/** A report's fields, with the API's limits (the `reportComment` request body). */
+export const REPORT_FIELDS = {
+	detail: { name: 'detail', autocomplete: 'off', maxlength: 1000, lines: 2, optional: true },
 } as const satisfies Record<string, FieldInput>;
 
 /** What each field of a playlist needs when the API would refuse it outright: in practice a title of only spaces. */

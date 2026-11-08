@@ -81,10 +81,13 @@ export const sessionAt = async (path: string, signedIn: boolean): Promise<Sessio
 export const signedOutAt = async (path: string): Promise<SessionPage> => sessionAt(path, false);
 
 /** Where a component is mounted with a session: the page's path, and whether the viewer is signed in (yes by default). */
-interface SessionPlace {
+export interface SessionPlace {
 	readonly path: string;
 	readonly signedIn?: boolean;
 }
+
+/** A component mounted with a session: what it sent the API, and where it asked a signed-out viewer to sign in. */
+export type MountedWithSession = MountedWithApi & Pick<SessionPage, 'whenSignInAsked'>;
 
 /**
  * As mountWithApi, with the app's router at `path` and a test session installed for that one mount: `mounting` mounts
@@ -94,7 +97,7 @@ export const mountWithSession = async (
 	routes: Routes,
 	{ path, signedIn = true }: SessionPlace,
 	mounting: () => VueWrapper,
-): Promise<MountedWithApi & Pick<SessionPage, 'whenSignInAsked'>> => {
+): Promise<MountedWithSession> => {
 	const page = await sessionAt(path, signedIn);
 	config.global.plugins.push(...page.plugins);
 	try {

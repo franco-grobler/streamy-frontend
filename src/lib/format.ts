@@ -32,8 +32,6 @@ export const formatCount = (count: number): string => compact.format(count);
 
 export const formatViews = counted('view', 'views');
 
-export const formatLikes = counted('like', 'likes');
-
 export const formatReplies = counted('reply', 'replies');
 
 export const formatVideos = counted('video', 'videos');

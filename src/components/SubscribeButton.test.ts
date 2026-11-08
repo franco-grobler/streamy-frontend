@@ -7,7 +7,7 @@ import { holdingApi } from '@/api/testing/holding-api';
 import { HTTP_NO_CONTENT, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import SubscribeButton from '@/components/SubscribeButton.vue';
-import { mountWithSession, sessionAt } from '@/session/testing';
+import { mountWithSession, type MountedWithSession, sessionAt } from '@/session/testing';
 
 const CHANNEL_ID = channel().id;
 const CHANNEL_PATH = `/${channel().handle}`;
@@ -35,7 +35,7 @@ const answered = (subscriptions: Answer, ...saves: readonly Answer[]): Routes =>
 });
 
 /** The button for the fixture channel, on its page, for a viewer signed in unless `signedIn` is false. */
-const mountButton = async (routes: Routes, signedIn = true): Promise<Awaited<ReturnType<typeof mountWithSession>>> =>
+const mountButton = async (routes: Routes, signedIn = true): Promise<MountedWithSession> =>
 	mountWithSession(routes, { path: CHANNEL_PATH, signedIn }, () =>
 		mount(SubscribeButton, { props: { channelId: CHANNEL_ID } }),
 	);

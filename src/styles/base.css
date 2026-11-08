@@ -229,6 +229,13 @@ button:hover,
 	color: var(--color-text-muted);
 }
 
+/* A checkbox or radio button with its words beside it: "Stay signed in", a reason to report a comment. */
+.check {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+
 /* A panel that opens over the page, such as the suggestions under the search box. */
 .popup {
 	z-index: var(--z-overlay);
@@ -307,9 +314,14 @@ button:hover,
 	gap: var(--space-2);
 }
 
-.choice {
+/* Pill padding, slimmer than a button's: a .choice's, and a .small-pill's, such as a comment's rating among its text. */
+.choice,
+.small-pill {
 	padding-block: var(--space-1);
 	padding-inline: var(--space-3);
+}
+
+.choice {
 	border: var(--border-width) solid var(--color-border);
 	border-radius: var(--radius-pill);
 	color: var(--color-text);

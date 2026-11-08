@@ -5,7 +5,7 @@ import { video, videoStats } from '@/api/testing/fixtures';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer } from '@/api/testing/stub-fetch';
 import VideoRating from '@/components/VideoRating.vue';
-import { mountWithSession } from '@/session/testing';
+import { mountWithSession, type MountedWithSession } from '@/session/testing';
 
 const VIDEO_ID = video().id;
 const RATING_PATH = `/videos/${VIDEO_ID}/rating`;
@@ -15,7 +15,7 @@ const WATCH_PATH = `/watch/${VIDEO_ID}`;
 const mountRating = async (
 	{ viewerRating, signedIn = true }: { readonly viewerRating?: 'like' | 'dislike'; readonly signedIn?: boolean },
 	...answers: readonly Answer[]
-): Promise<Awaited<ReturnType<typeof mountWithSession>>> => {
+): Promise<MountedWithSession> => {
 	const stats = viewerRating === undefined ? videoStats() : { ...videoStats(), viewerRating };
 	return mountWithSession({ [RATING_PATH]: answers }, { path: WATCH_PATH, signedIn }, () =>
 		mount(VideoRating, { props: { videoId: VIDEO_ID, stats } }),

@@ -6,7 +6,6 @@ import {
 	formatDuration,
 	formatJoined,
 	formatLanguage,
-	formatLikes,
 	formatReplies,
 	formatSubscribers,
 	formatVideos,
@@ -41,27 +40,16 @@ describe(formatViews, () => {
 	])('shows %d as %s', expectShows(formatViews));
 });
 
-describe('likes, replies and videos', () => {
+describe('replies, videos and subscribers', () => {
 	it('are counted as views are, with their own nouns', () => {
 		expect([
-			formatLikes(1),
-			formatLikes(1250),
 			formatReplies(1),
 			formatReplies(3),
 			formatVideos(1),
 			formatVideos(12),
 			formatSubscribers(1),
 			formatSubscribers(48_200),
-		]).toStrictEqual([
-			'1 like',
-			'1.3K likes',
-			'1 reply',
-			'3 replies',
-			'1 video',
-			'12 videos',
-			'1 subscriber',
-			'48.2K subscribers',
-		]);
+		]).toStrictEqual(['1 reply', '3 replies', '1 video', '12 videos', '1 subscriber', '48.2K subscribers']);
 	});
 });
 

@@ -80,10 +80,4 @@ const { pending, problem, submit } = useSubmission(async () => {
 .sign-in {
 	max-inline-size: var(--form-max-inline);
 }
-
-.check {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-}
 </style>

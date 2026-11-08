@@ -2,7 +2,7 @@
 import { RouterLink } from 'vue-router';
 
 import type { Comment } from '@/api/types';
-import { formatAge, formatLikes, formatReplies } from '@/lib/format';
+import { formatAge, formatReplies } from '@/lib/format';
 import { RouteName } from '@/router/routes';
 
 const { comment, now, replyingTo } = defineProps<{
@@ -43,10 +43,7 @@ const { comment, now, replyingTo } = defineProps<{
 				</p>
 				<p v-if="replyingTo" class="reply-to secondary">Replying to {{ replyingTo }}</p>
 				<p class="text as-typed">{{ comment.text }}</p>
-				<p class="counts facts secondary">
-					<span>{{ formatLikes(comment.likes) }}</span>
-					<span v-if="comment.replyCount">{{ formatReplies(comment.replyCount) }}</span>
-				</p>
+				<p v-if="comment.replyCount" class="counts secondary">{{ formatReplies(comment.replyCount) }}</p>
 				<p v-if="comment.state === 'held'" class="secondary">
 					Held for review: the channel sees it before anyone else does.
 				</p>
