@@ -1,10 +1,10 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { ownProfile } from '@/api/testing/fixtures';
+import { ownProfile, viewerPreferences } from '@/api/testing/fixtures';
 import { HTTP_BAD_REQUEST, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer } from '@/api/testing/stub-fetch';
-import { failureHeading, submitForm, tryAgain } from '@/components/testing';
+import { failureHeading, submitForm, tryAgain, valueOf } from '@/components/testing';
 import { savingPage } from '@/router/testing';
 import { formProblem, signedOutAt, TEST_CREDENTIALS, visitAs } from '@/session/testing';
 import AccountSettingsView from '@/views/AccountSettingsView.vue';
@@ -12,8 +12,15 @@ import AccountSettingsView from '@/views/AccountSettingsView.vue';
 const PROFILE = ownProfile({ description: 'Cold water, most mornings.' });
 const SAVED: Answer = [HTTP_OK, PROFILE];
 
-/** The account settings, with the profile answered by `loaded`, then saving answered by `saving` in turn. */
-const mountAccount = savingPage('/users/me', () => mount(AccountSettingsView));
+const PREFERENCES: Answer = [HTTP_OK, viewerPreferences()];
+
+/**
+ * The account settings, with the profile answered by `loaded`, then saving answered by `saving` in turn. The viewer's
+ * preferences load each time (the form has its own tests).
+ */
+const mountAccount = savingPage('/users/me', () => mount(AccountSettingsView), {
+	'/users/me/preferences': [PREFERENCES, PREFERENCES],
+});
 
 const CANNOT_REMOVE = 'A country can be changed but not removed.';
 
@@ -24,13 +31,16 @@ const removeCountry = async (wrapper: VueWrapper): Promise<string> => {
 	return wrapper.get('.field-error').text();
 };
 
-const valueOf = (wrapper: VueWrapper, name: string): string =>
-	wrapper.get<HTMLInputElement>(`[name="${name}"]`).element.value;
-
 describe('account settings', () => {
 	it('need signing in', async () => {
 		const { router } = await signedOutAt('/settings/account');
 		expect(router.currentRoute.value.fullPath).toBe('/sign-in?next=/settings/account');
+	});
+
+	it('show the profile, then how the viewer likes to watch', async () => {
+		const { wrapper } = await mountAccount([[HTTP_OK, PROFILE]]);
+		expect(wrapper.findAll('h2').map((heading) => heading.text())).toStrictEqual(['Profile', 'Watching']);
+		expect(valueOf(wrapper, 'language')).toBe('en-GB');
 	});
 
 	it('start from the saved profile', async () => {
@@ -78,7 +88,10 @@ const saveInApp = async (wrapper: VueWrapper): Promise<void> => {
 describe('account settings, in the app', () => {
 	it('rename the account menu as soon as the profile is saved', async () => {
 		const renamed: Answer = [HTTP_OK, { ...PROFILE, displayName: 'Ada Daily' }];
-		const { wrapper } = await visitAs(true, '/settings/account', { '/users/me': [SAVED, SAVED, renamed] });
+		const { wrapper } = await visitAs(true, '/settings/account', {
+			'/users/me': [SAVED, SAVED, renamed],
+			'/users/me/preferences': [PREFERENCES],
+		});
 		await wrapper.get('[name="displayName"]').setValue('Ada Daily');
 		await saveInApp(wrapper);
 
@@ -89,6 +102,7 @@ describe('account settings, in the app', () => {
 		const renamed: Answer = [HTTP_OK, { ...PROFILE, displayName: 'Ada Daily' }];
 		const { wrapper, session } = await visitAs(true, '/settings/account', {
 			'/users/me': [SAVED, SAVED, renamed, SAVED],
+			'/users/me/preferences': [PREFERENCES],
 		});
 		await saveInApp(wrapper);
 		session.signOut();

@@ -3,6 +3,7 @@ import type {
 	ListCategoriesResponse,
 	GetNotificationPreferencesResponse,
 	GetOwnProfileResponse,
+	GetPreferencesResponse,
 	ListCommentsResponse,
 	ListNotificationsResponse,
 	SearchResponse,
@@ -68,3 +69,6 @@ export interface InboxPage {
 
 /** The signed-in viewer's own profile: how they appear, and where they are. */
 export type OwnProfile = GetOwnProfileResponse;
+
+/** How the signed-in viewer likes to watch: language, region, restricted mode, autoplay, quality and speed. */
+export type ViewerPreferences = GetPreferencesResponse;

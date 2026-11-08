@@ -2,20 +2,31 @@
 import { useApi } from '@/api/plugin';
 import PageProblem from '@/components/PageProblem.vue';
 import ProfileForm from '@/components/ProfileForm.vue';
+import ViewerPreferencesForm from '@/components/ViewerPreferencesForm.vue';
 import { useAsync } from '@/composables/use-async';
 
 const api = useApi();
-const { state, reload } = useAsync(async () => api.users.getOwnProfile());
+// The page edits both, so it waits for both: either failing is the account failing to load.
+const { state, reload } = useAsync(async () => {
+	const [profile, preferences] = await Promise.all([api.users.getOwnProfile(), api.users.getPreferences()]);
+	return { profile, preferences };
+});
 </script>
 
 <template>
 	<section class="account-settings" aria-labelledby="account-settings-title">
 		<h1 id="account-settings-title">Account</h1>
 		<p v-if="state.status === 'loading'" role="status">Loading your account…</p>
-		<section v-else-if="state.status === 'ready'" class="part" aria-labelledby="profile-title">
-			<h2 id="profile-title">Profile</h2>
-			<ProfileForm :profile="state.data" />
-		</section>
+		<template v-else-if="state.status === 'ready'">
+			<section class="part" aria-labelledby="profile-title">
+				<h2 id="profile-title">Profile</h2>
+				<ProfileForm :profile="state.data.profile" />
+			</section>
+			<section class="part" aria-labelledby="watching-title">
+				<h2 id="watching-title">Watching</h2>
+				<ViewerPreferencesForm :preferences="state.data.preferences" />
+			</section>
+		</template>
 		<PageProblem v-else thing="account" :error="state.error" @retry="reload" />
 	</section>
 </template>

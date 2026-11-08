@@ -12,6 +12,10 @@ export const tryAgain = async (wrapper: VueWrapper): Promise<void> => fire(wrapp
 /** Submits a component's form, and lets what that sends settle. */
 export const submitForm = async (wrapper: VueWrapper): Promise<void> => fire(wrapper, 'form', 'submit');
 
+/** The value of a component's form field named `name`. */
+export const valueOf = (wrapper: VueWrapper, name: string): string =>
+	wrapper.get<HTMLInputElement>(`[name="${name}"]`).element.value;
+
 /** The heading of a page's failure notice. */
 export const failureHeading = (wrapper: VueWrapper): string => wrapper.get('[role="alert"] h1').text();
 

@@ -90,10 +90,16 @@ interface SavingPage {
 /** Mounts a page with the API answering its path with `loaded` in turn, then with `saving` in turn. */
 export type MountSavingPage = (loaded: readonly Answer[], ...saving: readonly Answer[]) => Promise<SavingPage>;
 
-/** For a page that loads from one API `path` and saves back to it: mounts it with `mounting`, as mountWithApiAndRouter. */
+/**
+ * For a page that loads from one API `path` and saves back to it: mounts it with `mounting`, as mountWithApiAndRouter,
+ * with the API answering any `others` paths the page loads from too.
+ */
 export const savingPage =
-	(path: string, mounting: () => VueWrapper): MountSavingPage =>
+	(path: string, mounting: () => VueWrapper, others: Routes = {}): MountSavingPage =>
 	async (loaded, ...saving) => {
-		const { wrapper, sentBodies } = await mountWithApiAndRouter({ [path]: [...loaded, ...saving] }, mounting);
+		const { wrapper, sentBodies } = await mountWithApiAndRouter(
+			{ ...others, [path]: [...loaded, ...saving] },
+			mounting,
+		);
 		return { wrapper, saves: sentBodies };
 	};

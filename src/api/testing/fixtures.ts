@@ -11,6 +11,7 @@ import type {
 	PlaylistItem,
 	Video,
 	VideoStats,
+	ViewerPreferences,
 } from '@/api/types';
 
 const VIDEO_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a4b5c6';
@@ -179,4 +180,14 @@ export const ownProfile = (overrides: Partial<OwnProfile> = {}): OwnProfile => (
 	updatedAt: CREATED_AT,
 	displayName: 'Ada Swims',
 	...overrides,
+});
+
+/** The signed-in viewer's preferences, with every one set. */
+export const viewerPreferences = (): ViewerPreferences => ({
+	language: 'en-GB',
+	region: 'ZA',
+	restrictedMode: false,
+	autoplay: true,
+	defaultQuality: '720p',
+	defaultPlaybackRate: 1.5,
 });

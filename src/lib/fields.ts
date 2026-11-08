@@ -46,6 +46,12 @@ export const PROFILE_FIELDS = {
 	},
 } as const satisfies Record<string, FieldInput>;
 
+/** Viewer preferences' text fields, with the API's limits on each (the `replacePreferences` request body). */
+export const PREFERENCE_FIELDS = {
+	language: { name: 'language', autocomplete: 'language', minlength: 2, maxlength: 35, plain: true },
+	region: { ...PROFILE_FIELDS.country, name: 'region' },
+} as const satisfies Record<string, FieldInput>;
+
 /** A channel's fields, with the API's limits on each (the `createChannel` request body). */
 export const CHANNEL_FIELDS = {
 	// The API's handle pattern, with the `@` optional to type: asHandle adds it.
