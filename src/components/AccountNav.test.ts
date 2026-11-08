@@ -1,21 +1,12 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import type { Router } from 'vue-router';
 
 import { ownProfile } from '@/api/testing/fixtures';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
-import { mountWithApi } from '@/api/testing/mount-with-api';
 import AccountNav from '@/components/AccountNav.vue';
-import type { Session } from '@/session/session';
-import { sessionAt } from '@/session/testing';
+import { type MountedWithSession, mountWithSession } from '@/session/testing';
 
 const PROFILE = ownProfile({ avatarUrl: 'https://cdn.streamy.test/avatars/ada.webp' });
-
-interface Mounted {
-	readonly wrapper: VueWrapper;
-	readonly router: Router;
-	readonly session: Session;
-}
 
 /**
  * The account controls at `path`, for someone signed in or not, with the profile answered by `profile`. Attached to the
@@ -25,13 +16,10 @@ const mountNav = async (
 	path: string,
 	signedIn: boolean,
 	profile: readonly [status: number, body?: unknown] = [HTTP_OK, PROFILE],
-): Promise<Mounted> => {
-	const { session, router, plugins } = await sessionAt(path, signedIn);
-	const { wrapper } = await mountWithApi({ '/users/me': [profile] }, () =>
-		mount(AccountNav, { attachTo: document.body, global: { plugins: [...plugins] } }),
+): Promise<MountedWithSession> =>
+	mountWithSession({ '/users/me': [profile] }, { path, signedIn }, () =>
+		mount(AccountNav, { attachTo: document.body }),
 	);
-	return { wrapper, router, session };
-};
 
 /** The account menu, opened as a click on its summary would: the element opens, and says so with a toggle event. */
 const openMenu = async (wrapper: VueWrapper): Promise<HTMLDetailsElement> => {

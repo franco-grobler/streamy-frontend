@@ -18,9 +18,14 @@ const PREFERENCES: Answer = [HTTP_OK, viewerPreferences()];
  * The account settings, with the profile answered by `loaded`, then saving answered by `saving` in turn. The viewer's
  * preferences load each time (the form has its own tests).
  */
-const mountAccount = savingPage('/users/me', () => mount(AccountSettingsView), {
-	'/users/me/preferences': [PREFERENCES, PREFERENCES],
-});
+const mountAccount = savingPage(
+	'/users/me',
+	// Deleting the account has its own tests, with a session to sign out of.
+	() => mount(AccountSettingsView, { global: { stubs: { DeleteAccount: true } } }),
+	{
+		'/users/me/preferences': [PREFERENCES, PREFERENCES],
+	},
+);
 
 const CANNOT_REMOVE = 'A country can be changed but not removed.';
 
@@ -39,7 +44,9 @@ describe('account settings', () => {
 
 	it('show the profile, then how the viewer likes to watch', async () => {
 		const { wrapper } = await mountAccount([[HTTP_OK, PROFILE]]);
-		expect(wrapper.findAll('h2').map((heading) => heading.text())).toStrictEqual(['Profile', 'Watching']);
+		const headings = wrapper.findAll('h2').map((heading) => heading.text());
+		expect(headings).toStrictEqual(['Profile', 'Watching', 'Delete account']);
+		expect(wrapper.find('delete-account-stub').exists()).toBe(true);
 		expect(valueOf(wrapper, 'language')).toBe('en-GB');
 	});
 

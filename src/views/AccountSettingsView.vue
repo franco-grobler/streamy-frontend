@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useApi } from '@/api/plugin';
+import DeleteAccount from '@/components/DeleteAccount.vue';
 import PageProblem from '@/components/PageProblem.vue';
 import ProfileForm from '@/components/ProfileForm.vue';
 import ViewerPreferencesForm from '@/components/ViewerPreferencesForm.vue';
@@ -25,6 +26,10 @@ const { state, reload } = useAsync(async () => {
 			<section class="part" aria-labelledby="watching-title">
 				<h2 id="watching-title">Watching</h2>
 				<ViewerPreferencesForm :preferences="state.data.preferences" />
+			</section>
+			<section class="part" aria-labelledby="delete-title">
+				<h2 id="delete-title">Delete account</h2>
+				<DeleteAccount />
 			</section>
 		</template>
 		<PageProblem v-else thing="account" :error="state.error" @retry="reload" />

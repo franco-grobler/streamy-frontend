@@ -4,10 +4,12 @@ import { RouterView, useRouter } from 'vue-router';
 
 import AppHeader from '@/components/AppHeader.vue';
 import SkipLink from '@/components/SkipLink.vue';
+import { provideNotice } from '@/composables/use-notice';
 import { provideSavedProfile } from '@/composables/use-saved-profile';
 import { keepsPage } from '@/router';
 
 provideSavedProfile();
+const notice = provideNotice();
 
 const main = useTemplateRef<HTMLElement>('main');
 
@@ -29,6 +31,18 @@ onUnmounted(stopFocusing);
 	<SkipLink target="main" />
 	<AppHeader />
 	<main id="main" ref="main" tabindex="-1">
+		<!--
+			Only while there is one, so a page's own status is the only one otherwise. It heads main, where focus lands after
+			a navigation, so it is read first.
+		-->
+		<p v-if="notice" class="page-notice" role="status">{{ notice }}</p>
 		<RouterView />
 	</main>
 </template>
+
+<style scoped>
+/* The notice stands apart from the page under it. */
+.page-notice {
+	margin-block-end: var(--space-6);
+}
+</style>
