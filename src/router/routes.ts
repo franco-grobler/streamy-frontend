@@ -16,6 +16,7 @@ export const RouteName = {
 	CreateAccount: 'create-account',
 	CreateChannel: 'create-channel',
 	Subscriptions: 'subscriptions',
+	History: 'history',
 	NotFound: 'not-found',
 } as const;
 
@@ -122,6 +123,12 @@ export const routes: readonly RouteRecordRaw[] = [
 		name: RouteName.Subscriptions,
 		component: async () => import('@/views/SubscriptionsView.vue'),
 		meta: { title: 'Subscriptions', requiresSignIn: true },
+	},
+	{
+		path: '/history',
+		name: RouteName.History,
+		component: async () => import('@/views/HistoryView.vue'),
+		meta: { title: 'History', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

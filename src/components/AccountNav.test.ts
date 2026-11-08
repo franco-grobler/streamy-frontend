@@ -71,6 +71,7 @@ describe('account controls, signed in', () => {
 		const { wrapper } = await mountNav('/', true);
 		expect(wrapper.findAll('.panel a').map((link) => [link.text(), link.attributes('href')])).toStrictEqual([
 			['Subscriptions', '/subscriptions'],
+			['History', '/history'],
 			['Create your channel', '/channel/new'],
 		]);
 	});

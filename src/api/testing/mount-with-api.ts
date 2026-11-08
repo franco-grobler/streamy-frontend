@@ -6,7 +6,7 @@ import type { Routes } from '@/api/testing/stub-fetch';
 export interface MountedWithApi {
 	readonly wrapper: VueWrapper;
 	readonly sentRequests: () => readonly Request[];
-	/** The JSON body of each request sent, in order. */
+	/** The JSON body of each request that sent one, in order; a GET sends none. */
 	readonly sentBodies: () => Promise<readonly unknown[]>;
 }
 
@@ -28,7 +28,12 @@ export const mountWithApi = async (routes: Routes, mounting: () => VueWrapper): 
 		return {
 			wrapper,
 			sentRequests,
-			sentBodies: async () => Promise.all(sentRequests().map(async (request) => bodyOf(request))),
+			sentBodies: async () =>
+				Promise.all(
+					sentRequests()
+						.filter((request) => request.body !== null)
+						.map(async (request) => bodyOf(request)),
+				),
 		};
 	} finally {
 		config.global.plugins.pop();
