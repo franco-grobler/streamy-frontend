@@ -771,7 +771,16 @@ export type GetVideoTrafficSourcesResponses = {
 			approximate?: boolean;
 		};
 		items: Array<{
-			source: 'feed' | 'search' | 'related' | 'playlist' | 'channel-page' | 'external';
+			/**
+			 * Where the views came from, as one of an open set of sources.
+			 *
+			 * The sources today are the surfaces a viewer clicks a video on (`feed`, `search`, `related`, `playlist` and
+			 * `channel-page`), and `external` for views no click on the platform led to, as `x-extensible-enum` lists them.
+			 *
+			 * A new source is added without a version change, so a client must accept one it does not know and show it under
+			 * the name it arrived with, rather than reject the report.
+			 */
+			source: string;
 			views: number;
 			watchTimeSeconds?: number;
 		}>;
@@ -2998,6 +3007,54 @@ export type UnsubscribeResponses = {
 
 export type UnsubscribeResponse = UnsubscribeResponses[keyof UnsubscribeResponses];
 
+export type GetSubscriptionData = {
+	body?: never;
+	path: {
+		id: Uuid;
+	};
+	query?: never;
+	url: '/channels/{id}/subscription';
+};
+
+export type GetSubscriptionErrors = {
+	/** A structured error response. */
+	401: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+	/** A structured error response. */
+	404: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+};
+
+export type GetSubscriptionError = GetSubscriptionErrors[keyof GetSubscriptionErrors];
+
+export type GetSubscriptionResponses = {
+	/**
+	 * A viewer's subscription to a channel. Subscriptions live here rather than in `users` because a subscription is not
+	 * a property of a channel; it is a relationship created by a viewer, written at viewer scale rather than channel
+	 * scale.
+	 *
+	 * It carries no notification level. A subscription and a bell level look like one fact and are two: this module owns
+	 * the relationship, and `notifications` owns the delivery preference, which only means anything to the module doing
+	 * the delivering. A client that wants both asks both.
+	 */
+	200: Model & {
+		channelId: Uuid;
+		subscribedAt: string;
+	};
+};
+
+export type GetSubscriptionResponse = GetSubscriptionResponses[keyof GetSubscriptionResponses];
+
 export type SubscribeData = {
 	body?: never;
 	path: {
@@ -3254,6 +3311,35 @@ export type DeleteHistoryEntryResponses = {
 };
 
 export type DeleteHistoryEntryResponse = DeleteHistoryEntryResponses[keyof DeleteHistoryEntryResponses];
+
+export type GetHistoryPausedData = {
+	body?: never;
+	path?: never;
+	query?: never;
+	url: '/users/me/history/pause';
+};
+
+export type GetHistoryPausedErrors = {
+	/** A structured error response. */
+	401: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+};
+
+export type GetHistoryPausedError = GetHistoryPausedErrors[keyof GetHistoryPausedErrors];
+
+export type GetHistoryPausedResponses = {
+	/** Whether history is being recorded for this viewer. */
+	200: {
+		paused: boolean;
+	};
+};
+
+export type GetHistoryPausedResponse = GetHistoryPausedResponses[keyof GetHistoryPausedResponses];
 
 export type SetHistoryPausedData = {
 	/** Whether history is being recorded for this viewer. */
@@ -3730,16 +3816,16 @@ export type ListNotificationsResponses = {
 		items: Array<
 			Model & {
 				/**
-				 * What happened. Each kind is produced by one consumed event: a publication, a comment, a flag, a failed
-				 * encode, or a new subscriber.
+				 * What happened, as one of an open set of kinds.
+				 *
+				 * Each kind is produced by one consumed event: a publication, a comment, a flag, a failed encode, or a new
+				 * subscriber. The kinds today are `video-published`, `comment-reply`, `comment-on-video`, `comment-flagged`,
+				 * `transcode-failed` and `new-subscriber`, as `x-extensible-enum` lists them.
+				 *
+				 * A new kind is added without a version change, so a client must accept one it does not know and show the entry
+				 * plainly, by its title and body, rather than reject the page that holds it.
 				 */
-				kind:
-					| 'video-published'
-					| 'comment-reply'
-					| 'comment-on-video'
-					| 'comment-flagged'
-					| 'transcode-failed'
-					| 'new-subscriber';
+				kind: string;
 				read: boolean;
 				createdAt: string;
 				videoId?: Uuid;
@@ -3896,16 +3982,16 @@ export type MarkReadResponses = {
 	 */
 	200: Model & {
 		/**
-		 * What happened. Each kind is produced by one consumed event: a publication, a comment, a flag, a failed encode, or
-		 * a new subscriber.
+		 * What happened, as one of an open set of kinds.
+		 *
+		 * Each kind is produced by one consumed event: a publication, a comment, a flag, a failed encode, or a new
+		 * subscriber. The kinds today are `video-published`, `comment-reply`, `comment-on-video`, `comment-flagged`,
+		 * `transcode-failed` and `new-subscriber`, as `x-extensible-enum` lists them.
+		 *
+		 * A new kind is added without a version change, so a client must accept one it does not know and show the entry
+		 * plainly, by its title and body, rather than reject the page that holds it.
 		 */
-		kind:
-			| 'video-published'
-			| 'comment-reply'
-			| 'comment-on-video'
-			| 'comment-flagged'
-			| 'transcode-failed'
-			| 'new-subscriber';
+		kind: string;
 		read: boolean;
 		createdAt: string;
 		videoId?: Uuid;
@@ -6888,6 +6974,13 @@ export type GetPreferencesResponses = {
 		language: string;
 		/** ISO 3166-1 alpha-2 country code. */
 		region: string;
+		/**
+		 * Stored and returned, but not applied yet.
+		 *
+		 * Videos carry no maturity flag for it to filter on, so search, the feeds, recommendations, playlists and playback
+		 * list and play the same videos whether it is on or off. A client should not present it as hiding anything until
+		 * this description says otherwise.
+		 */
 		restrictedMode: boolean;
 		autoplay: boolean;
 		/** The rung of the ladder to start on, or `auto` to adapt. */
@@ -6908,6 +7001,13 @@ export type ReplacePreferencesData = {
 		language: string;
 		/** ISO 3166-1 alpha-2 country code. */
 		region: string;
+		/**
+		 * Stored and returned, but not applied yet.
+		 *
+		 * Videos carry no maturity flag for it to filter on, so search, the feeds, recommendations, playlists and playback
+		 * list and play the same videos whether it is on or off. A client should not present it as hiding anything until
+		 * this description says otherwise.
+		 */
 		restrictedMode: boolean;
 		autoplay: boolean;
 		/** The rung of the ladder to start on, or `auto` to adapt. */
@@ -6950,6 +7050,13 @@ export type ReplacePreferencesResponses = {
 		language: string;
 		/** ISO 3166-1 alpha-2 country code. */
 		region: string;
+		/**
+		 * Stored and returned, but not applied yet.
+		 *
+		 * Videos carry no maturity flag for it to filter on, so search, the feeds, recommendations, playlists and playback
+		 * list and play the same videos whether it is on or off. A client should not present it as hiding anything until
+		 * this description says otherwise.
+		 */
 		restrictedMode: boolean;
 		autoplay: boolean;
 		/** The rung of the ladder to start on, or `auto` to adapt. */
@@ -7188,14 +7295,15 @@ export type UpdateChannelResponse = UpdateChannelResponses[keyof UpdateChannelRe
 
 export type ReplaceBrandingData = {
 	/**
-	 * Avatar and banner, replaced together. The images themselves are uploaded to object storage; this carries the
-	 * resulting keys. See docs/design/storage.md.
+	 * The channel's avatar, its banner, or both. The images themselves are uploaded to object storage; this carries the
+	 * resulting keys. See docs/design/storage.md. An omitted key keeps that image, so one image can be replaced alone,
+	 * but at least one key must be given. Neither may be `null`: an image can be replaced but not removed.
 	 */
 	body: {
-		/** Object key of the avatar image. */
-		avatarKey: string;
-		/** Object key of the banner image. */
-		bannerKey: string;
+		/** Object key of the avatar image. Omit it to keep the avatar. */
+		avatarKey?: string;
+		/** Object key of the banner image. Omit it to keep the banner. */
+		bannerKey?: string;
 	};
 	path: {
 		/** The channel's identifier. */
@@ -7232,6 +7340,14 @@ export type ReplaceBrandingErrors = {
 	};
 	/** A structured error response. */
 	404: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+	/** A structured error response. */
+	422: {
 		message: string;
 		/** Field specific validation messages, keyed by field name. */
 		fields?: {

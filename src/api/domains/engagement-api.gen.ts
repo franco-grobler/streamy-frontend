@@ -11,6 +11,9 @@ import {
 	getVideoStats,
 	type GetVideoStatsData,
 	type GetVideoStatsResponses,
+	getSubscription,
+	type GetSubscriptionData,
+	type GetSubscriptionResponses,
 	subscribe,
 	type SubscribeData,
 	type SubscribeResponses,
@@ -31,6 +34,8 @@ import {
 	deleteHistoryEntry,
 	type DeleteHistoryEntryData,
 	type DeleteHistoryEntryResponses,
+	getHistoryPaused,
+	type GetHistoryPausedResponses,
 	setHistoryPaused,
 	type SetHistoryPausedData,
 	type SetHistoryPausedResponses,
@@ -62,6 +67,13 @@ export class EngagementApi extends BaseApi {
 		id: GetVideoStatsData['path']['id'],
 	): Promise<GetVideoStatsResponses[keyof GetVideoStatsResponses]> {
 		return this.send(getVideoStats, { path: { id } });
+	}
+
+	/** The caller's subscription to a channel */
+	public async getSubscription(
+		id: GetSubscriptionData['path']['id'],
+	): Promise<GetSubscriptionResponses[keyof GetSubscriptionResponses]> {
+		return this.send(getSubscription, { path: { id } });
 	}
 
 	/** Subscribe to a channel */
@@ -108,6 +120,11 @@ export class EngagementApi extends BaseApi {
 		videoId: DeleteHistoryEntryData['path']['videoId'],
 	): Promise<DeleteHistoryEntryResponses[keyof DeleteHistoryEntryResponses]> {
 		return this.send(deleteHistoryEntry, { path: { videoId } });
+	}
+
+	/** Whether watch history is being recorded */
+	public async getHistoryPaused(): Promise<GetHistoryPausedResponses[keyof GetHistoryPausedResponses]> {
+		return this.send(getHistoryPaused, {});
 	}
 
 	/** Stop or resume recording watch history */

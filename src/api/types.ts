@@ -66,27 +66,16 @@ export type NotificationPreferences = GetNotificationPreferencesResponse;
 type ListedEntry = ItemOf<ListNotificationsResponse>;
 
 /**
- * One entry in the signed-in viewer's notification inbox: what happened, and what it is about. Its kind is one the spec
- * lists, or `other` for one it doesn't list yet (see InboxApi).
+ * One entry in the signed-in viewer's notification inbox: what happened, and what it is about. Its kind is one of an
+ * open set: the spec lists today's kinds, and a newer one arrives as it is.
  */
-export type InboxEntry = Omit<ListedEntry, 'kind'> & { readonly kind: ListedEntry['kind'] | 'other' };
-
-/** Where a video's views came from over a period, as the API reports it. */
-type ListedTraffic = GetVideoTrafficSourcesResponse;
+export type InboxEntry = ListedEntry;
 
 /**
- * A video's traffic sources, as TrafficApi reads them: each source is one the spec lists, or another string for one it
- * doesn't list yet.
+ * Where a video's views came from over a period, as the API reports it. Its sources are an open set: the spec lists
+ * today's, and a newer one arrives as it is.
  */
-export type TrafficReport = Omit<ListedTraffic, 'items'> & {
-	readonly items: readonly (Omit<ItemOf<ListedTraffic>, 'source'> & { readonly source: string })[];
-};
-
-/** A page of the inbox, as InboxApi reads it. */
-export interface InboxPage {
-	readonly items: readonly InboxEntry[];
-	readonly nextCursor?: string;
-}
+export type TrafficReport = GetVideoTrafficSourcesResponse;
 
 /** The signed-in viewer's own profile: how they appear, and where they are. */
 export type OwnProfile = GetOwnProfileResponse;

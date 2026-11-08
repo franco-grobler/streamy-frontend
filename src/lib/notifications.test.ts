@@ -14,7 +14,7 @@ describe(notificationKind, () => {
 	});
 
 	it('calls a kind it has no words for a notification', () => {
-		expect(notificationKind('other')).toBe('Notification');
+		expect(notificationKind('live-started')).toBe('Notification');
 	});
 });
 

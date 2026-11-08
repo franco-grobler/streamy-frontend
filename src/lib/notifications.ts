@@ -5,19 +5,21 @@ import type { DeepReadonly } from '@/lib/deep-readonly';
 import { watchLocation } from '@/router/locations';
 import { RouteName } from '@/router/routes';
 
+/** The heading for a kind this app has no words for yet: the notification's own title and body say the rest. */
+const OTHER_KIND = 'Notification';
+
 /** What each kind of notification is about, in a few words: its heading when it has no title of its own. */
-const KINDS: Readonly<Record<InboxEntry['kind'], string>> = {
+const KINDS: Readonly<Partial<Record<string, string>>> = {
 	'video-published': 'New video',
 	'comment-reply': 'New reply to your comment',
 	'comment-on-video': 'New comment on your video',
 	'comment-flagged': 'A comment was flagged for review',
 	'transcode-failed': 'A video could not be processed',
 	'new-subscriber': 'New subscriber',
-	// A kind this app has no words for yet: the notification's own title and body say the rest.
-	other: 'Notification',
 };
 
-export const notificationKind = (kind: InboxEntry['kind']): string => KINDS[kind];
+/** The words for `kind`: the API's set of kinds is open, so one this app doesn't know yet reads as a notification. */
+export const notificationKind = (kind: InboxEntry['kind']): string => KINDS[kind] ?? OTHER_KIND;
 
 /** Where a notification leads: to the video it is about, else to the channel, else nowhere. */
 export const notificationTarget = (entry: DeepReadonly<InboxEntry>): RouteLocationRaw | undefined => {
