@@ -1,9 +1,9 @@
 import { type Ref, shallowRef } from 'vue';
 
-import { isForbidden, isNotFound } from '@/api/api-error';
+import { isForbidden } from '@/api/api-error';
 import { useApi } from '@/api/plugin';
 import type { PlaylistItem } from '@/api/types';
-import { failureMessage } from '@/composables/use-form';
+import { failureMessage, unlessGone } from '@/composables/use-form';
 import type { Pages } from '@/composables/use-pages';
 
 type Item = Readonly<PlaylistItem>;
@@ -44,17 +44,6 @@ interface TakeOff {
 	readonly send: (item: Item) => Promise<unknown>;
 	readonly verb: string;
 }
-
-/** Sends `send`: already gone (from another tab, say) is what was asked for, so a 404 counts as done. */
-const unlessGone = async (send: () => Promise<unknown>): Promise<void> => {
-	try {
-		await send();
-	} catch (error) {
-		if (!isNotFound(error)) {
-			throw error;
-		}
-	}
-};
 
 /** What went wrong with sending a change, for the viewer: a playlist no longer theirs to change says so. */
 const problemWith = (verb: string, error: unknown): string =>

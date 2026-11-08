@@ -5,7 +5,7 @@ import { useApi } from '@/api/plugin';
 import type { ViewerPreferences } from '@/api/types';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
-import { useFieldErrors, useSubmission } from '@/composables/use-form';
+import { useSavingForm } from '@/composables/use-form';
 import { PREFERENCE_FIELDS } from '@/lib/fields';
 import { formatLanguage, formatRegion } from '@/lib/format';
 
@@ -39,7 +39,6 @@ const savedRate = preferences.defaultPlaybackRate ?? NORMAL_RATE;
 /** The speeds offered: the API's quarter steps, and a saved speed between them (set elsewhere) as well. */
 const rates = RATES.includes(savedRate) ? RATES : [...RATES, savedRate].toSorted((slower, faster) => slower - faster);
 const defaultPlaybackRate = shallowRef(savedRate);
-const saved = shallowRef(false);
 
 /** What the codes stand for, as the viewer types them, so a mistyped code shows itself. */
 const languageName = computed(() => formatLanguage(language.value.trim()));
@@ -47,15 +46,11 @@ const regionName = computed(() =>
 	REGION_CODE.test(region.value) ? formatRegion(region.value.toUpperCase()) : undefined,
 );
 
-const { fields, describe, clear } = useFieldErrors('Your preferences could not be saved');
-
 /*
  * Preferences are replaced whole: every one is sent, changed or not, starting from the saved ones, so a preference this
  * form doesn't show (one the API adds, or another client sets) is kept as it is.
  */
-const { pending, problem, submit } = useSubmission(async () => {
-	clear();
-	saved.value = false;
+const { pending, problem, submit, fields, saved } = useSavingForm('Your preferences could not be saved', async () => {
 	await api.users.replacePreferences({
 		...preferences,
 		language: language.value.trim(),
@@ -65,8 +60,7 @@ const { pending, problem, submit } = useSubmission(async () => {
 		defaultQuality: defaultQuality.value,
 		defaultPlaybackRate: defaultPlaybackRate.value,
 	});
-	saved.value = true;
-}, describe);
+});
 </script>
 
 <template>

@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { computed, shallowRef, useId, useTemplateRef } from 'vue';
+import { shallowRef, useId, useTemplateRef } from 'vue';
 
 import { checkNewVideo, type VideoField } from '@/api/credentials';
-import { useApi } from '@/api/plugin';
-import SelectField from '@/components/SelectField.vue';
+import CategorySelect from '@/components/CategorySelect.vue';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
-import { useAsync } from '@/composables/use-async';
 import { useFieldErrors } from '@/composables/use-form';
 import type { NewUpload } from '@/composables/use-video-upload';
 import { VIDEO_FIELDS } from '@/lib/fields';
@@ -22,17 +20,6 @@ const { pending, problem } = defineProps<{
 const NEEDED: Readonly<Record<VideoField, string>> = { title: 'Enter a title.' };
 
 const emit = defineEmits<{ upload: [upload: NewUpload] }>();
-
-const api = useApi();
-// The categories are a nicety: if they cannot be loaded, the video goes up without one.
-const { state: categories } = useAsync(async () => api.video.listCategories());
-// None first: a video need not have a category.
-const categoryChoices = computed(() => [
-	{ value: '', label: 'None' },
-	...(categories.value.status === 'ready'
-		? categories.value.data.items.map(({ id, name }) => ({ value: id, label: name }))
-		: []),
-]);
 
 const fileId = useId();
 const input = useTemplateRef<HTMLInputElement>('file');
@@ -81,6 +68,6 @@ const upload = (): void => {
 			<input :id="fileId" ref="file" class="field" name="file" type="file" accept="video/*" required @change="choose" />
 		</div>
 		<TextField v-model="title" label="Title" :input="VIDEO_FIELDS.title" :errors="fields['title']" />
-		<SelectField v-model="categoryId" label="Category" name="category" :choices="categoryChoices" />
+		<CategorySelect v-model="categoryId" />
 	</SubmitForm>
 </template>

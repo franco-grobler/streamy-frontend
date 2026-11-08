@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/api/api-error';
+import { RefusedFieldsError } from '@/api/refused-fields-error';
 import { HTTP_UNAVAILABLE } from '@/api/testing/http';
-import { failureMessage, useSubmission } from '@/composables/use-form';
+import { failureMessage, type RequestCheck, useSubmission } from '@/composables/use-form';
 import { NotYoursError } from '@/lib/not-yours-error';
 
 describe(useSubmission, () => {
@@ -32,6 +33,39 @@ describe(useSubmission, () => {
 		expect(problem.value).toBe('Offline.');
 
 		await submit();
+		expect(problem.value).toBeUndefined();
+	});
+});
+
+/** A check of a title, which refuses one of nothing but spaces, as a checker built with checkAgainst would. */
+const titleCheck = (title: string): RequestCheck<'title'> => ({
+	checker: (request, needed) => {
+		if (request.title.trim() === '') {
+			throw new RefusedFieldsError({ title: [needed.title] });
+		}
+	},
+	needed: { title: 'Enter a title.' },
+	request: () => ({ title }),
+});
+
+describe('useSubmission, checking the request first', () => {
+	it('sends nothing the API would refuse, and describes what the check found', async () => {
+		const action = vi.fn<() => Promise<void>>().mockResolvedValue();
+		const say = vi.fn<(error: unknown) => string>().mockReturnValue('Some details need changing.');
+		const { problem, submit } = useSubmission(action, say, titleCheck('   '));
+		await submit();
+
+		expect(action).not.toHaveBeenCalled();
+		expect(say.mock.lastCall?.[0]).toStrictEqual(new RefusedFieldsError({ title: ['Enter a title.'] }));
+		expect(problem.value).toBe('Some details need changing.');
+	});
+
+	it('sends a request the check passes', async () => {
+		const action = vi.fn<() => Promise<void>>().mockResolvedValue();
+		const { problem, submit } = useSubmission(action, () => 'Failed.', titleCheck('Sea swim'));
+		await submit();
+
+		expect(action).toHaveBeenCalledOnce();
 		expect(problem.value).toBeUndefined();
 	});
 });

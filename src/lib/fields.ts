@@ -87,6 +87,8 @@ export const REPORT_FIELDS = {
 /** A video's fields, with the API's limits on each (the `createVideo` and `updateVideo` request bodies). */
 export const VIDEO_FIELDS = {
 	title: TITLE,
+	description: DESCRIPTION,
+	tags: { name: 'tags', autocomplete: 'off', optional: true },
 } as const satisfies Record<string, FieldInput>;
 
 /** What each field of a playlist needs when the API would refuse it outright: in practice a title of only spaces. */

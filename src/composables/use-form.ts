@@ -1,6 +1,6 @@
 import { type Ref, shallowRef } from 'vue';
 
-import { fieldErrors } from '@/api/api-error';
+import { fieldErrors, isNotFound } from '@/api/api-error';
 import { NotYoursError } from '@/lib/not-yours-error';
 
 export interface Submission {
@@ -13,12 +13,27 @@ export interface Submission {
 }
 
 /**
- * Sends a form with `action`, once at a time, and puts what went wrong into words with `describe`. `describe` may
- * return nothing when it has said so another way, such as against the fields at fault.
+ * A check of the request a form is about to send, run before it goes, so a request the API would refuse outright (a
+ * title of nothing but spaces, say) is said against its fields rather than failing as a whole.
  */
-export const useSubmission = (
+export interface RequestCheck<Field extends string> {
+	/** A checker built with checkAgainst from the request's schema: it throws a RefusedFieldsError for fields at fault. */
+	readonly checker: (request: Readonly<Record<Field, string>>, needed: Readonly<Record<Field, string>>) => void;
+	/** What each checked field needs, said against it when it falls short. */
+	readonly needed: Readonly<Record<Field, string>>;
+	/** The checked fields of the request, as the form would send them now. */
+	readonly request: () => Readonly<Record<Field, string>>;
+}
+
+/**
+ * Sends a form with `action`, once at a time, and puts what went wrong into words with `describe`. `describe` may
+ * return nothing when it has said so another way, such as against the fields at fault. A `check` runs first, and what
+ * it finds is described as a failure would be, with nothing sent.
+ */
+export const useSubmission = <Field extends string>(
 	action: () => Promise<void>,
 	describe: (error: unknown) => string | undefined,
+	check?: RequestCheck<Field>,
 ): Submission => {
 	const pending = shallowRef(false);
 	const problem = shallowRef<string>();
@@ -29,6 +44,7 @@ export const useSubmission = (
 		pending.value = true;
 		problem.value = undefined;
 		try {
+			check?.checker(check.request(), check.needed);
 			await action();
 		} catch (error) {
 			problem.value = describe(error);
@@ -84,4 +100,71 @@ export const useFieldErrors = (subject: string): FieldErrors => {
 			fields.value = {};
 		},
 	};
+};
+
+export interface SavingForm extends Submission {
+	/** What the API found wrong with each field, by name. */
+	readonly fields: FieldErrors['fields'];
+	/** Whether the form was saved the last time it was sent, until it is sent again. */
+	readonly saved: Readonly<Ref<boolean>>;
+}
+
+/**
+ * A form that saves something with `save`, saying its `subject` failed (and why) when no field explains a failure. A
+ * `check` of the request runs before it is sent, and says what it finds against the fields.
+ */
+export const useSavingForm = <Field extends string>(
+	subject: string,
+	save: () => Promise<void>,
+	check?: RequestCheck<Field>,
+): SavingForm => {
+	const { fields, describe, clear } = useFieldErrors(subject);
+	const saved = shallowRef(false);
+	const submission = useSubmission(
+		async () => {
+			clear();
+			saved.value = false;
+			await save();
+			saved.value = true;
+		},
+		(error: unknown) => {
+			// A check that stops the request runs before the save above, so what was saved last time is taken back here.
+			saved.value = false;
+			return describe(error);
+		},
+		check,
+	);
+	return { ...submission, fields, saved };
+};
+
+/**
+ * Sends `send`, a request to delete or remove something: already gone (from another tab, say) is what was asked for, so
+ * a 404 counts as done.
+ */
+export const unlessGone = async (send: () => Promise<unknown>): Promise<void> => {
+	try {
+		await send();
+	} catch (error) {
+		if (!isNotFound(error)) {
+			throw error;
+		}
+	}
+};
+
+export interface Deletion extends Submission {
+	/** Whether the viewer is being asked to confirm. */
+	readonly asking: Ref<boolean>;
+}
+
+/**
+ * Deletes something with `remove` once the viewer confirms it, then stops asking; when it could not be deleted, says
+ * what `describe` makes of the error.
+ */
+export const useDeletion = (describe: (error: unknown) => string, remove: () => Promise<void>): Deletion => {
+	const asking = shallowRef(false);
+	const submission = useSubmission(async () => {
+		await remove();
+		asking.value = false;
+	}, describe);
+	return { ...submission, asking };
 };

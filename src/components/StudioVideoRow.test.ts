@@ -57,7 +57,8 @@ describe('studio video row', () => {
 	] as const)('says where %s is, who may see it, and when', async (_case, shown, facts) => {
 		const { wrapper, sentRequests } = await mountRow(shown);
 
-		expect(wrapper.get('h3').text()).toBe('Video 1');
+		expect(wrapper.get('h3 a').text()).toBe('Video 1');
+		expect(wrapper.get('h3 a').attributes('href')).toBe(`/studio/videos/${studioVideo(1, 'draft').id}`);
 		expect(factsOf(wrapper)).toStrictEqual(facts);
 		expect(sentRequests()).toHaveLength(0);
 	});

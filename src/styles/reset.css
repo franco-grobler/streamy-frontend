@@ -40,6 +40,12 @@ legend {
 	padding: 0;
 }
 
+/* A group of choices is set apart by its legend and spacing, not by the browser's frame. */
+fieldset {
+	min-inline-size: 0;
+	border: 0;
+}
+
 /* Only lists the author marked as unstyled lose their semantics in WebKit. */
 [role='list'] {
 	list-style: none;

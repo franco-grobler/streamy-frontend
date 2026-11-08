@@ -1,33 +1,24 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue';
-
-import { isNotFound } from '@/api/api-error';
 import { useApi } from '@/api/plugin';
 import ConfirmDeletion from '@/components/ConfirmDeletion.vue';
-import { failureMessage, useSubmission } from '@/composables/use-form';
+import { unlessGone, failureMessage, useDeletion } from '@/composables/use-form';
 
 const { commentId } = defineProps<{ commentId: string }>();
 
 const emit = defineEmits<{ deleted: [] }>();
 
 const api = useApi();
-/** Whether the viewer is being asked to confirm: a deleted comment cannot be brought back. */
-const asking = shallowRef(false);
 
-const { pending, problem, submit } = useSubmission(
+/*
+ * The viewer is asked to confirm first: a deleted comment cannot be brought back. One already gone (in another tab, or
+ * by a moderator) is what the viewer asked for.
+ */
+const { asking, pending, problem, submit } = useDeletion(
+	(error) => failureMessage('Your comment could not be deleted', error),
 	async () => {
-		try {
-			await api.comments.deleteComment(commentId);
-		} catch (error) {
-			// Not found: already deleted, in another tab or by a moderator, which is what the viewer asked for.
-			if (!isNotFound(error)) {
-				throw error;
-			}
-		}
-		asking.value = false;
+		await unlessGone(async () => api.comments.deleteComment(commentId));
 		emit('deleted');
 	},
-	(failure: unknown) => failureMessage('Your comment could not be deleted', failure),
 );
 </script>
 

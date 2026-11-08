@@ -133,6 +133,17 @@ describe('studio upload route', () => {
 	});
 });
 
+describe('studio video route', () => {
+	it('opens the edit page for a video id, and nothing else', async () => {
+		const { session } = await testSession(true);
+		const router = await routerAt('/studio/videos/9a0b1c2d-3e4f-4a5b-8c6d-000000000009', session);
+		expect(router.currentRoute.value.params).toStrictEqual({ id: '9a0b1c2d-3e4f-4a5b-8c6d-000000000009' });
+
+		await router.push('/studio/videos/junk');
+		expect(router.currentRoute.value.name).toBe(RouteName.NotFound);
+	});
+});
+
 /** Where a page that needs an account, `/private?tab=videos`, sends someone signed out. */
 const SIGN_IN_TO_COME_BACK = '/sign-in?next=/private?tab=videos';
 

@@ -24,6 +24,7 @@ export const RouteName = {
 	AccountSettings: 'account-settings',
 	Studio: 'studio',
 	StudioUpload: 'studio-upload',
+	StudioVideo: 'studio-video',
 	NotFound: 'not-found',
 } as const;
 
@@ -185,6 +186,13 @@ export const routes: readonly RouteRecordRaw[] = [
 			return { resume: typeof resume === 'string' && IS_UUID.test(resume) ? resume : undefined };
 		},
 		meta: { title: 'Upload a video', requiresSignIn: true },
+	},
+	{
+		path: `/studio/videos/:id(${UUID})`,
+		name: RouteName.StudioVideo,
+		component: async () => import('@/views/StudioVideoView.vue'),
+		props: true,
+		meta: { title: 'Edit video', requiresSignIn: true },
 	},
 	{
 		path: '/:pathMatch(.*)*',

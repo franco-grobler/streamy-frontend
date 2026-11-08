@@ -44,9 +44,11 @@ const when = computed(() => {
 	<article class="studio-video media-row">
 		<VideoThumbnail :url="video.thumbnailUrl" :duration-seconds="video.durationSeconds" />
 		<div class="text">
-			<h3 class="card-title">{{ video.title }}</h3>
+			<h3 class="card-title">
+				<RouterLink :to="{ name: RouteName.StudioVideo, params: { id: video.id } }">{{ video.title }}</RouterLink>
+			</h3>
 			<p class="facts secondary">
-				<span class="status">{{ status }}</span>
+				<span class="status lead">{{ status }}</span>
 				<span>{{ VISIBILITY_LABELS[video.visibility] }}</span>
 				<span>{{ when }}</span>
 			</p>
@@ -61,10 +63,5 @@ const when = computed(() => {
 .text {
 	display: grid;
 	gap: var(--space-1);
-}
-
-.status {
-	color: var(--color-text);
-	font-weight: var(--weight-semibold);
 }
 </style>

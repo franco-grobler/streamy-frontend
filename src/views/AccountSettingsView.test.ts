@@ -144,6 +144,7 @@ describe('account settings, before saving', () => {
 
 		await expect(removeCountry(wrapper)).resolves.toBe(CANNOT_REMOVE);
 		await expect(saves()).resolves.toHaveLength(1);
+		expect(wrapper.find('[role="status"]').exists()).toBe(false);
 	});
 });
 

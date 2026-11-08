@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router';
+
+import DeleteVideo from '@/components/DeleteVideo.vue';
+import PageProblem from '@/components/PageProblem.vue';
+import VideoDetailsForm from '@/components/VideoDetailsForm.vue';
+import VideoPublishing from '@/components/VideoPublishing.vue';
+import { useStudioVideo } from '@/composables/use-studio-video';
+import { STATUS_LABELS, VISIBILITY_LABELS } from '@/lib/video-status';
+import { RouteName } from '@/router/routes';
+
+const { id } = defineProps<{
+	/** The video to edit. */
+	id: string;
+}>();
+
+const { state, reload, video, save } = useStudioVideo(() => id);
+</script>
+
+<template>
+	<PageProblem v-if="state.status === 'error'" thing="video" :error="state.error" @retry="reload" />
+	<section v-else class="studio-video" aria-labelledby="studio-video-title">
+		<RouterLink class="secondary" :to="{ name: RouteName.Studio }">Back to the studio</RouterLink>
+		<h1 id="studio-video-title">Edit video</h1>
+		<p v-if="video === undefined" role="status">Loading the video…</p>
+		<template v-else>
+			<p class="facts secondary">
+				<span class="lead">{{ STATUS_LABELS[video.status] }}</span>
+				<span>{{ VISIBILITY_LABELS[video.visibility] }}</span>
+			</p>
+			<VideoDetailsForm :key="video.id" :video="video" @saved="save" />
+			<VideoPublishing :key="video.id" :video="video" @saved="save" />
+			<DeleteVideo :video="video" />
+		</template>
+	</section>
+</template>
+
+<style scoped>
+.studio-video {
+	gap: var(--space-8);
+	max-inline-size: var(--form-max-inline);
+}
+</style>

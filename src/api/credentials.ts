@@ -8,6 +8,7 @@ import {
 	zCreateVideoBody,
 	zRegisterBody,
 	zUpdateOwnProfileBody,
+	zUpdateVideoBody,
 } from '@/api/generated/zod.gen';
 import { RefusedFieldsError } from '@/api/refused-fields-error';
 
@@ -64,6 +65,16 @@ export type ProfileField = 'displayName';
  */
 export const checkProfile = checkAgainst<ProfileField>(zUpdateOwnProfileBody.pick({ displayName: true }));
 
+/**
+ * Throws a RefusedFieldsError saying `needed` against the country when a change would empty a `saved` one: the API
+ * can't clear a country, so it would come back.
+ */
+export const checkCountryKept = (country: string, saved: string | undefined, needed: string): void => {
+	if (country === '' && saved !== undefined) {
+		throw new RefusedFieldsError({ country: [needed] });
+	}
+};
+
 /** A field of a new comment or reply. */
 export type CommentField = 'text';
 
@@ -84,3 +95,6 @@ export type VideoField = 'title';
  * comes from the file, not the viewer.
  */
 export const checkNewVideo = checkAgainst<VideoField>(zCreateVideoBody.pick({ title: true }));
+
+/** Throws a RefusedFieldsError when the API would refuse an edited video's title, saying what it needs. */
+export const checkVideoDetails = checkAgainst<VideoField>(zUpdateVideoBody.pick({ title: true }));

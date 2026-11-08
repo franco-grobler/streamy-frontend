@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue';
 
-import { checkProfile, type ProfileField } from '@/api/credentials';
+import { checkCountryKept, checkProfile, type ProfileField } from '@/api/credentials';
 import { useApi } from '@/api/plugin';
 import type { OwnProfile } from '@/api/types';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
-import { useFieldErrors, useSubmission } from '@/composables/use-form';
+import { useSavingForm } from '@/composables/use-form';
 import { useSavedProfile } from '@/composables/use-saved-profile';
 import { ACCOUNT_FIELDS, PROFILE_FIELDS } from '@/lib/fields';
 import { formatRegion } from '@/lib/format';
@@ -18,8 +18,11 @@ const { profile } = defineProps<{
 
 const COUNTRY_CODE = /^[A-Za-z]{2}$/u;
 
-/** What each field the API would refuse needs. */
-const NEEDED: Readonly<Record<ProfileField, string>> = { displayName: 'Enter a display name.' };
+/** What each checked field needs, when the API would refuse it or (the country) not apply it. */
+const NEEDED: Readonly<Record<ProfileField | 'country', string>> = {
+	displayName: 'Enter a display name.',
+	country: 'A country can be changed but not removed.',
+};
 
 const api = useApi();
 const savedProfile = useSavedProfile();
@@ -27,7 +30,6 @@ const savedProfile = useSavedProfile();
 const displayName = shallowRef(profile.displayName);
 const description = shallowRef(profile.description ?? '');
 const country = shallowRef(profile.country ?? '');
-const saved = shallowRef(false);
 /** The country as saved: once there is one, it can be changed but not removed. */
 const savedCountry = shallowRef(profile.country);
 
@@ -36,46 +38,30 @@ const countryName = computed(() =>
 	COUNTRY_CODE.test(country.value) ? formatRegion(country.value.toUpperCase()) : undefined,
 );
 
-const { fields, against, describe, clear } = useFieldErrors('Your profile could not be saved');
+/** The country as the API takes it, in capitals: '' for none, which is left out of the request. */
+const countryCode = (): string => country.value.trim().toUpperCase();
 
-/**
- * The country as the API takes it, in capitals ('' for none, left out of the request). None when a saved country would
- * be emptied, said against the field: the API can't clear one, so it would come back.
- */
-const countryCode = (): string | undefined => {
-	const code = country.value.trim().toUpperCase();
-	if (code === '' && savedCountry.value !== undefined) {
-		against('country', 'A country can be changed but not removed.');
-		return undefined;
-	}
-	return code;
-};
-
-/** Sends the profile as typed, trimmed, once it is one the API would take. */
-const send = async (code: string): Promise<OwnProfile> => {
-	const body = {
-		displayName: displayName.value.trim(),
-		description: description.value.trim(),
-		// An omitted property is left alone.
-		...(code === '' ? {} : { country: code }),
-	};
-	checkProfile(body, NEEDED);
-	return api.users.updateOwnProfile(body);
-};
-
-/** Saves the profile, unless there is something to say against a field first. */
-const save = async (): Promise<void> => {
-	clear();
-	saved.value = false;
-	const code = countryCode();
-	if (code !== undefined) {
-		savedProfile.value = await send(code);
+const { pending, problem, submit, fields, saved } = useSavingForm(
+	'Your profile could not be saved',
+	async () => {
+		const code = countryCode();
+		savedProfile.value = await api.users.updateOwnProfile({
+			displayName: displayName.value.trim(),
+			description: description.value.trim(),
+			// An omitted property is left alone.
+			...(code === '' ? {} : { country: code }),
+		});
 		savedCountry.value = savedProfile.value.country;
-		saved.value = true;
-	}
-};
-
-const { pending, problem, submit } = useSubmission(save, describe);
+	},
+	{
+		checker: (request, needed) => {
+			checkCountryKept(request.country, savedCountry.value, needed.country);
+			checkProfile(request, needed);
+		},
+		needed: NEEDED,
+		request: () => ({ displayName: displayName.value.trim(), country: countryCode() }),
+	},
+);
 </script>
 
 <template>
