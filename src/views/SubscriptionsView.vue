@@ -2,7 +2,7 @@
 import ChannelByline from '@/components/ChannelByline.vue';
 import PagedList from '@/components/PagedList.vue';
 import VideoCardGrid from '@/components/VideoCardGrid.vue';
-import { useOwnPages } from '@/composables/use-own-pages';
+import { useOwnPages, useOwnSubscriptions } from '@/composables/use-own-pages';
 import { mapPage } from '@/composables/use-pages';
 import { provideAllSubscribed } from '@/composables/use-subscriptions';
 import { keyedByVideo } from '@/lib/video-cards';
@@ -12,10 +12,7 @@ const videos = useOwnPages(
 	async (api, query) => mapPage(await api.feed.getSubscriptionFeed(query), keyedByVideo),
 	() => 'subscriptions',
 );
-const channels = useOwnPages(
-	async (api, query) => api.engagement.listSubscriptions(query),
-	() => 'subscriptions',
-);
+const channels = useOwnSubscriptions();
 // Every channel listed here is subscribed to: their subscribe buttons need not ask.
 provideAllSubscribed();
 </script>

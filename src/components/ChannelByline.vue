@@ -2,9 +2,8 @@
 import { RouterLink } from 'vue-router';
 
 import { isNotFound } from '@/api/api-error';
-import { useApi } from '@/api/plugin';
 import SubscribeButton from '@/components/SubscribeButton.vue';
-import { useAsync } from '@/composables/use-async';
+import { useChannel } from '@/composables/use-channel';
 import { RouteName } from '@/router/routes';
 
 const { channelId, saysFailure = false } = defineProps<{
@@ -13,11 +12,7 @@ const { channelId, saysFailure = false } = defineProps<{
 	saysFailure?: boolean;
 }>();
 
-const api = useApi();
-const { state } = useAsync(
-	async () => api.users.getChannel(channelId),
-	() => channelId,
-);
+const { state } = useChannel(() => channelId);
 </script>
 
 <template>

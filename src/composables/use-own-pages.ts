@@ -18,3 +18,13 @@ export const useOwnPages = <TItem>(load: LoadOwnPage<TItem>, dependsOn: () => un
 		return load(api, query);
 	}, dependsOn);
 };
+
+/** One of the channels the viewer subscribes to: its id, and when they subscribed. */
+type Subscription = Awaited<ReturnType<StreamyApi['engagement']['listSubscriptions']>>['items'][number];
+
+/** The channels the signed-in viewer subscribes to, a page at a time: on the subscriptions page, and their bells. */
+export const useOwnSubscriptions = (): Pages<Subscription> =>
+	useOwnPages(
+		async (api, query) => api.engagement.listSubscriptions(query),
+		() => 'subscriptions',
+	);

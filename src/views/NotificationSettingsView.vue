@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useApi } from '@/api/plugin';
+import ChannelBells from '@/components/ChannelBells.vue';
 import NotificationPreferencesForm from '@/components/NotificationPreferencesForm.vue';
 import PageProblem from '@/components/PageProblem.vue';
 import { useAsync } from '@/composables/use-async';
@@ -14,6 +15,7 @@ const { state, reload } = useAsync(async () => api.notifications.getNotification
 		<p v-if="state.status === 'loading'" role="status">Loading your settings…</p>
 		<NotificationPreferencesForm v-else-if="state.status === 'ready'" :preferences="state.data" />
 		<PageProblem v-else thing="notification settings" :error="state.error" @retry="reload" />
+		<ChannelBells />
 	</section>
 </template>
 

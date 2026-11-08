@@ -1,10 +1,16 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 
-/** Presses "Try again" on a page's failure notice, and lets the request it makes settle. */
-export const tryAgain = async (wrapper: VueWrapper): Promise<void> => {
-	await wrapper.get('[role="alert"] button').trigger('click');
+/** Fires `event` on what `selector` finds in `wrapper`, and lets what that asks the API settle. */
+const fire = async (wrapper: Pick<VueWrapper, 'get'>, selector: string, event: string): Promise<void> => {
+	await wrapper.get(selector).trigger(event);
 	await flushPromises();
 };
+
+/** Presses "Try again" on a page's failure notice, and lets the request it makes settle. */
+export const tryAgain = async (wrapper: VueWrapper): Promise<void> => fire(wrapper, '[role="alert"] button', 'click');
+
+/** Submits a component's form, and lets what that sends settle. */
+export const submitForm = async (wrapper: VueWrapper): Promise<void> => fire(wrapper, 'form', 'submit');
 
 /** The heading of a page's failure notice. */
 export const failureHeading = (wrapper: VueWrapper): string => wrapper.get('[role="alert"] h1').text();
@@ -13,10 +19,8 @@ export const failureHeading = (wrapper: VueWrapper): string => wrapper.get('[rol
 export const REMOVAL_REFUSED = 'It could not be removed. Try again in a moment.';
 
 /** Presses the Remove button within `scope`, and lets the request it makes settle. */
-const pressRemove = async (wrapper: VueWrapper, scope: string): Promise<void> => {
-	await wrapper.get(`${scope} button`).trigger('click');
-	await flushPromises();
-};
+const pressRemove = async (wrapper: VueWrapper, scope: string): Promise<void> =>
+	fire(wrapper, `${scope} button`, 'click');
 
 /** Presses the Remove button within `scope`, and gives what it then says went wrong. */
 export const refusalOf = async (wrapper: VueWrapper, scope: string): Promise<string> => {
@@ -47,12 +51,8 @@ export const WATCH_PAGE_PARTS = { VideoPlayer: true, VideoComments: true, UpNext
 /** Types `text` into the one text area in `wrapper`, sends its form, and lets the request that makes settle. */
 export const submitText = async (wrapper: Pick<VueWrapper, 'get'>, text: string): Promise<void> => {
 	await wrapper.get('textarea').setValue(text);
-	await wrapper.get('form').trigger('submit');
-	await flushPromises();
+	await fire(wrapper, 'form', 'submit');
 };
 
 /** Presses the list's "Show more" button, and lets the next page settle. */
-export const showMore = async (wrapper: VueWrapper): Promise<void> => {
-	await wrapper.get('button.more').trigger('click');
-	await flushPromises();
-};
+export const showMore = async (wrapper: VueWrapper): Promise<void> => fire(wrapper, 'button.more', 'click');

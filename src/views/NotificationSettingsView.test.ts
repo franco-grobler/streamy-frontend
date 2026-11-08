@@ -1,9 +1,9 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer } from '@/api/testing/stub-fetch';
-import { failureHeading, tryAgain } from '@/components/testing';
+import { failureHeading, submitForm, tryAgain } from '@/components/testing';
 import { mountWithApiAndRouter } from '@/router/testing';
 import { formProblem, signedOutAt } from '@/session/testing';
 import NotificationSettingsView from '@/views/NotificationSettingsView.vue';
@@ -21,20 +21,16 @@ interface SettingsPage {
 /** The notification settings, with the saved ones answered by `loaded`, then saving answered by `saving` in turn. */
 const mountSettings = async (loaded: readonly Answer[], ...saving: readonly Answer[]): Promise<SettingsPage> => {
 	const { wrapper, sentBodies } = await mountWithApiAndRouter({ [PATH]: [...loaded, ...saving] }, () =>
-		mount(NotificationSettingsView),
+		// The channels' bells have their own tests, and ask for their own data.
+		mount(NotificationSettingsView, { global: { stubs: { ChannelBells: true } } }),
 	);
 	return { wrapper, saves: sentBodies };
-};
-
-const save = async (wrapper: VueWrapper): Promise<void> => {
-	await wrapper.get('form').trigger('submit');
-	await flushPromises();
 };
 
 /** The saved settings, sent back unchanged, with saving answered by `saving`. */
 const resaved = async (saving: Answer): Promise<VueWrapper> => {
 	const { wrapper } = await mountSettings([[HTTP_OK, PREFERENCES]], saving);
-	await save(wrapper);
+	await submitForm(wrapper);
 	return wrapper;
 };
 
@@ -70,7 +66,7 @@ describe('notification settings', () => {
 		await wrapper.get('input[name="comment-reply"]').setValue(false);
 		await wrapper.get('input[name="push"]').setValue(false);
 		await wrapper.get('input[name="email"]').setValue(true);
-		await save(wrapper);
+		await submitForm(wrapper);
 
 		await expect(saves()).resolves.toStrictEqual([
 			{
@@ -95,7 +91,7 @@ describe('notification settings, after saving', () => {
 	it('keep a kind they do not list, turned off elsewhere, off', async () => {
 		const elsewhere = { ...PREFERENCES, kinds: { 'comment-flagged': false, 'live-started': false } };
 		const { wrapper, saves } = await mountSettings([[HTTP_OK, elsewhere]], SAVED);
-		await save(wrapper);
+		await submitForm(wrapper);
 
 		await expect(saves()).resolves.toMatchObject([{ kinds: { 'live-started': false, 'comment-flagged': false } }]);
 	});
@@ -113,7 +109,7 @@ describe('notification settings, quiet hours', () => {
 		const { wrapper, saves } = await mountSettings([[HTTP_OK, { ...PREFERENCES, timeZone: 'Europe/London' }]], SAVED);
 		await wrapper.get('input[name="quietHoursStart"]').setValue('22:00');
 		await wrapper.get('input[name="quietHoursEnd"]').setValue('07:00');
-		await save(wrapper);
+		await submitForm(wrapper);
 
 		await expect(saves()).resolves.toMatchObject([
 			{ quietHoursStart: '22:00', quietHoursEnd: '07:00', timeZone: 'Europe/London' },
@@ -126,7 +122,7 @@ describe('notification settings, quiet hours', () => {
 		const { wrapper, saves } = await mountSettings([[HTTP_OK, { ...PREFERENCES, ...quiet }]], SAVED);
 		await wrapper.get('input[name="quietHoursStart"]').setValue('');
 		await wrapper.get('input[name="quietHoursEnd"]').setValue('');
-		await save(wrapper);
+		await submitForm(wrapper);
 
 		const [sent] = await saves();
 		expect(sent).toMatchObject({ timeZone: 'Europe/London' });
@@ -136,7 +132,7 @@ describe('notification settings, quiet hours', () => {
 	it('ask for both times, or neither, before saving', async () => {
 		const { wrapper, saves } = await mountSettings([[HTTP_OK, PREFERENCES]]);
 		await wrapper.get('input[name="quietHoursStart"]').setValue('22:00');
-		await save(wrapper);
+		await submitForm(wrapper);
 
 		expect(wrapper.get('.field-error').text()).toBe('Set both times, or neither.');
 		await expect(saves()).resolves.toStrictEqual([]);

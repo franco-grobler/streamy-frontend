@@ -1,6 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router';
 
-import type { InboxEntry } from '@/api/types';
+import type { InboxEntry, NotificationPreferences } from '@/api/types';
 import type { DeepReadonly } from '@/lib/deep-readonly';
 import { watchLocation } from '@/router/locations';
 import { RouteName } from '@/router/routes';
@@ -26,3 +26,13 @@ export const notificationTarget = (entry: DeepReadonly<InboxEntry>): RouteLocati
 	}
 	return entry.channelId === undefined ? undefined : { name: RouteName.ChannelById, params: { id: entry.channelId } };
 };
+
+/** How much a subscriber hears from a channel: by default, or for one channel. */
+export type BellLevel = NotificationPreferences['defaultLevel'];
+
+/** The bell levels, as the viewer reads them. */
+export const BELL_LEVELS: readonly { readonly value: BellLevel; readonly label: string; readonly hint: string }[] = [
+	{ value: 'all', label: 'Every new video', hint: 'Each time the channel publishes.' },
+	{ value: 'personalised', label: 'Highlights', hint: 'Only the videos you are most likely to watch.' },
+	{ value: 'none', label: 'None', hint: 'Nothing from the channel.' },
+];

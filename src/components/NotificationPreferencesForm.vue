@@ -5,6 +5,7 @@ import { useApi } from '@/api/plugin';
 import type { InboxEntry, NotificationPreferences } from '@/api/types';
 import SubmitForm from '@/components/SubmitForm.vue';
 import { useFieldErrors, useSubmission } from '@/composables/use-form';
+import { BELL_LEVELS, type BellLevel } from '@/lib/notifications';
 
 const { preferences } = defineProps<{
 	/** The preferences as saved: the form starts from them. */
@@ -13,14 +14,6 @@ const { preferences } = defineProps<{
 
 // The kinds the spec lists: an inbox entry of a kind it doesn't list yet (`other`) has no setting.
 type Kind = Exclude<InboxEntry['kind'], 'other'>;
-type Level = NotificationPreferences['defaultLevel'];
-
-/** The default levels, as the viewer reads them. */
-const LEVELS: readonly { readonly value: Level; readonly label: string; readonly hint: string }[] = [
-	{ value: 'all', label: 'Every new video', hint: 'Each time a channel you subscribe to publishes.' },
-	{ value: 'personalised', label: 'Highlights', hint: 'Only the videos you are most likely to watch.' },
-	{ value: 'none', label: 'None', hint: 'Nothing from channels, unless you choose otherwise for one.' },
-];
 
 /** What each kind of notification tells the viewer about, as a setting reads it. */
 const KINDS: readonly { readonly value: Kind; readonly label: string }[] = [
@@ -37,7 +30,7 @@ const LOCAL_TIME_ZONE = new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const api = useApi();
 
-const defaultLevel = shallowRef<Level>(preferences.defaultLevel);
+const defaultLevel = shallowRef<BellLevel>(preferences.defaultLevel);
 // A kind absent from the saved map is delivered.
 const kinds = reactive(Object.fromEntries(KINDS.map(({ value }) => [value, preferences.kinds?.[value] ?? true])));
 const push = shallowRef(preferences.push ?? true);
@@ -91,7 +84,8 @@ const { pending, problem, submit } = useSubmission(async () => {
 	<SubmitForm label="Save" busy-label="Saving…" :pending="pending" :problem="problem" @submit="submit">
 		<fieldset class="options">
 			<legend>From channels you subscribe to</legend>
-			<label v-for="level in LEVELS" :key="level.value" class="check">
+			<p class="secondary">Unless you choose otherwise for a channel, below.</p>
+			<label v-for="level in BELL_LEVELS" :key="level.value" class="check">
 				<input v-model="defaultLevel" type="radio" name="defaultLevel" :value="level.value" />
 				<span class="card-text">
 					<span>{{ level.label }}</span>

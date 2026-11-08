@@ -2,19 +2,14 @@
 import { watch } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { useApi } from '@/api/plugin';
 import PageProblem from '@/components/PageProblem.vue';
-import { useAsync } from '@/composables/use-async';
+import { useChannel } from '@/composables/use-channel';
 import { RouteName } from '@/router/routes';
 
 const { id } = defineProps<{ id: string }>();
 
-const api = useApi();
 const router = useRouter();
-const { state: channel, reload } = useAsync(
-	async () => api.users.getChannel(id),
-	() => id,
-);
+const { state: channel, reload } = useChannel(() => id);
 
 // A channel's address is its handle: once that is known, the page moves there, in place of this one in the history.
 watch(channel, async (found) => {
