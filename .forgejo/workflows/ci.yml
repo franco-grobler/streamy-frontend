@@ -3,22 +3,39 @@
 # workflow, self-contained because that package's registry needs a token this
 # repository does not have.
 #
-# Tool versions equal the devbox.json pins, so a push that passes
-# `pnpm verify` passes here.
+# Every tool comes from devbox, as locally: a push that passes
+# `devbox run -- pnpm verify` passes here, and devbox.lock is the only place a
+# version is set. The runner mounts its host's Nix store at /nix, so a tool is
+# downloaded once per change to devbox.lock, not once per job
+# (scripts/ci/setup-devbox.sh).
+#
+# The gates share a few jobs, one step each, rather than one job per gate: the
+# instance has one runner with three slots, and fifteen jobs a run kept the
+# queue long whenever a few pull requests were pushed together. A gate step
+# runs after a failed one (`!cancelled()`), so a failure still names its gate
+# and the rest still run; it is skipped only when the job's setup failed
+# (`steps.setup`).
+#
+# A pull request gets one comment with the result, passed or failed, which
+# every later run posts afresh beside its commit, deleting the earlier one:
+# the report job writes it once the others are done, from each job's list of
+# gates and the end of each failed gate's output (scripts/ci/job-report.sh,
+# scripts/ci/pr-report.sh).
 #
 # A stacked pull request, whose base is another pull request's branch rather
-# than main, gets the quick gates only: the commit convention, format, lint,
-# types, tests with coverage, spelling and dashes. The rest (the generated SDK,
-# CSS and Markdown lint, duplication, dead code, the build, secrets and SAST)
-# runs for a pull request into main and on main itself. A stacked pull request
-# is retargeted to main before it can land, and that push runs everything, so
-# nothing lands unchecked; the jobs below repeat that condition where it
-# applies:
+# than main, gets the quick gates only: the commit convention, spelling,
+# dashes, format, lint, types and tests with coverage. The rest (CSS and
+# Markdown lint, duplication, dead code, secrets, the build, the generated SDK
+# and SAST) runs for a pull request into main and on main itself. A stacked
+# pull request is retargeted to main before it can land, and that push runs
+# everything, so nothing lands unchecked; the jobs below repeat that condition
+# where it applies:
 #
 #   if: github.event_name == 'push' || github.base_ref == 'main'
 #
-# Every job also skips an `edited` event that didn't change the base (see
-# `on:`), and commit-convention one that changed neither the title nor the base.
+# A pull request's `edited` event runs only what the edit can change (see
+# `on:`): a new base runs everything, a new title only the commit convention
+# (in quick, with ALL_GATES false), and a description-only edit nothing.
 
 name: ci
 
@@ -34,8 +51,8 @@ on:
 
 permissions:
   contents: read
-  # A failed job comments its output on the pull request: Forgejo serves job
-  # logs only to a signed-in browser (scripts/ci/report-failure.sh).
+  # The report job comments the result on the pull request: Forgejo serves
+  # job logs only to a signed-in browser (scripts/ci/job-report.sh).
   pull-requests: write
 
 # A newer run for the same pull request (or, on main, the same branch)
@@ -47,247 +64,187 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # The store at /nix is read-only to the job: everything goes through the
+  # host's daemon. The job image has no nix.conf of its own.
+  NIX_REMOTE: daemon
+  NIX_CONFIG: extra-experimental-features = nix-command flakes
   # knip's parser (oxc-parser) reserves several GiB of address space up front
   # for its "raw transfer" mode, which these runners' containers refuse
   # ("RangeError: Array buffer allocation failed"). This falls back to the
   # ordinary transfer: same results, a little slower.
   KNIP_DISABLE_RAW_TRANSFER: '1'
-  TYPOS_VERSION: 1.50.3
-  PANACHE_VERSION: 3.16.0
-  GITLEAKS_VERSION: 8.30.1
-  SEMGREP_VERSION: 1.179.0
-  COMMITTED_VERSION: 1.1.11
 
 jobs:
-  # Pull requests are squashed, so the title is the subject that lands on main:
-  # on a pull request this checks the title, which `edited` re-runs on a
-  # retitle. On main it checks the commit that landed, whose message the merge
-  # dialog lets someone edit after the title passed.
-  commit-convention:
+  # The quick gates, on every pull request. Spelling and dashes run before
+  # anything writes into the checkout (coverage/, build info).
+  quick:
     if: github.event.action != 'edited' || github.event.changes.title != null || github.event.changes.ref != null
+    outputs:
+      report: ${{ steps.report.outputs.report }}
     runs-on: docker
-    container:
-      image: node:24.12.0-bookworm
+    env:
+      # False for a title-only edit: only commit-convention runs.
+      ALL_GATES: ${{ github.event.action != 'edited' || github.event.changes.ref != null }}
     steps:
       - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - name: Install committed
-        run: >-
-          curl -sSfL
-          "https://github.com/crate-ci/committed/releases/download/v${COMMITTED_VERSION}/committed-v${COMMITTED_VERSION}-x86_64-unknown-linux-musl.tar.gz"
-          | tar -xz -C /usr/local/bin ./committed
-      # committed opens the repository through libgit2, which refuses a
-      # checkout owned by another user, as the runner's mount is.
-      - run: git config --global --add safe.directory "$PWD"
-      - name: Pull request title
-        if: github.event.pull_request
+      # What Nix fetched and evaluated for devbox's environment: without it,
+      # `devbox install` spends half a minute or more on that in each job,
+      # with it about a second.
+      - uses: https://data.forgejo.org/actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/nix
+          key: devbox-${{ hashFiles('devbox.json', 'devbox.lock') }}
+      - run: scripts/ci/setup-devbox.sh
+      - run: devbox run -- pnpm install --frozen-lockfile
+      # committed (through libgit2) and git grep refuse a checkout owned by
+      # another user, as the runner's mount is. The last setup step: the gates
+      # below run only if it did.
+      - id: setup
+        run: git config --global --add safe.directory "$PWD"
+
+      # Pull requests are squashed, so the title is the subject that lands on
+      # main: on a pull request this checks the title, which `edited` re-runs
+      # on a retitle. On main it checks the commit that landed, whose message
+      # the merge dialog lets someone edit after the title passed.
+      - name: commit-convention
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' && github.event.pull_request }}
         # Through env, never interpolated into the script: a title is
         # attacker-controlled text.
         env:
           TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$TITLE" | committed --commit-file - --no-fixup --no-wip 2>&1 | tee /tmp/check.log
-        shell: bash
-      - name: Landed commit
-        if: '!github.event.pull_request'
-        run: git log -1 --format=%B | committed --commit-file - --no-fixup --no-wip 2>&1 | tee /tmp/check.log
-        shell: bash
-      - name: Report failure
-        if: failure() && github.event.pull_request
-        env:
-          FORGEJO_TOKEN: ${{ github.token }}
-        run: scripts/ci/report-failure.sh commit-convention /tmp/check.log
+        run:
+          printf '%s\n' "$TITLE" | scripts/ci/gate.sh commit-convention devbox run -- committed --commit-file -
+          --no-fixup --no-wip
+      - name: commit-convention
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' && !github.event.pull_request }}
+        run:
+          git log -1 --format=%B | scripts/ci/gate.sh commit-convention devbox run -- committed --commit-file -
+          --no-fixup --no-wip
+      - name: spellcheck
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' && env.ALL_GATES == 'true' }}
+        run: scripts/ci/gate.sh spellcheck devbox run -- pnpm run spellcheck
+      - name: dashes
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' && env.ALL_GATES == 'true' }}
+        run: scripts/ci/gate.sh dashes devbox run -- pnpm run dashes
+      - name: format:check
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' && env.ALL_GATES == 'true' }}
+        run: scripts/ci/gate.sh format:check devbox run -- pnpm run format:check
+      - name: lint
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' && env.ALL_GATES == 'true' }}
+        run: scripts/ci/gate.sh lint devbox run -- pnpm run lint
+      - name: typecheck
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' && env.ALL_GATES == 'true' }}
+        run: scripts/ci/gate.sh typecheck devbox run -- pnpm run typecheck
+      - name: test:coverage
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' && env.ALL_GATES == 'true' }}
+        run: scripts/ci/gate.sh test:coverage devbox run -- pnpm run test:coverage
+      # This job's part of the pull request's comment, for the report job.
+      - id: report
+        if: ${{ !cancelled() }}
+        run: scripts/ci/job-report.sh
 
-  # One job per script, so a failure names its gate and the rest still run.
-  # These are the quick gates, on every pull request; node-full has the rest.
-  node:
-    name: ${{ matrix.script }}
-    if: github.event.action != 'edited' || github.event.changes.ref != null
-    runs-on: docker
-    container:
-      image: node:24.12.0-bookworm
-    strategy:
-      fail-fast: false
-      matrix:
-        script:
-          - format:check
-          - lint
-          - typecheck
-          - test:coverage
-    steps:
-      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - run: corepack enable
-      - uses: https://data.forgejo.org/actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.local/share/pnpm/store
-          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm install --frozen-lockfile
-      # The Markdown formatter and linter, for the two scripts that call it,
-      # checked against the release's own checksums before it is unpacked.
-      - name: Install panache
-        if: matrix.script == 'format:check' || matrix.script == 'lint:md'
-        working-directory: /tmp
-        run: |
-          file=panache-x86_64-unknown-linux-musl.tar.gz
-          base="https://github.com/jolars/panache/releases/download/v${PANACHE_VERSION}"
-          curl -sSfLO "$base/$file"
-          curl -sSfL "$base/SHA256SUMS" | grep " ${file}\$" | sha256sum -c -
-          tar -xzf "$file" -C /usr/local/bin ./panache
-      # api:check diffs the regenerated SDK against the checkout, and git
-      # refuses a repository owned by another user, as the runner's mount is.
-      - run: git config --global --add safe.directory "$PWD"
-      # Output goes to /tmp/check.log too, outside the checkout so no gate scans
-      # it; bash runs with pipefail, so tee cannot swallow the exit code.
-      - run: pnpm run "$SCRIPT" 2>&1 | tee /tmp/check.log
-        shell: bash
-        env:
-          SCRIPT: ${{ matrix.script }}
-      - name: Report failure
-        if: failure() && github.event.pull_request
-        env:
-          FORGEJO_TOKEN: ${{ github.token }}
-          SCRIPT: ${{ matrix.script }}
-        run: scripts/ci/report-failure.sh "$SCRIPT" /tmp/check.log
-
-  # The gates a pull request into main adds, with the same steps as node: not
-  # run for a stacked pull request (see the top of this file).
-  node-full:
-    name: ${{ matrix.script }}
+  # The gates a pull request into main adds: not run for a stacked pull
+  # request (see the top of this file). The build and api:check come last, as
+  # they write into the checkout (dist/, a regenerated SDK).
+  full:
+    outputs:
+      report: ${{ steps.report.outputs.report }}
     if:
       (github.event_name == 'push' || github.base_ref == 'main') && (github.event.action != 'edited' ||
       github.event.changes.ref != null)
     runs-on: docker
-    container:
-      image: node:24.12.0-bookworm
-    strategy:
-      fail-fast: false
-      matrix:
-        script:
-          - api:check
-          - lint:css
-          - lint:md
-          - duplication
-          - knip
-          - build
     steps:
-      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - run: corepack enable
-      - uses: https://data.forgejo.org/actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/.local/share/pnpm/store
-          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm install --frozen-lockfile
-      # The Markdown formatter and linter, for the two scripts that call it,
-      # checked against the release's own checksums before it is unpacked.
-      - name: Install panache
-        if: matrix.script == 'format:check' || matrix.script == 'lint:md'
-        working-directory: /tmp
-        run: |
-          file=panache-x86_64-unknown-linux-musl.tar.gz
-          base="https://github.com/jolars/panache/releases/download/v${PANACHE_VERSION}"
-          curl -sSfLO "$base/$file"
-          curl -sSfL "$base/SHA256SUMS" | grep " ${file}\$" | sha256sum -c -
-          tar -xzf "$file" -C /usr/local/bin ./panache
-      # api:check diffs the regenerated SDK against the checkout, and git
-      # refuses a repository owned by another user, as the runner's mount is.
-      - run: git config --global --add safe.directory "$PWD"
-      # Output goes to /tmp/check.log too, outside the checkout so no gate scans
-      # it; bash runs with pipefail, so tee cannot swallow the exit code.
-      - run: pnpm run "$SCRIPT" 2>&1 | tee /tmp/check.log
-        shell: bash
-        env:
-          SCRIPT: ${{ matrix.script }}
-      - name: Report failure
-        if: failure() && github.event.pull_request
-        env:
-          FORGEJO_TOKEN: ${{ github.token }}
-          SCRIPT: ${{ matrix.script }}
-        run: scripts/ci/report-failure.sh "$SCRIPT" /tmp/check.log
-
-  # typos is one static binary: no toolchain to install.
-  spellcheck:
-    if: github.event.action != 'edited' || github.event.changes.ref != null
-    runs-on: docker
-    container:
-      image: node:24.12.0-bookworm
-    steps:
-      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - name: Install typos
-        run: >-
-          curl -sSfL
-          "https://github.com/crate-ci/typos/releases/download/v${TYPOS_VERSION}/typos-v${TYPOS_VERSION}-x86_64-unknown-linux-musl.tar.gz"
-          | tar -xz -C /usr/local/bin ./typos
-      - run: typos 2>&1 | tee /tmp/check.log
-        shell: bash
-      - name: Report failure
-        if: failure() && github.event.pull_request
-        env:
-          FORGEJO_TOKEN: ${{ github.token }}
-        run: scripts/ci/report-failure.sh spellcheck /tmp/check.log
-
-  # git grep over the checkout: no toolchain to install either.
-  dashes:
-    if: github.event.action != 'edited' || github.event.changes.ref != null
-    runs-on: docker
-    container:
-      image: node:24.12.0-bookworm
-    steps:
-      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - run: git config --global --add safe.directory "$PWD"
-      - run: scripts/check-dashes.sh 2>&1 | tee /tmp/check.log
-        shell: bash
-      - name: Report failure
-        if: failure() && github.event.pull_request
-        env:
-          FORGEJO_TOKEN: ${{ github.token }}
-        run: scripts/ci/report-failure.sh dashes /tmp/check.log
-
-  # Full history: a secret that was committed and then deleted is still
-  # published by the push. Not run for a stacked pull request.
-  secrets:
-    if:
-      (github.event_name == 'push' || github.base_ref == 'main') && (github.event.action != 'edited' ||
-      github.event.changes.ref != null)
-    runs-on: docker
-    container:
-      image: node:24.12.0-bookworm
-    steps:
+      # Full history: a secret that was committed and then deleted is still
+      # published by the push.
       - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0
-      - name: Install gitleaks
-        run: >-
-          curl -sSfL
-          "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          | tar -xz -C /usr/local/bin gitleaks
-      - run: gitleaks git --redact --no-banner --verbose . 2>&1 | tee /tmp/check.log
-        shell: bash
-      - name: Report failure
-        if: failure() && github.event.pull_request
-        env:
-          FORGEJO_TOKEN: ${{ github.token }}
-        run: scripts/ci/report-failure.sh secrets /tmp/check.log
+      - uses: https://data.forgejo.org/actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/nix
+          key: devbox-${{ hashFiles('devbox.json', 'devbox.lock') }}
+      - run: scripts/ci/setup-devbox.sh
+      - run: devbox run -- pnpm install --frozen-lockfile
+      # api:check diffs the regenerated SDK against the checkout, and git
+      # refuses a repository owned by another user, as the runner's mount is.
+      - id: setup
+        run: git config --global --add safe.directory "$PWD"
 
-  # semgrep is pinned, its rules are not: p/default comes from the registry on
-  # every run, so a sudden failure on unchanged code is a new upstream rule.
-  # Not run for a stacked pull request.
+      - name: lint:css
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' }}
+        run: scripts/ci/gate.sh lint:css devbox run -- pnpm run lint:css
+      - name: lint:md
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' }}
+        run: scripts/ci/gate.sh lint:md devbox run -- pnpm run lint:md
+      - name: duplication
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' }}
+        run: scripts/ci/gate.sh duplication devbox run -- pnpm run duplication
+      - name: knip
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' }}
+        run: scripts/ci/gate.sh knip devbox run -- pnpm run knip
+      - name: secrets
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' }}
+        run: scripts/ci/gate.sh secrets devbox run -- gitleaks git --redact --no-banner --verbose .
+      - name: build
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' }}
+        run: scripts/ci/gate.sh build devbox run -- pnpm run build
+      - name: api:check
+        if: ${{ !cancelled() && steps.setup.conclusion == 'success' }}
+        run: scripts/ci/gate.sh api:check devbox run -- pnpm run api:check
+      # This job's part of the pull request's comment, for the report job.
+      - id: report
+        if: ${{ !cancelled() }}
+        run: scripts/ci/job-report.sh
+
+  # A job of its own, as the slowest gate: it runs beside full rather than
+  # after it. semgrep is pinned, its rules are not: p/default comes from the
+  # registry on every run, so a sudden failure on unchanged code is a new
+  # upstream rule. Not run for a stacked pull request.
   sast:
+    outputs:
+      report: ${{ steps.report.outputs.report }}
     if:
       (github.event_name == 'push' || github.base_ref == 'main') && (github.event.action != 'edited' ||
       github.event.changes.ref != null)
     runs-on: docker
-    container:
-      image: node:24.12.0-bookworm
     steps:
       - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - name: Install semgrep
-        run: |
-          apt-get update -qq && apt-get install -y -qq python3-venv
-          python3 -m venv /opt/semgrep
-          /opt/semgrep/bin/pip install --quiet "semgrep==${SEMGREP_VERSION}"
-      # The same script as `pnpm sast`: the repo's rules are tested, then they and p/default scan the code.
-      - run: PATH="/opt/semgrep/bin:$PATH" scripts/sast.sh 2>&1 | tee /tmp/check.log
-        shell: bash
-      - name: Report failure
-        if: failure() && github.event.pull_request
-        env:
+      - uses: https://data.forgejo.org/actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/nix
+          key: devbox-${{ hashFiles('devbox.json', 'devbox.lock') }}
+      - id: setup
+        run: scripts/ci/setup-devbox.sh
+      # The same script as `pnpm sast`: the repo's rules are tested, then they
+      # and p/default scan the code.
+      - name: sast
+        run: scripts/ci/gate.sh sast devbox run -- scripts/sast.sh
+      # This job's part of the pull request's comment, for the report job.
+      - id: report
+        if: ${{ !cancelled() }}
+        run: scripts/ci/job-report.sh
+
+  # The pull request's one CI comment, posted afresh on every run. Not for a
+  # cancelled run, whose newer run writes it instead, nor a description-only
+  # edit, which runs nothing.
+  report:
+    needs: [quick, full, sast]
+    if:
+      ${{ !cancelled() && github.event.pull_request && (github.event.action != 'edited' || github.event.changes.title !=
+      null || github.event.changes.ref != null) }}
+    runs-on: docker
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      # Through env, never interpolated into the script: a report holds gate
+      # output, which a pull request controls.
+      - env:
           FORGEJO_TOKEN: ${{ github.token }}
-        run: scripts/ci/report-failure.sh sast /tmp/check.log
+          # A title-only edit ran commit-convention alone.
+          TITLE_ONLY: ${{ github.event.action == 'edited' && github.event.changes.ref == null }}
+          QUICK_RESULT: ${{ needs.quick.result }}
+          QUICK_REPORT: ${{ needs.quick.outputs.report }}
+          FULL_RESULT: ${{ needs.full.result }}
+          FULL_REPORT: ${{ needs.full.outputs.report }}
+          SAST_RESULT: ${{ needs.sast.result }}
+          SAST_REPORT: ${{ needs.sast.outputs.report }}
+        run: scripts/ci/pr-report.sh

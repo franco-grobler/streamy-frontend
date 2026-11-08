@@ -154,12 +154,15 @@ Versions in `package.json` are exact. pnpm will not resolve a release younger th
 
 ## CI
 
-`.forgejo/workflows/ci.yml` runs on every pull request (including a retitle) and on `main`: one job per gate script, so
-a failure names its gate and the others still report, plus typos, the dash check, gitleaks and semgrep. The tool
-versions in it equal the `devbox.json` pins: change them together. `devbox run -- pnpm verify` runs the same gates
-locally.
+`.forgejo/workflows/ci.yml` runs on every pull request (including a retitle) and on `main`: every gate script, plus
+typos, the dash check, gitleaks and semgrep. The gates share three jobs (`quick`, `full` and `sast`), one step per gate,
+so a run does not tie up the instance's few runner slots with a container per gate. A failed gate does not stop the
+others. A pull request gets one comment with the result, passed or failed (each failed gate with the end of its output),
+which every later run posts afresh, next to its commit, and deletes the one before. Every tool comes from devbox,
+through the runner host's Nix store, so `devbox.lock` is the only place a version is set and `devbox run -- pnpm verify`
+runs the same gates locally.
 
-A stacked pull request (one whose base is another pull request's branch) gets the quick gates only: the commit
+A stacked pull request (one whose base is another pull request's branch) gets the `quick` job only: the commit
 convention, `format:check`, `lint`, `typecheck`, `test:coverage`, typos and the dash check. Everything runs for a pull
 request into `main`, and a stacked one is retargeted to `main` before it can land, so nothing lands unchecked. Editing a
 pull request's description runs nothing; a new title runs the commit convention, and a new base runs everything.
