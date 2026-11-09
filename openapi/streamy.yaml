@@ -2873,6 +2873,316 @@ paths:
                           type: object
                           description: The constraint that failed, such as `min_length`.
                           additionalProperties: true
+  /auth/account/deletion:
+    post:
+      tags: [Authentication service]
+      summary: Delete the caller's account, confirmed with its password
+      description: |
+        Deletes the account the access token belongs to, once the password
+        proves the caller holds it: a signed-in session alone is not enough.
+        The password costs the same rate-limited Argon2id comparison as
+        `POST /auth/token`.
+
+        Returns `202`, not `204`. The credential stops working at once, so
+        the account can no longer sign in or refresh its tokens. The profile,
+        channels and everything else follow shortly: auth publishes
+        `streamy.auth.account.deleted`, users erases the profile on it and
+        then removes the credential, and every other module cascades on
+        `streamy.users.profile.deleted`. An access token already issued stays
+        valid until it expires, as every token does.
+
+        Repeating the request for an account that is already deleted answers
+        `202` again, so a client that lost the first answer can retry.
+      operationId: deleteAccount
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: The confirmation an account deletion needs.
+              required:
+                - password
+              properties:
+                password:
+                  type: string
+                  format: password
+                  description: The account's current password.
+                  minLength: 1
+                  maxLength: 256
+      responses:
+        '202':
+          description: The deletion was accepted and is in progress.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: |
+                  Acknowledges a deletion that has been accepted but not completed. The erasure
+                  is a cascade across every module driven by events, so the request cannot
+                  honestly claim it is done.
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+        '401':
+          description: The access token is missing, invalid or expired.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                description: |
+                  An RFC 9457 problem document, sent as `application/problem+json`. Every
+                  failure takes this shape, whether the request failed validation or a handler
+                  refused it.
+                required:
+                  - title
+                  - status
+                properties:
+                  type:
+                    type: string
+                    description: A machine-readable identifier for the kind of failure, such as `unauthorized`.
+                  title:
+                    type: string
+                    description: A short summary of the kind of failure.
+                  status:
+                    type: integer
+                    format: int32
+                    description: The HTTP status code, repeated for convenience.
+                  detail:
+                    type: string
+                    description: An explanation specific to this occurrence.
+                  instance:
+                    type: string
+                    description: The path of the request that failed.
+                  trace_id:
+                    type: string
+                    description: A correlation id for the request, when one is available.
+                  errors:
+                    type: array
+                    description: One entry per field that failed validation.
+                    items:
+                      type: object
+                      description: One field that failed validation.
+                      required:
+                        - type
+                        - loc
+                        - msg
+                      properties:
+                        type:
+                          type: string
+                          description: A machine-readable identifier for the failure, such as `string_too_short`.
+                        loc:
+                          type: array
+                          description: |
+                            The path to the offending value, beginning with the part of the request it
+                            was found in, such as `["body", "password"]`.
+                          items:
+                            oneOf:
+                              - type: string
+                              - type: integer
+                        msg:
+                          type: string
+                          description: A human-readable explanation.
+                        ctx:
+                          type: object
+                          description: The constraint that failed, such as `min_length`.
+                          additionalProperties: true
+        '403':
+          description: |
+            The password is not the account's. The token is valid, so this is
+            not a `401`: the caller is signed in but has not proved they may
+            delete the account.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                description: |
+                  An RFC 9457 problem document, sent as `application/problem+json`. Every
+                  failure takes this shape, whether the request failed validation or a handler
+                  refused it.
+                required:
+                  - title
+                  - status
+                properties:
+                  type:
+                    type: string
+                    description: A machine-readable identifier for the kind of failure, such as `unauthorized`.
+                  title:
+                    type: string
+                    description: A short summary of the kind of failure.
+                  status:
+                    type: integer
+                    format: int32
+                    description: The HTTP status code, repeated for convenience.
+                  detail:
+                    type: string
+                    description: An explanation specific to this occurrence.
+                  instance:
+                    type: string
+                    description: The path of the request that failed.
+                  trace_id:
+                    type: string
+                    description: A correlation id for the request, when one is available.
+                  errors:
+                    type: array
+                    description: One entry per field that failed validation.
+                    items:
+                      type: object
+                      description: One field that failed validation.
+                      required:
+                        - type
+                        - loc
+                        - msg
+                      properties:
+                        type:
+                          type: string
+                          description: A machine-readable identifier for the failure, such as `string_too_short`.
+                        loc:
+                          type: array
+                          description: |
+                            The path to the offending value, beginning with the part of the request it
+                            was found in, such as `["body", "password"]`.
+                          items:
+                            oneOf:
+                              - type: string
+                              - type: integer
+                        msg:
+                          type: string
+                          description: A human-readable explanation.
+                        ctx:
+                          type: object
+                          description: The constraint that failed, such as `min_length`.
+                          additionalProperties: true
+        '422':
+          description: The request body is not valid JSON, or has no password.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                description: |
+                  An RFC 9457 problem document, sent as `application/problem+json`. Every
+                  failure takes this shape, whether the request failed validation or a handler
+                  refused it.
+                required:
+                  - title
+                  - status
+                properties:
+                  type:
+                    type: string
+                    description: A machine-readable identifier for the kind of failure, such as `unauthorized`.
+                  title:
+                    type: string
+                    description: A short summary of the kind of failure.
+                  status:
+                    type: integer
+                    format: int32
+                    description: The HTTP status code, repeated for convenience.
+                  detail:
+                    type: string
+                    description: An explanation specific to this occurrence.
+                  instance:
+                    type: string
+                    description: The path of the request that failed.
+                  trace_id:
+                    type: string
+                    description: A correlation id for the request, when one is available.
+                  errors:
+                    type: array
+                    description: One entry per field that failed validation.
+                    items:
+                      type: object
+                      description: One field that failed validation.
+                      required:
+                        - type
+                        - loc
+                        - msg
+                      properties:
+                        type:
+                          type: string
+                          description: A machine-readable identifier for the failure, such as `string_too_short`.
+                        loc:
+                          type: array
+                          description: |
+                            The path to the offending value, beginning with the part of the request it
+                            was found in, such as `["body", "password"]`.
+                          items:
+                            oneOf:
+                              - type: string
+                              - type: integer
+                        msg:
+                          type: string
+                          description: A human-readable explanation.
+                        ctx:
+                          type: object
+                          description: The constraint that failed, such as `min_length`.
+                          additionalProperties: true
+        '500':
+          description: The deletion could not be recorded.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                description: |
+                  An RFC 9457 problem document, sent as `application/problem+json`. Every
+                  failure takes this shape, whether the request failed validation or a handler
+                  refused it.
+                required:
+                  - title
+                  - status
+                properties:
+                  type:
+                    type: string
+                    description: A machine-readable identifier for the kind of failure, such as `unauthorized`.
+                  title:
+                    type: string
+                    description: A short summary of the kind of failure.
+                  status:
+                    type: integer
+                    format: int32
+                    description: The HTTP status code, repeated for convenience.
+                  detail:
+                    type: string
+                    description: An explanation specific to this occurrence.
+                  instance:
+                    type: string
+                    description: The path of the request that failed.
+                  trace_id:
+                    type: string
+                    description: A correlation id for the request, when one is available.
+                  errors:
+                    type: array
+                    description: One entry per field that failed validation.
+                    items:
+                      type: object
+                      description: One field that failed validation.
+                      required:
+                        - type
+                        - loc
+                        - msg
+                      properties:
+                        type:
+                          type: string
+                          description: A machine-readable identifier for the failure, such as `string_too_short`.
+                        loc:
+                          type: array
+                          description: |
+                            The path to the offending value, beginning with the part of the request it
+                            was found in, such as `["body", "password"]`.
+                          items:
+                            oneOf:
+                              - type: string
+                              - type: integer
+                        msg:
+                          type: string
+                          description: A human-readable explanation.
+                        ctx:
+                          type: object
+                          description: The constraint that failed, such as `min_length`.
+                          additionalProperties: true
   /videos/{id}/comments:
     parameters:
       - name: id
@@ -6244,6 +6554,30 @@ paths:
                       subscribedAt:
                         type: string
                         format: date-time
+                      channel:
+                        description: |
+                          The channel subscribed to, on each item of `GET /users/me/subscriptions`
+                          only. Absent there when `users` could not be reached: the page is
+                          then served without its channels rather than failing.
+                        allOf:
+                          - type: object
+                            description: |
+                              A channel as `users` publishes it, with what a row naming the channel needs
+                              to show it and link to it. `users` owns channels, so engagement hydrates
+                              these with one batched `GetChannels` call per page, never one per row.
+                            required:
+                              - title
+                              - handle
+                            properties:
+                              title:
+                                type: string
+                              handle:
+                                type: string
+                                description: The claimed handle, including its leading `@`.
+                              avatarUrl:
+                                type: string
+                                format: uri
+                                description: Absent when the channel has no avatar.
         '401':
           description: The caller is not authenticated.
           content:
@@ -6372,6 +6706,30 @@ paths:
                       subscribedAt:
                         type: string
                         format: date-time
+                      channel:
+                        description: |
+                          The channel subscribed to, on each item of `GET /users/me/subscriptions`
+                          only. Absent there when `users` could not be reached: the page is
+                          then served without its channels rather than failing.
+                        allOf:
+                          - type: object
+                            description: |
+                              A channel as `users` publishes it, with what a row naming the channel needs
+                              to show it and link to it. `users` owns channels, so engagement hydrates
+                              these with one batched `GetChannels` call per page, never one per row.
+                            required:
+                              - title
+                              - handle
+                            properties:
+                              title:
+                                type: string
+                              handle:
+                                type: string
+                                description: The claimed handle, including its leading `@`.
+                              avatarUrl:
+                                type: string
+                                format: uri
+                                description: Absent when the channel has no avatar.
         '401':
           description: The caller is not authenticated.
           content:
@@ -6519,6 +6877,10 @@ paths:
     get:
       tags: [Engagement service]
       summary: Channels the caller subscribes to
+      description: |
+        Newest first, each subscription with its channel's title, handle and
+        avatar, so a page is one request whatever its size. The channels come from
+        `users` in one batched call per page.
       operationId: listSubscriptions
       parameters:
         - name: cursor
@@ -6540,7 +6902,21 @@ paths:
             application/json:
               schema:
                 type: object
-                description: A cursor-paginated page of subscriptions.
+                description: |
+                  A cursor-paginated page of subscriptions, newest first, each with the
+                  `channel` it is to.
+
+                  A subscription whose channel `users` does not have is left out of the page.
+                  Usually the channel's owner deleted their account, and the
+                  `profile.deleted` cascade removes the subscription soon after. Subscribing
+                  does not look the channel up, though, so a subscription to a channel that
+                  never existed is left out too, and nothing removes it: it still counts among
+                  that channel's subscribers, `GET /channels/{id}/subscription` still answers
+                  it, and only `DELETE /channels/{id}/subscription` with the channel's
+                  identifier takes it away.
+
+                  The page can then hold fewer items than `limit`, or none, while
+                  `nextCursor` still leads on.
                 required:
                   - items
                 properties:
@@ -6570,6 +6946,30 @@ paths:
                             subscribedAt:
                               type: string
                               format: date-time
+                            channel:
+                              description: |
+                                The channel subscribed to, on each item of `GET /users/me/subscriptions`
+                                only. Absent there when `users` could not be reached: the page is
+                                then served without its channels rather than failing.
+                              allOf:
+                                - type: object
+                                  description: |
+                                    A channel as `users` publishes it, with what a row naming the channel needs
+                                    to show it and link to it. `users` owns channels, so engagement hydrates
+                                    these with one batched `GetChannels` call per page, never one per row.
+                                  required:
+                                    - title
+                                    - handle
+                                  properties:
+                                    title:
+                                      type: string
+                                    handle:
+                                      type: string
+                                      description: The claimed handle, including its leading `@`.
+                                    avatarUrl:
+                                      type: string
+                                      format: uri
+                                      description: Absent when the channel has no avatar.
                   nextCursor:
                     type: string
                     description: Absent on the last page.
@@ -6617,6 +7017,15 @@ paths:
     get:
       tags: [Engagement service]
       summary: Watch history, most recent first
+      description: |
+        Each entry carries its video's title, thumbnail, duration and channel, so
+        a page is one request whatever its size. The videos come from `video` in
+        one batched `GetVideos` call per page, checked with one batched
+        `IsVisibleTo` so that a video the caller can no longer watch is not
+        described, and their channels from `users` in one `GetChannels` call.
+
+        A page can hold fewer entries than `limit`, or none, when the videos of
+        some were deleted; `nextCursor` still leads on.
       operationId: listHistory
       parameters:
         - name: cursor
@@ -6647,9 +7056,24 @@ paths:
                     items:
                       type: object
                       description: |
-                        A video a viewer watched, and when. Watch history is the fastest-growing table
-                        in the platform and the one with the least long-term value, so it is retained
-                        on a rolling window and pruned by a sweep.
+                        A video a viewer watched, and when, with the video itself. Watch history is
+                        the fastest-growing table in the platform and the one with the least
+                        long-term value, so it is retained on a rolling window and pruned by a
+                        sweep.
+
+                        The entry for a deleted video is left out of the page, as its
+                        `video.deleted` is about to remove it. One for a video the caller may no
+                        longer watch (made private since) is kept, marked `unavailable` and without
+                        its `video`, so nothing the owner hid is described, the viewer can still
+                        remove the entry, and it is shown in full again if the video is made
+                        watchable. When the `video` module cannot be reached the entry is served
+                        as stored, with neither `video` nor `unavailable`.
+
+                        The two cases are told apart on purpose: from a kept `unavailable` entry
+                        and a left-out one, a viewer learns whether a video they watched was hidden
+                        or deleted. That is accepted. They already hold the video's identifier,
+                        nothing the owner hid is shown, and the kept entry is what lets them remove
+                        it from their history.
                       required:
                         - videoId
                         - watchedAt
@@ -6663,6 +7087,49 @@ paths:
                           type: number
                           format: double
                           minimum: 0
+                        unavailable:
+                          type: boolean
+                          description: |
+                            True when the video exists but the caller may not watch it, false when
+                            `video` is present, and absent when that could not be established.
+                        video:
+                          type: object
+                          description: |
+                            The watched video, as `video` publishes it, with its channel's name and
+                            avatar from `users`, carried the way a feed item carries them. A page is
+                            hydrated with one batched call to each provider, never one per entry.
+
+                            The channel's name, handle and avatar are absent when `users` could not be
+                            reached or no longer has the channel.
+                          required:
+                            - title
+                          properties:
+                            title:
+                              type: string
+                            thumbnailUrl:
+                              type: string
+                              format: uri
+                              description: Absent when the video has no thumbnail.
+                            durationSeconds:
+                              type: integer
+                              format: int32
+                              minimum: 1
+                              description: Absent until the source has been probed.
+                            publishedAt:
+                              type: string
+                              format: date-time
+                              description: Absent when the video has not been published.
+                            channelId:
+                              $ref: '#/components/schemas/UUID'
+                            channelTitle:
+                              type: string
+                            channelHandle:
+                              type: string
+                              description: The channel's handle, including its leading `@`.
+                            channelAvatarUrl:
+                              type: string
+                              format: uri
+                              description: Absent when the channel has no avatar.
                   nextCursor:
                     type: string
                     description: Absent on the last page.
@@ -8536,6 +9003,86 @@ paths:
                         type: string
         '404':
           description: No such channel.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: A structured error response.
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                  fields:
+                    type: object
+                    description: Field specific validation messages, keyed by field name.
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+      security:
+        - bearerAuth: []
+    get:
+      tags: [Notifications service]
+      summary: Read the bell level for a channel
+      description: |
+        The level the caller set for this channel with `PUT`. A channel with no
+        level of its own follows the caller's default (`defaultLevel` in their
+        notification preferences) and answers 404: one they never set, and one
+        `DELETE` reset. Only this module's own record is read, so a channel that
+        does not exist answers 404 too, having no level.
+      operationId: getNotificationLevel
+      responses:
+        '200':
+          description: The caller's level for this channel.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: |
+                  A viewer's bell level for one channel. This module holds the level; the
+                  subscription relationship itself belongs to `engagement`.
+                required:
+                  - channelId
+                  - level
+                properties:
+                  channelId:
+                    $ref: '#/components/schemas/UUID'
+                  level:
+                    type: string
+                    description: |
+                      A subscriber's bell level for a channel. `personalised` filters using the same
+                      viewer signals `feed` maintains, read through a port rather than duplicated. A
+                      subscriber at `none` is filtered out before the notification is written, not
+                      after: the amplification is large enough that writing rows nobody will see is
+                      a real cost.
+                    enum:
+                      - all
+                      - personalised
+                      - none
+        '401':
+          description: The caller is not authenticated.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: A structured error response.
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                  fields:
+                    type: object
+                    description: Field specific validation messages, keyed by field name.
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+        '404':
+          description: |
+            The channel has no level of its own, so it follows the caller's
+            default level.
           content:
             application/json:
               schema:
@@ -13692,7 +14239,8 @@ paths:
               type: object
               description: |
                 A partial update. Every property is optional; an omitted one is left alone,
-                which is what distinguishes this from a replacement.
+                which is what distinguishes this from a replacement. `description` and
+                `country` may also be `null`, which clears them.
               minProperties: 1
               properties:
                 displayName:
@@ -13701,9 +14249,13 @@ paths:
                   maxLength: 100
                 description:
                   type: string
+                  nullable: true
+                  description: The profile's description; `null` clears it.
                   maxLength: 5000
                 country:
                   type: string
+                  nullable: true
+                  description: ISO 3166-1 alpha-2 country code; `null` clears it.
                   minLength: 2
                   maxLength: 2
       responses:
@@ -13752,52 +14304,6 @@ paths:
                       type: array
                       items:
                         type: string
-        '401':
-          description: The caller is not authenticated.
-          content:
-            application/json:
-              schema:
-                type: object
-                description: A structured error response.
-                required:
-                  - message
-                properties:
-                  message:
-                    type: string
-                  fields:
-                    type: object
-                    description: Field specific validation messages, keyed by field name.
-                    additionalProperties:
-                      type: array
-                      items:
-                        type: string
-      security:
-        - bearerAuth: []
-    delete:
-      tags: [Users service]
-      summary: Delete the caller's account
-      description: |
-        Returns `202`, not `204`. The erasure is a cascade across twelve modules
-        driven by `streamy.users.profile.deleted`, and claiming it complete when
-        the request returns would be a lie in the monolith and a race in
-        micro-services.
-      operationId: deleteOwnAccount
-      responses:
-        '202':
-          description: The deletion was accepted and is in progress.
-          content:
-            application/json:
-              schema:
-                type: object
-                description: |
-                  Acknowledges a deletion that has been accepted but not completed. The erasure
-                  is a cascade across twelve modules driven by an event, so the request cannot
-                  honestly claim it is done.
-                required:
-                  - message
-                properties:
-                  message:
-                    type: string
         '401':
           description: The caller is not authenticated.
           content:
@@ -14967,6 +15473,116 @@ paths:
                       type: array
                       items:
                         type: string
+  /users/me/channel:
+    get:
+      tags: [Users service]
+      summary: The caller's own channel
+      description: |
+        The channel the caller publishes under, so a client can tell
+        someone who has a channel from someone who has yet to create one
+        without trying `POST /channels`. A `404` means the caller has no
+        channel.
+      operationId: getOwnChannel
+      responses:
+        '200':
+          description: The caller's channel.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: |
+                  A publishing identity. One-to-one with a profile today and modelled apart
+                  anyway, because one-to-many is where such systems end up.
+                allOf:
+                  - $ref: '#/components/schemas/TimeStampedModel'
+                  - type: object
+                    required:
+                      - handle
+                      - title
+                    properties:
+                      handle:
+                        type: string
+                        description: The claimed handle, including its leading `@`.
+                        pattern: '^@[A-Za-z0-9._-]{3,30}$'
+                      title:
+                        type: string
+                        maxLength: 100
+                      description:
+                        type: string
+                        maxLength: 5000
+                      country:
+                        type: string
+                        minLength: 2
+                        maxLength: 2
+                      avatarUrl:
+                        type: string
+                        format: uri
+                      bannerUrl:
+                        type: string
+                        format: uri
+                      keywords:
+                        type: array
+                        maxItems: 20
+                        items:
+                          type: string
+                          maxLength: 50
+                      links:
+                        type: array
+                        maxItems: 10
+                        items:
+                          type: object
+                          description: An external link shown on a channel's about page.
+                          required:
+                            - title
+                            - url
+                          properties:
+                            title:
+                              type: string
+                              minLength: 1
+                              maxLength: 100
+                            url:
+                              type: string
+                              format: uri
+        '401':
+          description: The caller is not authenticated.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: A structured error response.
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                  fields:
+                    type: object
+                    description: Field specific validation messages, keyed by field name.
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+        '404':
+          description: The caller has no channel.
+          content:
+            application/json:
+              schema:
+                type: object
+                description: A structured error response.
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+                  fields:
+                    type: object
+                    description: Field specific validation messages, keyed by field name.
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+      security:
+        - bearerAuth: []
   /handles/{handle}:
     parameters:
       - name: handle

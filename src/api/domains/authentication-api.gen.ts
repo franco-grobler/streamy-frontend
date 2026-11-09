@@ -10,6 +10,9 @@ import {
 	type RefreshTokenResponses,
 	getJwks,
 	type GetJwksResponses,
+	deleteAccount,
+	type DeleteAccountData,
+	type DeleteAccountResponses,
 } from '@/api/generated';
 
 /**
@@ -35,5 +38,12 @@ export class AuthenticationApi extends BaseApi {
 	/** Public keys used to verify tokens issued by this service */
 	public async getJwks(): Promise<GetJwksResponses[keyof GetJwksResponses]> {
 		return this.send(getJwks, {});
+	}
+
+	/** Delete the caller's account, confirmed with its password */
+	public async deleteAccount(
+		body: NonNullable<DeleteAccountData['body']>,
+	): Promise<DeleteAccountResponses[keyof DeleteAccountResponses]> {
+		return this.send(deleteAccount, { body });
 	}
 }

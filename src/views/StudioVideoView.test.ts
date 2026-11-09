@@ -1,7 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ownProfile, studioVideo } from '@/api/testing/fixtures';
+import { studioVideo } from '@/api/testing/fixtures';
 import {
 	HTTP_BAD_REQUEST,
 	HTTP_FORBIDDEN,
@@ -128,17 +128,14 @@ describe('studio video page, before saving the details', () => {
 		await expect(sentBodies()).resolves.toStrictEqual([]);
 	});
 
-	it("forgets the channel this browser had down as the viewer's, and goes to the studio, when the video is not theirs", async () => {
-		const key = `streamy.own-channel.${ownProfile().id}`;
-		localStorage.setItem(key, 'someone-elses-channel');
+	it('says the details could not be saved, and stays on the page, when Streamy refuses them', async () => {
 		const { wrapper, replace } = await mountPage({
-			[VIDEO_PATH]: [LOADED, [HTTP_FORBIDDEN, { message: 'Not yours.' }]],
-			'/users/me': [[HTTP_OK, ownProfile()]],
+			[VIDEO_PATH]: [LOADED, [HTTP_FORBIDDEN, { type: 'forbidden', title: 'Forbidden', status: HTTP_FORBIDDEN }]],
 		});
 		await submitForm(wrapper, {});
 
-		expect(replace).toHaveBeenCalledWith({ name: RouteName.Studio });
-		expect(localStorage.getItem(key)).toBeNull();
+		expect(formProblem(wrapper)).toBe('The details could not be saved. Try again in a moment.');
+		expect(replace).not.toHaveBeenCalled();
 	});
 });
 

@@ -5,6 +5,8 @@ import type {
 	GetOwnProfileResponse,
 	GetPreferencesResponse,
 	ListCommentsResponse,
+	ListHistoryResponse,
+	ListSubscriptionsResponse,
 	ListNotificationsResponse,
 	SearchResponse,
 	GetPlaybackResponse,
@@ -24,6 +26,12 @@ type ItemOf<TPage extends { readonly items: readonly unknown[] }> = TPage['items
 /** One video in a feed: what a card shows. Every feed (home, subscriptions, trending, related) returns this shape. */
 export type FeedItem = ItemOf<GetTrendingFeedResponse>;
 
+/**
+ * One video in the signed-in viewer's watch history: when they watched it, and the video, unless it can no longer be
+ * watched (`unavailable`) or could not be described just then (neither field).
+ */
+export type HistoryItem = ItemOf<ListHistoryResponse>;
+
 /** A video's own record: title, description, channel and state. Its counters are in VideoStats. */
 export type Video = GetVideoResponse;
 
@@ -35,6 +43,12 @@ export type VideoStats = GetVideoStatsResponse;
 
 /** A publishing identity: the channel a video belongs to. */
 export type Channel = GetChannelResponse;
+
+/**
+ * A channel as a list naming it describes it: what a row needs to show the channel and link to it. Each subscription
+ * carries one, unless the channels could not be described just then.
+ */
+export type ChannelSummary = NonNullable<ItemOf<ListSubscriptionsResponse>['channel']>;
 
 /** Everything a player needs to start: the stream's signed URLs, caption tracks, length and where the viewer left off. */
 export type Playback = GetPlaybackResponse;

@@ -74,6 +74,9 @@ import type {
 	CreateVideoData,
 	CreateVideoErrors,
 	CreateVideoResponses,
+	DeleteAccountData,
+	DeleteAccountErrors,
+	DeleteAccountResponses,
 	DeleteCaptionData,
 	DeleteCaptionErrors,
 	DeleteCaptionResponses,
@@ -86,9 +89,6 @@ import type {
 	DeleteHistoryEntryData,
 	DeleteHistoryEntryErrors,
 	DeleteHistoryEntryResponses,
-	DeleteOwnAccountData,
-	DeleteOwnAccountErrors,
-	DeleteOwnAccountResponses,
 	DeletePlaylistData,
 	DeletePlaylistErrors,
 	DeletePlaylistItemData,
@@ -170,9 +170,15 @@ import type {
 	GetLikedVideosData,
 	GetLikedVideosErrors,
 	GetLikedVideosResponses,
+	GetNotificationLevelData,
+	GetNotificationLevelErrors,
+	GetNotificationLevelResponses,
 	GetNotificationPreferencesData,
 	GetNotificationPreferencesErrors,
 	GetNotificationPreferencesResponses,
+	GetOwnChannelData,
+	GetOwnChannelErrors,
+	GetOwnChannelResponses,
 	GetOwnProfileData,
 	GetOwnProfileErrors,
 	GetOwnProfileResponses,
@@ -469,6 +475,8 @@ import {
 	zCreateUploadResponse,
 	zCreateVideoBody,
 	zCreateVideoResponse,
+	zDeleteAccountBody,
+	zDeleteAccountResponse,
 	zDeleteCaptionPath,
 	zDeleteCaptionResponse,
 	zDeleteCommentPath,
@@ -477,7 +485,6 @@ import {
 	zDeleteCommentResponse,
 	zDeleteHistoryEntryPath,
 	zDeleteHistoryEntryResponse,
-	zDeleteOwnAccountResponse,
 	zDeletePlaylistItemPath,
 	zDeletePlaylistItemResponse,
 	zDeletePlaylistPath,
@@ -532,7 +539,10 @@ import {
 	zGetJwksResponse,
 	zGetLikedVideosQuery,
 	zGetLikedVideosResponse,
+	zGetNotificationLevelPath,
+	zGetNotificationLevelResponse,
 	zGetNotificationPreferencesResponse,
+	zGetOwnChannelResponse,
 	zGetOwnProfileResponse,
 	zGetOwnSignalsResponse,
 	zGetPlaybackPath,
@@ -1015,6 +1025,42 @@ export const getJwks = <ThrowOnError extends boolean = false>(
 		responseValidator: async (data) => await zGetJwksResponse.parseAsync(data),
 		url: '/auth/.well-known/jwks.json',
 		...options,
+	});
+
+/**
+ * Delete the caller's account, confirmed with its password
+ *
+ * Deletes the account the access token belongs to, once the password proves the caller holds it: a signed-in session
+ * alone is not enough. The password costs the same rate-limited Argon2id comparison as `POST /auth/token`.
+ *
+ * Returns `202`, not `204`. The credential stops working at once, so the account can no longer sign in or refresh its
+ * tokens. The profile, channels and everything else follow shortly: auth publishes `streamy.auth.account.deleted`,
+ * users erases the profile on it and then removes the credential, and every other module cascades on
+ * `streamy.users.profile.deleted`. An access token already issued stays valid until it expires, as every token does.
+ *
+ * Repeating the request for an account that is already deleted answers `202` again, so a client that lost the first
+ * answer can retry.
+ */
+export const deleteAccount = <ThrowOnError extends boolean = false>(
+	options: Options<DeleteAccountData, ThrowOnError>,
+): RequestResult<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError> =>
+	(options.client ?? client).post<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({
+		requestValidator: async (data) =>
+			await z
+				.object({
+					body: zDeleteAccountBody,
+					path: z.never().optional(),
+					query: z.never().optional(),
+				})
+				.parseAsync(data),
+		responseValidator: async (data) => await zDeleteAccountResponse.parseAsync(data),
+		security: [{ scheme: 'bearer', type: 'http' }],
+		url: '/auth/account/deletion',
+		...options,
+		headers: {
+			'Content-Type': 'application/json',
+			...options.headers,
+		},
 	});
 
 /**
@@ -1591,7 +1637,12 @@ export const getSubscribers = <ThrowOnError extends boolean = false>(
 		...options,
 	});
 
-/** Channels the caller subscribes to */
+/**
+ * Channels the caller subscribes to
+ *
+ * Newest first, each subscription with its channel's title, handle and avatar, so a page is one request whatever its
+ * size. The channels come from `users` in one batched call per page.
+ */
 export const listSubscriptions = <ThrowOnError extends boolean = false>(
 	options?: Options<ListSubscriptionsData, ThrowOnError>,
 ): RequestResult<ListSubscriptionsResponses, ListSubscriptionsErrors, ThrowOnError> =>
@@ -1629,7 +1680,16 @@ export const clearHistory = <ThrowOnError extends boolean = false>(
 		...options,
 	});
 
-/** Watch history, most recent first */
+/**
+ * Watch history, most recent first
+ *
+ * Each entry carries its video's title, thumbnail, duration and channel, so a page is one request whatever its size.
+ * The videos come from `video` in one batched `GetVideos` call per page, checked with one batched `IsVisibleTo` so that
+ * a video the caller can no longer watch is not described, and their channels from `users` in one `GetChannels` call.
+ *
+ * A page can hold fewer entries than `limit`, or none, when the videos of some were deleted; `nextCursor` still leads
+ * on.
+ */
 export const listHistory = <ThrowOnError extends boolean = false>(
 	options?: Options<ListHistoryData, ThrowOnError>,
 ): RequestResult<ListHistoryResponses, ListHistoryErrors, ThrowOnError> =>
@@ -2056,6 +2116,31 @@ export const resetNotificationLevel = <ThrowOnError extends boolean = false>(
 				})
 				.parseAsync(data),
 		responseValidator: async (data) => await zResetNotificationLevelResponse.parseAsync(data),
+		security: [{ scheme: 'bearer', type: 'http' }],
+		url: '/channels/{id}/notification-subscription',
+		...options,
+	});
+
+/**
+ * Read the bell level for a channel
+ *
+ * The level the caller set for this channel with `PUT`. A channel with no level of its own follows the caller's default
+ * (`defaultLevel` in their notification preferences) and answers 404: one they never set, and one `DELETE` reset. Only
+ * this module's own record is read, so a channel that does not exist answers 404 too, having no level.
+ */
+export const getNotificationLevel = <ThrowOnError extends boolean = false>(
+	options: Options<GetNotificationLevelData, ThrowOnError>,
+): RequestResult<GetNotificationLevelResponses, GetNotificationLevelErrors, ThrowOnError> =>
+	(options.client ?? client).get<GetNotificationLevelResponses, GetNotificationLevelErrors, ThrowOnError>({
+		requestValidator: async (data) =>
+			await z
+				.object({
+					body: z.never().optional(),
+					path: zGetNotificationLevelPath,
+					query: z.never().optional(),
+				})
+				.parseAsync(data),
+		responseValidator: async (data) => await zGetNotificationLevelResponse.parseAsync(data),
 		security: [{ scheme: 'bearer', type: 'http' }],
 		url: '/channels/{id}/notification-subscription',
 		...options,
@@ -2973,30 +3058,6 @@ export const register = <ThrowOnError extends boolean = false>(
 		},
 	});
 
-/**
- * Delete the caller's account
- *
- * Returns `202`, not `204`. The erasure is a cascade across twelve modules driven by `streamy.users.profile.deleted`,
- * and claiming it complete when the request returns would be a lie in the monolith and a race in micro-services.
- */
-export const deleteOwnAccount = <ThrowOnError extends boolean = false>(
-	options?: Options<DeleteOwnAccountData, ThrowOnError>,
-): RequestResult<DeleteOwnAccountResponses, DeleteOwnAccountErrors, ThrowOnError> =>
-	(options?.client ?? client).delete<DeleteOwnAccountResponses, DeleteOwnAccountErrors, ThrowOnError>({
-		requestValidator: async (data) =>
-			await z
-				.object({
-					body: z.never().optional(),
-					path: z.never().optional(),
-					query: z.never().optional(),
-				})
-				.parseAsync(data),
-		responseValidator: async (data) => await zDeleteOwnAccountResponse.parseAsync(data),
-		security: [{ scheme: 'bearer', type: 'http' }],
-		url: '/users/me',
-		...options,
-	});
-
 /** The caller's own profile */
 export const getOwnProfile = <ThrowOnError extends boolean = false>(
 	options?: Options<GetOwnProfileData, ThrowOnError>,
@@ -3241,6 +3302,30 @@ export const getChannelAbout = <ThrowOnError extends boolean = false>(
 		responseValidator: async (data) => await zGetChannelAboutResponse.parseAsync(data),
 		security: [{ scheme: 'bearer', type: 'http' }],
 		url: '/channels/{id}/about',
+		...options,
+	});
+
+/**
+ * The caller's own channel
+ *
+ * The channel the caller publishes under, so a client can tell someone who has a channel from someone who has yet to
+ * create one without trying `POST /channels`. A `404` means the caller has no channel.
+ */
+export const getOwnChannel = <ThrowOnError extends boolean = false>(
+	options?: Options<GetOwnChannelData, ThrowOnError>,
+): RequestResult<GetOwnChannelResponses, GetOwnChannelErrors, ThrowOnError> =>
+	(options?.client ?? client).get<GetOwnChannelResponses, GetOwnChannelErrors, ThrowOnError>({
+		requestValidator: async (data) =>
+			await z
+				.object({
+					body: z.never().optional(),
+					path: z.never().optional(),
+					query: z.never().optional(),
+				})
+				.parseAsync(data),
+		responseValidator: async (data) => await zGetOwnChannelResponse.parseAsync(data),
+		security: [{ scheme: 'bearer', type: 'http' }],
+		url: '/users/me/channel',
 		...options,
 	});
 

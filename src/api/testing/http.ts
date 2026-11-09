@@ -1,4 +1,4 @@
-import { HTTP_FORBIDDEN, HTTP_OK, HTTP_UNAVAILABLE } from '@/api/http-status';
+import { HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_OK, HTTP_UNAVAILABLE } from '@/api/http-status';
 import type { Answer } from '@/api/testing/stub-fetch';
 
 /* Tests answer with the app's own statuses. */
@@ -13,7 +13,11 @@ export {
 	HTTP_OK,
 	HTTP_UNAUTHORIZED,
 	HTTP_UNAVAILABLE,
+	HTTP_UNPROCESSABLE,
 } from '@/api/http-status';
+
+/** The problem document the API answers a 404 with, as its handlers word it; `detail` says what was not found. */
+export const NOT_FOUND_PROBLEM = { type: 'not_found', title: 'Not found', status: HTTP_NOT_FOUND } as const;
 
 /** The answer of an API that is down for a moment. */
 export const UNAVAILABLE: Answer = [HTTP_UNAVAILABLE, { message: 'Try again later.' }];
@@ -27,6 +31,12 @@ export const AGE_RESTRICTED: Answer = [
 		status: HTTP_FORBIDDEN,
 		detail: 'video is age-restricted, and restricted mode applies to this viewer',
 	},
+];
+
+/** The API's own answer that there is no such thing, its problem document saying what in `detail`. */
+export const notFoundProblem = (detail: string): Answer => [
+	HTTP_NOT_FOUND,
+	{ type: 'not_found', title: 'Not Found', status: HTTP_NOT_FOUND, detail },
 ];
 
 /** A list the API answers with: `items`, one page of them. */

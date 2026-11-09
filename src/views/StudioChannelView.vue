@@ -15,7 +15,7 @@ const { state, reload } = useOwnChannel();
 
 // The channel as last saved: what the API answered to an edit, over what it loaded.
 const saved = shallowRef<DeepReadonly<Channel>>();
-const channel = computed(() => saved.value ?? (state.value.status === 'ready' ? state.value.data.channel : undefined));
+const channel = computed(() => saved.value ?? (state.value.status === 'ready' ? state.value.data : undefined));
 const save = (edited: DeepReadonly<Channel>): void => {
 	saved.value = edited;
 };

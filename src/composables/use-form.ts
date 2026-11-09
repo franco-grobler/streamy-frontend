@@ -1,7 +1,6 @@
 import { type Ref, shallowRef } from 'vue';
 
 import { fieldErrors, isNotFound } from '@/api/api-error';
-import { NotYoursError } from '@/lib/not-yours-error';
 
 export interface Submission {
 	/** Whether the form is being sent. */
@@ -62,14 +61,10 @@ export const nextPageFailed = (done: string): string => `${done}, but the next p
 /**
  * Why `failed` (a sentence such as "Signing in failed"), for the viewer. Only a request that never arrived (a network
  * error) blames the connection: any answer from the API means it was reached, so the viewer is asked to try again in a
- * moment instead. A change refused as not the viewer's (NotYoursError) says so.
+ * moment instead.
  */
-export const failureMessage = (failed: string, error: unknown): string => {
-	if (error instanceof NotYoursError) {
-		return `${failed}. ${error.message}`;
-	}
-	return `${failed}. ${error instanceof TypeError ? 'Check your connection and try again.' : 'Try again in a moment.'}`;
-};
+export const failureMessage = (failed: string, error: unknown): string =>
+	`${failed}. ${error instanceof TypeError ? 'Check your connection and try again.' : 'Try again in a moment.'}`;
 
 export interface FieldErrors {
 	/** What is wrong with each field, by name. */

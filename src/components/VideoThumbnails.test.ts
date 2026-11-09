@@ -5,7 +5,6 @@ import { HTTP_FORBIDDEN, HTTP_OK, listing, UNAVAILABLE } from '@/api/testing/htt
 import type { Routes } from '@/api/testing/stub-fetch';
 import { chooseAndSend, pressButton, sectionMount, storageTarget, submitForm, tryAgain } from '@/components/testing';
 import VideoThumbnails from '@/components/VideoThumbnails.vue';
-import { RouteName } from '@/router/routes';
 import { formProblem, mountWithSession } from '@/session/testing';
 
 const VIDEO_ID = '7a8b9c0d-1e2f-4a3b-8c4d-000000000001';
@@ -118,22 +117,19 @@ describe('video thumbnails, once it has changed', () => {
 });
 
 describe('video thumbnails, when it goes wrong or back', () => {
-	it('says when the image could not be used, and why', async () => {
-		const { wrapper } = await mountSection([GENERATED], { [`${LIST_PATH}/uploads`]: [UNAVAILABLE] });
-		await useImage(wrapper, JPEG);
-
-		expect(formProblem(wrapper)).toBe('The thumbnail could not be changed. Try again in a moment.');
-	});
-
-	it('takes the viewer back to the studio, to say which channel is theirs, when the video is not', async () => {
-		const refused: Routes = { [LIST_PATH]: [GENERATED], [`${LIST_PATH}/uploads`]: [[HTTP_FORBIDDEN, {}]] };
-		const { wrapper, router } = await mountWithSession(refused, { path: '/' }, () =>
+	it.each([
+		['the API cannot take it', UNAVAILABLE],
+		['Streamy refuses it', [HTTP_FORBIDDEN, {}] as const],
+	])('says when the image could not be used, and why, staying on the page: %s', async (_case, refused) => {
+		const routes: Routes = { [LIST_PATH]: [GENERATED], [`${LIST_PATH}/uploads`]: [refused] };
+		const { wrapper, router } = await mountWithSession(routes, { path: '/' }, () =>
 			mount(VideoThumbnails, { props: { videoId: VIDEO_ID } }),
 		);
 		const replace = vi.spyOn(router, 'replace');
 		await useImage(wrapper, JPEG);
 
-		expect(replace.mock.lastCall).toStrictEqual([{ name: RouteName.Studio }]);
+		expect(formProblem(wrapper)).toBe('The thumbnail could not be changed. Try again in a moment.');
+		expect(replace).not.toHaveBeenCalled();
 	});
 
 	it('goes back to the thumbnail made from the video', async () => {

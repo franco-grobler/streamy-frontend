@@ -7,7 +7,6 @@ import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api'
 import type { Answer } from '@/api/testing/stub-fetch';
 import ChannelDetailsForm from '@/components/ChannelDetailsForm.vue';
 import { pressButton, replacedAfter, submitForm } from '@/components/testing';
-import { RouteName } from '@/router/routes';
 import { formProblem, mountWithSession } from '@/session/testing';
 
 const CHANNEL = {
@@ -94,14 +93,13 @@ describe('channel details, when the API refuses them', () => {
 		wrapper.unmount();
 	});
 
-	it('takes the viewer back to the studio, to say which channel is theirs, when the channel is not', async () => {
+	it('says so above the form, and stays on the page, when Streamy refuses them', async () => {
 		const { wrapper, router } = await mountWithSession({ [CHANNEL_PATH]: [[HTTP_FORBIDDEN, {}]] }, { path: '/' }, () =>
 			mount(ChannelDetailsForm, { props: { channel: CHANNEL } }),
 		);
 
-		await expect(replacedAfter(router, async () => submitForm(wrapper))).resolves.toStrictEqual([
-			{ name: RouteName.Studio },
-		]);
+		await expect(replacedAfter(router, async () => submitForm(wrapper))).resolves.toBeUndefined();
+		expect(formProblem(wrapper)).toBe("The channel's details could not be saved. Try again in a moment.");
 	});
 });
 

@@ -1,11 +1,10 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { channel, ownProfile, video } from '@/api/testing/fixtures';
+import { channel, NO_CHANNEL, ownChannel, video } from '@/api/testing/fixtures';
 import { HTTP_FORBIDDEN, HTTP_OK, reportAnswer, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import { pressButton } from '@/components/testing';
-import { RouteName } from '@/router/routes';
 import StudioVideoAnalyticsView from '@/views/StudioVideoAnalyticsView.vue';
 import { mountSignedIn } from '@/views/testing';
 
@@ -48,29 +47,24 @@ const EVERY_REPORT: Routes = {
 	[`${BASE}/engagement`]: [report({ totals: { likes: 42, averagePercentageViewed: 0.48 } })],
 };
 
-const PROFILE: Answer = [HTTP_OK, ownProfile()];
+const OWN: Answer = [HTTP_OK, channel()];
 const VIDEO_ANSWER: Answer = [HTTP_OK, video(VIDEO_ID)];
 /** The fixture channel's video, which the page loads once before any report. */
 const THE_VIDEO = { [`/videos/${VIDEO_ID}`]: [VIDEO_ANSWER] } as const;
 
-/** The API's answers for the page: for the profile, the channel and the video, and the rest from `routes`. */
-const pageRoutes = (routes: Routes): Routes => ({
-	'/users/me': [PROFILE],
-	[`/channels/${channel().id}`]: [[HTTP_OK, channel()]],
-	...THE_VIDEO,
-	...routes,
-});
+/** The API's answers for the page: for the viewer's channel and the video, and the rest from `routes`. */
+const pageRoutes = (routes: Routes): Routes => ({ ...ownChannel(OWN), ...THE_VIDEO, ...routes });
 
 const mountView = (): VueWrapper => mount(StudioVideoAnalyticsView, { props: { id: VIDEO_ID } });
 
 /**
- * The video's analytics page, signed in with the fixture channel remembered, answered by pageRoutes: every report, by
+ * The video's analytics page, signed in as the owner of the fixture channel, answered by pageRoutes: every report, by
  * default.
  */
 const mountPage = async (routes: Routes = EVERY_REPORT): ReturnType<typeof mountSignedIn> =>
-	mountSignedIn(pageRoutes(routes), mountView, channel().id);
+	mountSignedIn(pageRoutes(routes), mountView);
 
-/** The requests the page made for reports, as against the profile, channel and video it loads first. */
+/** The requests the page made for reports, as against the channel and video it loads first. */
 const reportsAsked = (requests: readonly Request[]): readonly Request[] =>
 	requests.filter((request) => new URL(request.url).pathname.startsWith('/analytics/'));
 
@@ -153,21 +147,23 @@ describe('video analytics, its video', () => {
 		expect(reportsAsked(sentRequests())).toHaveLength(0);
 	});
 
-	it('says a video on another channel is not theirs, keeping the channel this browser knows', async () => {
+	it('says a video on another channel is not theirs, asking for no report', async () => {
 		const elsewhere = { ...video(VIDEO_ID), channelId: '0b1c2d3e-4f50-4a6b-8c7d-8e9f0a1b2c3d' };
 		const { wrapper, sentRequests } = await mountPage({ [`/videos/${VIDEO_ID}`]: [[HTTP_OK, elsewhere]] });
 
 		expect(wrapper.text()).toContain("This video isn't on your channel, so its figures aren't yours to see.");
 		expect(reportsAsked(sentRequests())).toHaveLength(0);
-		expect(localStorage.getItem(`streamy.own-channel.${ownProfile().id}`)).toBe(channel().id);
 	});
 
-	it('sends someone whose channel the studio does not know there first, asking for no report', async () => {
-		const { wrapper, sentRequests } = await mountSignedIn(pageRoutes(EVERY_REPORT), mountView);
+	it('offers someone with no channel to create one, asking for no report', async () => {
+		const { wrapper, sentRequests } = await mountSignedIn(
+			{ ...pageRoutes(EVERY_REPORT), ...ownChannel(NO_CHANNEL) },
+			mountView,
+		);
 
 		expect([wrapper.get('h1').text(), wrapper.get('section').text()]).toStrictEqual([
 			'Video analytics',
-			expect.stringContaining('The studio does not know your channel yet.'),
+			expect.stringContaining("You don't have a channel yet."),
 		]);
 		expect(reportsAsked(sentRequests())).toHaveLength(0);
 	});
@@ -175,7 +171,7 @@ describe('video analytics, its video', () => {
 
 describe('video analytics, when its video cannot be had', () => {
 	it.each([
-		["the viewer's channel", { '/users/me': [UNAVAILABLE, PROFILE] }],
+		["the viewer's channel", ownChannel(UNAVAILABLE, OWN)],
 		['the video', { [`/videos/${VIDEO_ID}`]: [UNAVAILABLE, VIDEO_ANSWER] }],
 	] as const)('loads %s again after a failure', async (_case, failing) => {
 		const { wrapper } = await mountPage({ ...EVERY_REPORT, ...failing });
@@ -185,18 +181,13 @@ describe('video analytics, when its video cannot be had', () => {
 		expect(wrapper.get('h1').text()).toBe('Analytics: Night swim in the Atlantic');
 	});
 
-	it('forgets the channel once, and goes back to the studio once, when every report is refused', async () => {
-		const refused = Object.fromEntries(Object.keys(EVERY_REPORT).map((path) => [path, [[HTTP_FORBIDDEN, {}]]]));
-		// The studio is lazy-loaded: loaded first, the trip back to it is all the test waits on.
-		await import('@/views/StudioView.vue');
-		const { router, sentRequests } = await mountPage({
-			...refused,
-			'/users/me': Array.from({ length: 7 }, () => PROFILE),
-		});
-		await flushPromises();
+	it('says each report could not be loaded, and stays on the page, when Streamy refuses them all', async () => {
+		const refusal: Answer = [HTTP_FORBIDDEN, {}];
+		const { wrapper, router } = await mountPage(
+			Object.fromEntries(Object.keys(EVERY_REPORT).map((path) => [path, [refusal]])),
+		);
 
-		expect(router.currentRoute.value.name).toBe(RouteName.Studio);
-		// Once to know whose channel to show, once to forget it.
-		expect(sentRequests().filter((request) => new URL(request.url).pathname === '/users/me')).toHaveLength(2);
+		expect(wrapper.findAll('section.report-section [role="alert"]')).toHaveLength(Object.keys(EVERY_REPORT).length);
+		expect(router.currentRoute.value.fullPath).toBe('/');
 	});
 });

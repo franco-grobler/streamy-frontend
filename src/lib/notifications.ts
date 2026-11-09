@@ -38,3 +38,12 @@ export const BELL_LEVELS: readonly { readonly value: BellLevel; readonly label: 
 	{ value: 'personalised', label: 'Highlights', hint: 'Only the videos you are most likely to watch.' },
 	{ value: 'none', label: 'None', hint: 'Nothing from the channel.' },
 ];
+
+/** A channel's bell level: one of its own, or "default" while it follows the viewer's default level. */
+export type ChannelLevel = BellLevel | 'default';
+
+/** How the choice to follow the default reads: with the level the default is, once that is known. */
+export const followDefaultLabel = (defaultLevel?: BellLevel): string => {
+	const named = BELL_LEVELS.find((level) => level.value === defaultLevel);
+	return named === undefined ? 'Your default' : `Your default (${named.label})`;
+};

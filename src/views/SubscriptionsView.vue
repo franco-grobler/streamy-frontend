@@ -29,12 +29,12 @@ provideAllSubscribed();
 		<section aria-labelledby="channels-title">
 			<h2 id="channels-title">Channels</h2>
 			<!--
-				A subscription names only its channel: each byline looks its channel up, one request per row, and says so when
-				it can't. TODO(franco-grobler/streamy-backend#13): the channel with each subscription, or a batch lookup.
+				Each subscription carries its channel, so a page of them is one request. When the channels could not be
+				described just then, none is carried: each byline looks its own up, and says so when it can't.
 			-->
 			<PagedList :pages="channels" noun="channels" quiet>
 				<template #item="{ item }">
-					<ChannelByline :channel-id="item.channelId" says-failure />
+					<ChannelByline :channel-id="item.channelId" :channel="item.channel" says-failure />
 				</template>
 				<template #empty>You don't subscribe to any channels yet.</template>
 			</PagedList>

@@ -109,10 +109,7 @@ export const storageTarget = (key: string): Answer => [
 	{ key, url: `https://storage.test/${key}`, method: 'PUT', headers: {}, expiresAt: '2099-01-01T00:00:00Z' },
 ];
 
-/**
- * Where `router` was last sent in place of the page, once `act` is done: an owner-only change the API refuses sends the
- * viewer back to the studio this way.
- */
+/** Where `router` was last sent in place of the page, once `act` is done; nothing when it stayed. */
 export const replacedAfter = async (
 	router: Readonly<Pick<Router, 'replace'>>,
 	act: () => Promise<void>,

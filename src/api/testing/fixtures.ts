@@ -1,9 +1,11 @@
-import { HTTP_OK } from '@/api/testing/http';
+import { HTTP_OK, notFoundProblem } from '@/api/testing/http';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import type {
 	Channel,
+	ChannelSummary,
 	Comment,
 	FeedItem,
+	HistoryItem,
 	InboxEntry,
 	OwnProfile,
 	Playback,
@@ -66,6 +68,26 @@ export const channel = (): Channel => ({
 	title: 'Cold Water Club',
 	avatarUrl: 'https://cdn.streamy.test/avatars/cold-water-club.webp',
 });
+
+/** The API answering the signed-in viewer who asks for their own channel with `answers`: by default, the fixture one. */
+export const ownChannel = (...answers: readonly Answer[]): Routes => ({
+	'/users/me/channel': answers.length > 0 ? answers : [[HTTP_OK, channel()]],
+});
+
+/** The API's answer to a viewer who asks for their own channel, and has none. */
+export const NO_CHANNEL = notFoundProblem('you have no channel');
+
+/** The same channel as a list naming it describes it: each subscription to it carries this. */
+export const listedChannel = (): ChannelSummary => {
+	const { id: _id, createdAt: _created, updatedAt: _updated, ...described } = channel();
+	return described;
+};
+
+/** The fixture video as the viewer's watch history describes it: a feed item's fields, less its views, with a handle. */
+export const watchedVideo = (): NonNullable<HistoryItem['video']> => {
+	const { videoId: _video, views: _views, ...described } = feedItem();
+	return { ...described, channelHandle: channel().handle };
+};
 
 /** How to play the video under `id`: its stream, and captions in two languages, one of them generated. */
 export const playback = (id = VIDEO_ID): Playback => ({

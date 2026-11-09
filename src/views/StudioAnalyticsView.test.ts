@@ -1,12 +1,11 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { channel, ownProfile } from '@/api/testing/fixtures';
+import { channel, NO_CHANNEL, ownChannel } from '@/api/testing/fixtures';
 import { HTTP_FORBIDDEN, HTTP_OK, REPORT_PERIOD, reportAnswer, UNAVAILABLE } from '@/api/testing/http';
 import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
 import { failureHeading, pressButton } from '@/components/testing';
 import { periodOf } from '@/lib/analytics-period';
-import { RouteName } from '@/router/routes';
 import StudioAnalyticsView from '@/views/StudioAnalyticsView.vue';
 import { mountSignedIn } from '@/views/testing';
 
@@ -48,17 +47,15 @@ const VIDEOS: Answer = [
 	},
 ];
 
-/** The analytics page, signed in with the fixture channel remembered, the API answering from `routes`. */
+/** The analytics page, signed in as the owner of the fixture channel, the API answering from `routes`. */
 const mountPage = async (routes: Routes): ReturnType<typeof mountSignedIn> =>
 	mountSignedIn(
 		{
-			'/users/me': [[HTTP_OK, ownProfile()]],
-			[`/channels/${CHANNEL_ID}`]: [[HTTP_OK, channel()]],
+			...ownChannel(),
 			[`/analytics/channels/${CHANNEL_ID}/realtime`]: [[HTTP_OK, { channelId: CHANNEL_ID, approximate: true }]],
 			...routes,
 		},
 		() => mount(StudioAnalyticsView),
-		CHANNEL_ID,
 	);
 
 const totalsShown = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('.tile').map((tile) => tile.text());
@@ -104,17 +101,16 @@ describe('analytics', () => {
 
 describe('analytics, without a channel', () => {
 	it('says when the channel could not be loaded', async () => {
-		const { wrapper } = await mountSignedIn({ '/users/me': [UNAVAILABLE] }, () => mount(StudioAnalyticsView));
+		const { wrapper } = await mountSignedIn(ownChannel(UNAVAILABLE), () => mount(StudioAnalyticsView));
 
 		expect(failureHeading(wrapper)).toBe('The channel could not be loaded');
 	});
 
-	it('sends someone whose channel the studio does not know there first', async () => {
-		const { wrapper } = await mountSignedIn({ '/users/me': [[HTTP_OK, ownProfile()]] }, () =>
-			mount(StudioAnalyticsView),
-		);
+	it('offers someone with no channel to create one, and asks for no figures', async () => {
+		const { wrapper, sent } = await mountSignedIn(ownChannel(NO_CHANNEL), () => mount(StudioAnalyticsView));
 
-		expect(wrapper.text()).toContain('The studio does not know your channel yet.');
+		expect(wrapper.get('.no-own-channel a').text()).toBe('Create your channel');
+		expect(sent()).toStrictEqual(['GET /users/me/channel']);
 	});
 });
 
@@ -189,17 +185,12 @@ describe('analytics, when the figures cannot be loaded', () => {
 		["the channel's figures", { [OVERVIEW_PATH]: [[HTTP_FORBIDDEN, {}]], [VIDEOS_PATH]: [VIDEOS] }],
 		["the videos' figures", { [OVERVIEW_PATH]: [overview()], [VIDEOS_PATH]: [[HTTP_FORBIDDEN, {}]] }],
 	] as const)(
-		'takes the viewer back to the studio, which forgets the channel, when %s are refused as not theirs',
+		'says %s could not be loaded, and stays on the page, when Streamy refuses them',
 		async (_case, refused) => {
-			const profile = [HTTP_OK, ownProfile()] as const;
-			// The studio is lazy-loaded: loaded first, the trip back to it is all the test waits on.
-			await import('@/views/StudioView.vue');
-			const { router } = await mountPage({ ...refused, '/users/me': [profile, profile] });
+			const { wrapper, router } = await mountPage(refused);
 
-			await flushPromises();
-
-			expect(router.currentRoute.value.name).toBe(RouteName.Studio);
-			expect(localStorage.getItem(`streamy.own-channel.${ownProfile().id}`)).toBeNull();
+			expect(wrapper.get('[role="alert"]').text()).toContain('could not be loaded. Try again in a moment.');
+			expect(router.currentRoute.value.fullPath).toBe('/');
 		},
 	);
 

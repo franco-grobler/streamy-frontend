@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer } from '@/api/testing/stub-fetch';
+import ChannelBells from '@/components/ChannelBells.vue';
 import { failureHeading, submitForm, tryAgain } from '@/components/testing';
 import { savingPage } from '@/router/testing';
 import { formProblem, signedOutAt } from '@/session/testing';
@@ -92,6 +93,23 @@ describe('notification settings, after saving', () => {
 		await wrapper.get('input[name="email"]').setValue(true);
 
 		expect(wrapper.find('[role="status"]').exists()).toBe(false);
+	});
+});
+
+describe("notification settings, each channel's bell", () => {
+	it('hand the channels the default, as loaded and then as saved', async () => {
+		const { wrapper } = await mountSettings([[HTTP_OK, PREFERENCES]], [HTTP_OK, { defaultLevel: 'none' }]);
+		const bells = wrapper.getComponent(ChannelBells);
+		expect(bells.props()).toStrictEqual({ defaultLevel: 'all' });
+
+		await wrapper.findAll('input[name="defaultLevel"]')[2]?.setValue(true);
+		await submitForm(wrapper);
+		expect(bells.props()).toStrictEqual({ defaultLevel: 'none' });
+	});
+
+	it('hand them none while the settings cannot be loaded', async () => {
+		const { wrapper } = await mountSettings([UNAVAILABLE]);
+		expect(wrapper.getComponent(ChannelBells).props()).toStrictEqual({ defaultLevel: undefined });
 	});
 });
 

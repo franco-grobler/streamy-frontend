@@ -7,7 +7,6 @@ import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
 import { useSavingForm } from '@/composables/use-form';
 import type { ChannelEditorEmits, ChannelEditorProps } from '@/composables/use-own-channel';
-import { useOwnerOnly } from '@/composables/use-owner-only';
 import { CHANNEL_FIELDS, CHANNEL_NEEDS } from '@/lib/fields';
 import { formatTags, parseTags } from '@/lib/video-tags';
 
@@ -26,7 +25,6 @@ interface LinkRow {
 }
 
 const api = useApi();
-const ownerOnly = useOwnerOnly();
 const title = shallowRef(channel.title);
 const description = shallowRef(channel.description ?? '');
 const keywords = shallowRef(formatTags(channel.keywords ?? []));
@@ -56,7 +54,7 @@ const { pending, problem, submit, fields, saved } = useSavingForm(
 	"The channel's details could not be saved",
 	async () => {
 		const details = typed();
-		emit('saved', await ownerOnly(async () => api.users.updateChannel(channel.id, details)));
+		emit('saved', await api.users.updateChannel(channel.id, details));
 	},
 	{ checker: checkChannelDetails, needed: CHANNEL_NEEDS, request: typed },
 );

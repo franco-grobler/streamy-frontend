@@ -1,25 +1,26 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { ownProfile } from '@/api/testing/fixtures';
+import { NO_CHANNEL, ownChannel, ownProfile } from '@/api/testing/fixtures';
 import { HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
+import type { Routes } from '@/api/testing/stub-fetch';
 import AccountNav from '@/components/AccountNav.vue';
 import { type MountedWithSession, mountWithSession } from '@/session/testing';
 
 const PROFILE = ownProfile({ avatarUrl: 'https://cdn.streamy.test/avatars/ada.webp' });
 
 /**
- * The account controls at `path`, for someone signed in or not, with the profile answered by `profile`. Attached to the
- * document, so focus can move; vitest.setup.ts unmounts it after the test.
+ * The account controls at `path`, for someone signed in or not, with the profile and their channel answered, unless
+ * `routes` answers otherwise. Attached to the document, so focus can move; vitest.setup.ts unmounts it after the test.
  */
-const mountNav = async (
-	path: string,
-	signedIn: boolean,
-	profile: readonly [status: number, body?: unknown] = [HTTP_OK, PROFILE],
-): Promise<MountedWithSession> =>
-	mountWithSession({ '/users/me': [profile] }, { path, signedIn }, () =>
+const mountNav = async (path: string, signedIn: boolean, routes: Routes = {}): Promise<MountedWithSession> =>
+	mountWithSession({ '/users/me': [[HTTP_OK, PROFILE]], ...ownChannel(), ...routes }, { path, signedIn }, () =>
 		mount(AccountNav, { attachTo: document.body }),
 	);
+
+/** Where the menu's links lead: each one's text and address. */
+const linksOf = (wrapper: VueWrapper): readonly (readonly [string, string | undefined])[] =>
+	wrapper.findAll('.panel a').map((link) => [link.text(), link.attributes('href')]);
 
 /** The account menu, opened as a click on its summary would: the element opens, and says so with a toggle event. */
 const openMenu = async (wrapper: VueWrapper): Promise<HTMLDetailsElement> => {
@@ -55,16 +56,16 @@ describe('account controls, signed in', () => {
 		expect(wrapper.get('.name').text()).toBe('Ada Swims');
 	});
 
-	it('lead to the library, the studio and the settings, and offer to create a channel', async () => {
+	it('lead to the library, the studio, their channel and the settings', async () => {
 		const { wrapper } = await mountNav('/', true);
-		expect(wrapper.findAll('.panel a').map((link) => [link.text(), link.attributes('href')])).toStrictEqual([
+		expect(linksOf(wrapper)).toStrictEqual([
 			['Subscriptions', '/subscriptions'],
 			['History', '/history'],
 			['Liked videos', '/liked'],
 			['Watch later', '/watch-later'],
 			['Your playlists', '/playlists'],
 			['Studio', '/studio'],
-			['Create your channel', '/channel/new'],
+			['Your channel', '/@coldwaterclub'],
 			['Account settings', '/settings/account'],
 			['Notification settings', '/settings/notifications'],
 		]);
@@ -80,7 +81,7 @@ describe('account controls, signed in', () => {
 	});
 
 	it('show an initial for someone without an avatar', async () => {
-		const { wrapper } = await mountNav('/', true, [HTTP_OK, { ...PROFILE, avatarUrl: undefined }]);
+		const { wrapper } = await mountNav('/', true, { '/users/me': [[HTTP_OK, { ...PROFILE, avatarUrl: undefined }]] });
 		expect(wrapper.get('.initial').text()).toBe('A');
 	});
 
@@ -90,9 +91,23 @@ describe('account controls, signed in', () => {
 	});
 });
 
+describe("account menu, the viewer's channel", () => {
+	it.each([
+		[
+			'offers to create one, in its place, to someone who has none',
+			NO_CHANNEL,
+			[['Create your channel', '/channel/new']],
+		],
+		["offers neither theirs nor a new one while the API can't say whether they have one", UNAVAILABLE, []],
+	] as const)('%s', async (_case, own, offered) => {
+		const { wrapper } = await mountNav('/', true, ownChannel(own));
+		expect(linksOf(wrapper).filter(([text]) => text.endsWith('channel'))).toStrictEqual(offered);
+	});
+});
+
 describe('account controls, signing out', () => {
 	it('still offer to sign out when the profile could not be loaded', async () => {
-		const { wrapper } = await mountNav('/', true, UNAVAILABLE);
+		const { wrapper } = await mountNav('/', true, { '/users/me': [UNAVAILABLE] });
 
 		expect(wrapper.get('.name').text()).toBe('Your account');
 		expect(wrapper.find('.account-menu button').exists()).toBe(true);

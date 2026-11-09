@@ -5,7 +5,7 @@ import { useApi } from '@/api/plugin';
 import type { Video } from '@/api/types';
 import SubmitForm from '@/components/SubmitForm.vue';
 import { failureMessage, useSubmission } from '@/composables/use-form';
-import { useOwnerOnly, type VideoEditorEmits, type VideoEditorProps } from '@/composables/use-studio-video';
+import type { VideoEditorEmits, VideoEditorProps } from '@/composables/use-studio-video';
 import { formatDateTime } from '@/lib/format';
 import { fromLocalInput, toLocalInput } from '@/lib/local-time';
 import { VISIBILITY_LABELS } from '@/lib/video-status';
@@ -33,7 +33,6 @@ class NotAheadError extends Error {
 }
 
 const api = useApi();
-const ownerOnly = useOwnerOnly();
 const visibility = shallowRef(video.visibility);
 const when = shallowRef<'now' | 'later'>(video.scheduledAt === undefined ? 'now' : 'later');
 const at = shallowRef(video.scheduledAt === undefined ? '' : toLocalInput(video.scheduledAt));
@@ -82,7 +81,7 @@ const reason = (error: unknown): string =>
 
 const { pending, problem, submit } = useSubmission(async () => {
 	done.value = undefined;
-	emit('saved', await ownerOnly(save));
+	emit('saved', await save());
 }, reason);
 
 const label = computed(() => {

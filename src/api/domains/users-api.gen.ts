@@ -10,8 +10,6 @@ import {
 	updateOwnProfile,
 	type UpdateOwnProfileData,
 	type UpdateOwnProfileResponses,
-	deleteOwnAccount,
-	type DeleteOwnAccountResponses,
 	getPreferences,
 	type GetPreferencesResponses,
 	replacePreferences,
@@ -38,6 +36,8 @@ import {
 	getChannelAbout,
 	type GetChannelAboutData,
 	type GetChannelAboutResponses,
+	getOwnChannel,
+	type GetOwnChannelResponses,
 	getChannelByHandle,
 	type GetChannelByHandleData,
 	type GetChannelByHandleResponses,
@@ -66,11 +66,6 @@ export class UsersApi extends BaseApi {
 		body: NonNullable<UpdateOwnProfileData['body']>,
 	): Promise<UpdateOwnProfileResponses[keyof UpdateOwnProfileResponses]> {
 		return this.send(updateOwnProfile, { body });
-	}
-
-	/** Delete the caller's account */
-	public async deleteOwnAccount(): Promise<DeleteOwnAccountResponses[keyof DeleteOwnAccountResponses]> {
-		return this.send(deleteOwnAccount, {});
 	}
 
 	/** The caller's viewer preferences */
@@ -131,6 +126,11 @@ export class UsersApi extends BaseApi {
 		id: GetChannelAboutData['path']['id'],
 	): Promise<GetChannelAboutResponses[keyof GetChannelAboutResponses]> {
 		return this.send(getChannelAbout, { path: { id } });
+	}
+
+	/** The caller's own channel */
+	public async getOwnChannel(): Promise<GetOwnChannelResponses[keyof GetOwnChannelResponses]> {
+		return this.send(getOwnChannel, {});
 	}
 
 	/** Resolve a handle to a channel */

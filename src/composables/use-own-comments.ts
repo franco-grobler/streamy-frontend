@@ -1,31 +1,23 @@
-import { inject, type InjectionKey, provide, shallowReactive, watch } from 'vue';
+import { computed, inject, type InjectionKey, provide, type Ref, shallowRef } from 'vue';
 
-import { useSession } from '@/session/plugin';
+import { useOwnChannel } from '@/composables/use-own-channel';
 
-/** The channels the viewer posted a comment from in this visit: every comment one of them wrote is the viewer's. */
-export type OwnComments = Set<string>;
+/** The channel the viewer comments from: none while it is asked for, when they have none, or when it can't be known. */
+type CommentingChannel = Readonly<Ref<string | undefined>>;
 
-const OWN_COMMENTS: InjectionKey<OwnComments> = Symbol('OwnComments');
-
-const none = (): OwnComments => shallowReactive(new Set<string>());
+const OWN_COMMENTS: InjectionKey<CommentingChannel> = Symbol('OwnComments');
 
 /**
- * Starts the record of the channels the viewer posts comments from below this component, forgotten when they sign out.
- * A comment names the channel that wrote it, but the session does not know the viewer's channel: only once they have
- * posted from it in this visit are its comments, older ones included, known to be theirs to edit or delete rather than
- * to report. Until then, after a reload, their own comments offer Report and cannot be edited or deleted here.
- *
- * TODO(franco-grobler/streamy-backend#9): take the viewer's channel from the API once it says, and drop this record.
+ * Tells the comments below this component which are the viewer's: those their channel wrote, which they may edit or
+ * delete rather than report. Until the API has said which channel is theirs, or when it could not, none is.
  */
 export const provideOwnComments = (): void => {
-	const session = useSession();
-	const own = none();
-	// Whoever signs in next, the comments posted so far were someone else's, or theirs before they signed out.
-	watch(session.signedIn, () => {
-		own.clear();
-	});
-	provide(OWN_COMMENTS, own);
+	const { state } = useOwnChannel();
+	provide(
+		OWN_COMMENTS,
+		computed(() => (state.value.status === 'ready' ? state.value.data?.id : undefined)),
+	);
 };
 
-/** The viewer's own comments, as recorded above this component; none outside a comments section. */
-export const useOwnComments = (): OwnComments => inject(OWN_COMMENTS, none, true);
+/** The channel whose comments are the viewer's, as said above this component; none outside a comments section. */
+export const useOwnComments = (): CommentingChannel => inject(OWN_COMMENTS, () => shallowRef<string>(), true);

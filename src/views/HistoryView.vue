@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { shallowRef, useTemplateRef } from 'vue';
+import { shallowRef, useTemplateRef, watch } from 'vue';
 
 import { useApi } from '@/api/plugin';
 import HistoryEntry from '@/components/HistoryEntry.vue';
 import PagedList from '@/components/PagedList.vue';
+import { useAsync } from '@/composables/use-async';
 import { failureMessage, useSubmission } from '@/composables/use-form';
 import { useOwnPages } from '@/composables/use-own-pages';
 import { mapPage } from '@/composables/use-pages';
@@ -11,7 +12,7 @@ import { mapPage } from '@/composables/use-pages';
 const api = useApi();
 /** Moves on once the history is cleared, so the list starts again, empty. */
 const cleared = shallowRef(0);
-// An entry names its video and no more: it is keyed by the video, which the history holds once.
+// An entry is keyed by its video, which the history holds once.
 const pages = useOwnPages(
 	async (own, query) =>
 		mapPage(await own.engagement.listHistory(query), (entries) =>
@@ -25,11 +26,16 @@ const toggle = useTemplateRef<HTMLButtonElement>('toggle');
 const disclosure = useTemplateRef<HTMLDetailsElement>('disclosure');
 
 /*
- * Whether recording is paused, as the API last said, and not known before then: the API can change it but not say it,
- * so until the viewer pauses or resumes, the page offers both rather than guess.
- * TODO(franco-grobler/streamy-backend#16): read it as the page opens.
+ * Whether recording is paused, as the API last said: read as the page opens, then as each change answers. Undefined
+ * while it is read, when the page says it is checking; `unknown` if it could not be, and then, until the viewer pauses
+ * or resumes, the page offers both rather than guess.
  */
-const paused = shallowRef<boolean>();
+const paused = shallowRef<boolean | 'unknown'>();
+// Until the read lands there is nothing to press, so it never overwrites a change.
+const { state: read } = useAsync(async () => api.engagement.getHistoryPaused());
+watch(read, (state) => {
+	paused.value = state.status === 'ready' ? state.data.paused : 'unknown';
+});
 /** What the viewer last asked for: to pause, or to resume. */
 const pausing = shallowRef(true);
 const changeFailure = (error: unknown): string =>
@@ -81,12 +87,14 @@ const {
 		<h1 id="history-title" ref="heading" tabindex="-1">History</h1>
 		<div class="controls cluster">
 			<!-- The same element whatever it offers, so keyboard focus stays on it as the state changes. -->
-			<button ref="toggle" type="button" class="quiet" :aria-disabled="changing" @click="setPaused(paused !== true)">
-				{{ paused === true ? 'Resume watch history' : 'Pause watch history' }}
-			</button>
-			<button v-if="paused === undefined" type="button" class="quiet" :aria-disabled="changing" @click="resume">
-				Resume watch history
-			</button>
+			<template v-if="paused !== undefined">
+				<button ref="toggle" type="button" class="quiet" :aria-disabled="changing" @click="setPaused(paused !== true)">
+					{{ paused === true ? 'Resume watch history' : 'Pause watch history' }}
+				</button>
+				<button v-if="paused === 'unknown'" type="button" class="quiet" :aria-disabled="changing" @click="resume">
+					Resume watch history
+				</button>
+			</template>
 			<!-- A disclosure, so clearing everything takes a second, deliberate press. -->
 			<details ref="disclosure" class="clear">
 				<summary class="quiet">Clear watch history</summary>
@@ -96,12 +104,14 @@ const {
 		</div>
 		<p v-if="paused === true" role="status">Watch history is paused: what you watch now isn't added.</p>
 		<p v-else-if="paused === false" role="status">Watch history is on: what you watch is added.</p>
+		<p v-else-if="paused === 'unknown'" class="secondary" role="status">Can't tell whether watch history is paused.</p>
+		<p v-else class="secondary" role="status">Checking whether watch history is paused…</p>
 		<p v-if="clearDone" role="status">Watch history cleared.</p>
 		<p v-if="changeProblem" role="alert">{{ changeProblem }}</p>
 		<p v-if="clearProblem" role="alert">{{ clearProblem }}</p>
 		<PagedList :pages="pages" noun="videos">
 			<template #item="{ item }">
-				<HistoryEntry :video-id="item.videoId" :watched-at="item.watchedAt" :now="now" />
+				<HistoryEntry :entry="item" :now="now" />
 			</template>
 			<template #empty>Videos you watch appear here.</template>
 		</PagedList>

@@ -70,8 +70,16 @@ export interface RanComposable<TResult> extends Omit<MountedWithApi, 'wrapper'> 
 	readonly result: TResult | undefined;
 }
 
-/** Runs `use` in a component's setup, as a page would, with the API answering from `routes`. */
-export const runComposable = async <TResult>(routes: Routes, use: () => TResult): Promise<RanComposable<TResult>> => {
+/** A component that runs a composable in its setup, as a page would. */
+export interface Harnessed<TResult> {
+	/** Renders the component, to mount it or to put it below another one. */
+	readonly render: () => VNode;
+	/** What the composable gave, once the component is mounted. */
+	readonly result: () => TResult | undefined;
+}
+
+/** A component that runs `use` in its setup, as a page would. */
+export const harness = <TResult>(use: () => TResult): Harnessed<TResult> => {
 	const held: { result?: TResult } = {};
 	const Harness = defineComponent({
 		setup: () => {
@@ -79,6 +87,12 @@ export const runComposable = async <TResult>(routes: Routes, use: () => TResult)
 			return (): VNode => h('div');
 		},
 	});
-	const { wrapper: _harness, ...sent } = await mountWithApi(routes, () => mount(Harness));
-	return { result: held.result, ...sent };
+	return { render: () => h(Harness), result: () => held.result };
+};
+
+/** Runs `use` in a component's setup, as a page would, with the API answering from `routes`. */
+export const runComposable = async <TResult>(routes: Routes, use: () => TResult): Promise<RanComposable<TResult>> => {
+	const harnessed = harness(use);
+	const { wrapper: _harness, ...sent } = await mountWithApi(routes, () => mount({ render: harnessed.render }));
+	return { result: harnessed.result(), ...sent };
 };

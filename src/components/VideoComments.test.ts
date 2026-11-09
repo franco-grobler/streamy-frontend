@@ -36,7 +36,11 @@ const mountComments = async (...answers: readonly Answer[]): Promise<Mounted> =>
 	);
 	return {
 		wrapper,
-		cursors: () => sentRequests().map((request) => new URL(request.url).searchParams.get('cursor') ?? 'first'),
+		cursors: () =>
+			sentRequests()
+				.map((request) => new URL(request.url))
+				.filter((url) => url.pathname === COMMENTS_PATH)
+				.map((url) => url.searchParams.get('cursor') ?? 'first'),
 	};
 };
 

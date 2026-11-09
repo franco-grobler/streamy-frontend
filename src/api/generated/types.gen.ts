@@ -1324,6 +1324,170 @@ export type GetJwksResponses = {
 
 export type GetJwksResponse = GetJwksResponses[keyof GetJwksResponses];
 
+export type DeleteAccountData = {
+	/** The confirmation an account deletion needs. */
+	body: {
+		/** The account's current password. */
+		password: string;
+	};
+	path?: never;
+	query?: never;
+	url: '/auth/account/deletion';
+};
+
+export type DeleteAccountErrors = {
+	/**
+	 * An RFC 9457 problem document, sent as `application/problem+json`. Every failure takes this shape, whether the
+	 * request failed validation or a handler refused it.
+	 */
+	401: {
+		/** A machine-readable identifier for the kind of failure, such as `unauthorized`. */
+		type?: string;
+		/** A short summary of the kind of failure. */
+		title: string;
+		/** The HTTP status code, repeated for convenience. */
+		status: number;
+		/** An explanation specific to this occurrence. */
+		detail?: string;
+		/** The path of the request that failed. */
+		instance?: string;
+		/** A correlation id for the request, when one is available. */
+		trace_id?: string;
+		/** One entry per field that failed validation. */
+		errors?: Array<{
+			/** A machine-readable identifier for the failure, such as `string_too_short`. */
+			type: string;
+			/**
+			 * The path to the offending value, beginning with the part of the request it was found in, such as `["body",
+			 * "password"]`.
+			 */
+			loc: Array<string | number>;
+			/** A human-readable explanation. */
+			msg: string;
+			/** The constraint that failed, such as `min_length`. */
+			ctx?: {
+				[key: string]: unknown;
+			};
+		}>;
+	};
+	/**
+	 * An RFC 9457 problem document, sent as `application/problem+json`. Every failure takes this shape, whether the
+	 * request failed validation or a handler refused it.
+	 */
+	403: {
+		/** A machine-readable identifier for the kind of failure, such as `unauthorized`. */
+		type?: string;
+		/** A short summary of the kind of failure. */
+		title: string;
+		/** The HTTP status code, repeated for convenience. */
+		status: number;
+		/** An explanation specific to this occurrence. */
+		detail?: string;
+		/** The path of the request that failed. */
+		instance?: string;
+		/** A correlation id for the request, when one is available. */
+		trace_id?: string;
+		/** One entry per field that failed validation. */
+		errors?: Array<{
+			/** A machine-readable identifier for the failure, such as `string_too_short`. */
+			type: string;
+			/**
+			 * The path to the offending value, beginning with the part of the request it was found in, such as `["body",
+			 * "password"]`.
+			 */
+			loc: Array<string | number>;
+			/** A human-readable explanation. */
+			msg: string;
+			/** The constraint that failed, such as `min_length`. */
+			ctx?: {
+				[key: string]: unknown;
+			};
+		}>;
+	};
+	/**
+	 * An RFC 9457 problem document, sent as `application/problem+json`. Every failure takes this shape, whether the
+	 * request failed validation or a handler refused it.
+	 */
+	422: {
+		/** A machine-readable identifier for the kind of failure, such as `unauthorized`. */
+		type?: string;
+		/** A short summary of the kind of failure. */
+		title: string;
+		/** The HTTP status code, repeated for convenience. */
+		status: number;
+		/** An explanation specific to this occurrence. */
+		detail?: string;
+		/** The path of the request that failed. */
+		instance?: string;
+		/** A correlation id for the request, when one is available. */
+		trace_id?: string;
+		/** One entry per field that failed validation. */
+		errors?: Array<{
+			/** A machine-readable identifier for the failure, such as `string_too_short`. */
+			type: string;
+			/**
+			 * The path to the offending value, beginning with the part of the request it was found in, such as `["body",
+			 * "password"]`.
+			 */
+			loc: Array<string | number>;
+			/** A human-readable explanation. */
+			msg: string;
+			/** The constraint that failed, such as `min_length`. */
+			ctx?: {
+				[key: string]: unknown;
+			};
+		}>;
+	};
+	/**
+	 * An RFC 9457 problem document, sent as `application/problem+json`. Every failure takes this shape, whether the
+	 * request failed validation or a handler refused it.
+	 */
+	500: {
+		/** A machine-readable identifier for the kind of failure, such as `unauthorized`. */
+		type?: string;
+		/** A short summary of the kind of failure. */
+		title: string;
+		/** The HTTP status code, repeated for convenience. */
+		status: number;
+		/** An explanation specific to this occurrence. */
+		detail?: string;
+		/** The path of the request that failed. */
+		instance?: string;
+		/** A correlation id for the request, when one is available. */
+		trace_id?: string;
+		/** One entry per field that failed validation. */
+		errors?: Array<{
+			/** A machine-readable identifier for the failure, such as `string_too_short`. */
+			type: string;
+			/**
+			 * The path to the offending value, beginning with the part of the request it was found in, such as `["body",
+			 * "password"]`.
+			 */
+			loc: Array<string | number>;
+			/** A human-readable explanation. */
+			msg: string;
+			/** The constraint that failed, such as `min_length`. */
+			ctx?: {
+				[key: string]: unknown;
+			};
+		}>;
+	};
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
+export type DeleteAccountResponses = {
+	/**
+	 * Acknowledges a deletion that has been accepted but not completed. The erasure is a cascade across every module
+	 * driven by events, so the request cannot honestly claim it is done.
+	 */
+	202: {
+		message: string;
+	};
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
+
 export type ListCommentsData = {
 	body?: never;
 	path: {
@@ -3050,6 +3214,17 @@ export type GetSubscriptionResponses = {
 	200: Model & {
 		channelId: Uuid;
 		subscribedAt: string;
+		/**
+		 * A channel as `users` publishes it, with what a row naming the channel needs to show it and link to it. `users`
+		 * owns channels, so engagement hydrates these with one batched `GetChannels` call per page, never one per row.
+		 */
+		channel?: {
+			title: string;
+			/** The claimed handle, including its leading `@`. */
+			handle: string;
+			/** Absent when the channel has no avatar. */
+			avatarUrl?: string;
+		};
 	};
 };
 
@@ -3098,6 +3273,17 @@ export type SubscribeResponses = {
 	200: Model & {
 		channelId: Uuid;
 		subscribedAt: string;
+		/**
+		 * A channel as `users` publishes it, with what a row naming the channel needs to show it and link to it. `users`
+		 * owns channels, so engagement hydrates these with one batched `GetChannels` call per page, never one per row.
+		 */
+		channel?: {
+			title: string;
+			/** The claimed handle, including its leading `@`. */
+			handle: string;
+			/** Absent when the channel has no avatar. */
+			avatarUrl?: string;
+		};
 	};
 };
 
@@ -3186,7 +3372,17 @@ export type ListSubscriptionsErrors = {
 export type ListSubscriptionsError = ListSubscriptionsErrors[keyof ListSubscriptionsErrors];
 
 export type ListSubscriptionsResponses = {
-	/** A cursor-paginated page of subscriptions. */
+	/**
+	 * A cursor-paginated page of subscriptions, newest first, each with the `channel` it is to.
+	 *
+	 * A subscription whose channel `users` does not have is left out of the page. Usually the channel's owner deleted
+	 * their account, and the `profile.deleted` cascade removes the subscription soon after. Subscribing does not look the
+	 * channel up, though, so a subscription to a channel that never existed is left out too, and nothing removes it: it
+	 * still counts among that channel's subscribers, `GET /channels/{id}/subscription` still answers it, and only `DELETE
+	 * /channels/{id}/subscription` with the channel's identifier takes it away.
+	 *
+	 * The page can then hold fewer items than `limit`, or none, while `nextCursor` still leads on.
+	 */
 	200: {
 		/**
 		 * A viewer's subscription to a channel. Subscriptions live here rather than in `users` because a subscription is
@@ -3201,6 +3397,18 @@ export type ListSubscriptionsResponses = {
 			Model & {
 				channelId: Uuid;
 				subscribedAt: string;
+				/**
+				 * A channel as `users` publishes it, with what a row naming the channel needs to show it and link to it.
+				 * `users` owns channels, so engagement hydrates these with one batched `GetChannels` call per page, never one
+				 * per row.
+				 */
+				channel?: {
+					title: string;
+					/** The claimed handle, including its leading `@`. */
+					handle: string;
+					/** Absent when the channel has no avatar. */
+					avatarUrl?: string;
+				};
 			}
 		>;
 		/** Absent on the last page. */
@@ -3275,6 +3483,33 @@ export type ListHistoryResponses = {
 			videoId: Uuid;
 			watchedAt: string;
 			positionSeconds?: number;
+			/**
+			 * True when the video exists but the caller may not watch it, false when `video` is present, and absent when that
+			 * could not be established.
+			 */
+			unavailable?: boolean;
+			/**
+			 * The watched video, as `video` publishes it, with its channel's name and avatar from `users`, carried the way a
+			 * feed item carries them. A page is hydrated with one batched call to each provider, never one per entry.
+			 *
+			 * The channel's name, handle and avatar are absent when `users` could not be reached or no longer has the
+			 * channel.
+			 */
+			video?: {
+				title: string;
+				/** Absent when the video has no thumbnail. */
+				thumbnailUrl?: string;
+				/** Absent until the source has been probed. */
+				durationSeconds?: number;
+				/** Absent when the video has not been published. */
+				publishedAt?: string;
+				channelId?: Uuid;
+				channelTitle?: string;
+				/** The channel's handle, including its leading `@`. */
+				channelHandle?: string;
+				/** Absent when the channel has no avatar. */
+				channelAvatarUrl?: string;
+			};
 		}>;
 		/** Absent on the last page. */
 		nextCursor?: string;
@@ -4250,6 +4485,54 @@ export type ResetNotificationLevelResponses = {
 };
 
 export type ResetNotificationLevelResponse = ResetNotificationLevelResponses[keyof ResetNotificationLevelResponses];
+
+export type GetNotificationLevelData = {
+	body?: never;
+	path: {
+		id: Uuid;
+	};
+	query?: never;
+	url: '/channels/{id}/notification-subscription';
+};
+
+export type GetNotificationLevelErrors = {
+	/** A structured error response. */
+	401: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+	/** A structured error response. */
+	404: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+};
+
+export type GetNotificationLevelError = GetNotificationLevelErrors[keyof GetNotificationLevelErrors];
+
+export type GetNotificationLevelResponses = {
+	/**
+	 * A viewer's bell level for one channel. This module holds the level; the subscription relationship itself belongs to
+	 * `engagement`.
+	 */
+	200: {
+		channelId: Uuid;
+		/**
+		 * A subscriber's bell level for a channel. `personalised` filters using the same viewer signals `feed` maintains,
+		 * read through a port rather than duplicated. A subscriber at `none` is filtered out before the notification is
+		 * written, not after: the amplification is large enough that writing rows nobody will see is a real cost.
+		 */
+		level: 'all' | 'personalised' | 'none';
+	};
+};
+
+export type GetNotificationLevelResponse = GetNotificationLevelResponses[keyof GetNotificationLevelResponses];
 
 export type SetNotificationLevelData = {
 	body: {
@@ -6849,38 +7132,6 @@ export type RegisterResponses = {
 
 export type RegisterResponse = RegisterResponses[keyof RegisterResponses];
 
-export type DeleteOwnAccountData = {
-	body?: never;
-	path?: never;
-	query?: never;
-	url: '/users/me';
-};
-
-export type DeleteOwnAccountErrors = {
-	/** A structured error response. */
-	401: {
-		message: string;
-		/** Field specific validation messages, keyed by field name. */
-		fields?: {
-			[key: string]: Array<string>;
-		};
-	};
-};
-
-export type DeleteOwnAccountError = DeleteOwnAccountErrors[keyof DeleteOwnAccountErrors];
-
-export type DeleteOwnAccountResponses = {
-	/**
-	 * Acknowledges a deletion that has been accepted but not completed. The erasure is a cascade across twelve modules
-	 * driven by an event, so the request cannot honestly claim it is done.
-	 */
-	202: {
-		message: string;
-	};
-};
-
-export type DeleteOwnAccountResponse = DeleteOwnAccountResponses[keyof DeleteOwnAccountResponses];
-
 export type GetOwnProfileData = {
 	body?: never;
 	path?: never;
@@ -6916,11 +7167,13 @@ export type GetOwnProfileResponse = GetOwnProfileResponses[keyof GetOwnProfileRe
 export type UpdateOwnProfileData = {
 	/**
 	 * A partial update. Every property is optional; an omitted one is left alone, which is what distinguishes this from a
-	 * replacement.
+	 * replacement. `description` and `country` may also be `null`, which clears them.
 	 */
 	body: {
 		displayName?: string;
+		/** The profile's description; `null` clears it. */
 		description?: string;
+		/** ISO 3166-1 alpha-2 country code; `null` clears it. */
 		country?: string;
 	};
 	path?: never;
@@ -7532,6 +7785,57 @@ export type GetChannelAboutResponses = {
 };
 
 export type GetChannelAboutResponse = GetChannelAboutResponses[keyof GetChannelAboutResponses];
+
+export type GetOwnChannelData = {
+	body?: never;
+	path?: never;
+	query?: never;
+	url: '/users/me/channel';
+};
+
+export type GetOwnChannelErrors = {
+	/** A structured error response. */
+	401: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+	/** A structured error response. */
+	404: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+};
+
+export type GetOwnChannelError = GetOwnChannelErrors[keyof GetOwnChannelErrors];
+
+export type GetOwnChannelResponses = {
+	/**
+	 * A publishing identity. One-to-one with a profile today and modelled apart anyway, because one-to-many is where such
+	 * systems end up.
+	 */
+	200: TimeStampedModel & {
+		/** The claimed handle, including its leading `@`. */
+		handle: string;
+		title: string;
+		description?: string;
+		country?: string;
+		avatarUrl?: string;
+		bannerUrl?: string;
+		keywords?: Array<string>;
+		links?: Array<{
+			title: string;
+			url: string;
+		}>;
+	};
+};
+
+export type GetOwnChannelResponse = GetOwnChannelResponses[keyof GetOwnChannelResponses];
 
 export type GetChannelByHandleData = {
 	body?: never;

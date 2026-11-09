@@ -1,7 +1,7 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
-import { HTTP_CREATED, HTTP_NO_CONTENT, HTTP_OK, HTTP_UNAVAILABLE } from '@/api/testing/http';
+import { HTTP_CREATED, HTTP_FORBIDDEN, HTTP_NO_CONTENT, HTTP_OK, HTTP_UNAVAILABLE } from '@/api/testing/http';
 import type { Answer } from '@/api/testing/stub-fetch';
 import { choose, pressButton, tryAgain } from '@/components/testing';
 import { fakeTimeouts, untilStopped } from '@/composables/testing';
@@ -75,9 +75,7 @@ describe('upload page, making the draft', () => {
 		await expect(sentBodies()).resolves.toStrictEqual([
 			{ title: 'clip', filename: 'clip.mkv', sizeBytes: 1, ageRestricted: false },
 		]);
-		expect(wrapper.get('[role="alert"]').text()).toBe(
-			'The video could not be created. Check your connection and try again.',
-		);
+		expect(wrapper.get('[role="alert"]').text()).toBe('The video could not be created. Try again in a moment.');
 	});
 
 	it('asks for every URL, and sends the file whole, when the session lays out nothing', async () => {
@@ -190,6 +188,29 @@ describe('upload page, when an upload stops', () => {
 			`DELETE ${UPLOAD_PATH}`,
 		);
 		expect(said(wrapper)).toContain('Upload cancelled. The draft stays in your studio.');
+	});
+});
+
+describe('upload page, refused by Streamy', () => {
+	it('says so, and stays on the page to try again, when Streamy refuses the draft', async () => {
+		const { wrapper, router } = await mountUpload({ '/videos': [[HTTP_FORBIDDEN, { message: 'No channel.' }]] });
+		await startUpload(wrapper);
+
+		expect(wrapper.get('[role="alert"]').text()).toBe('The video could not be created. Try again in a moment.');
+		expect(router.currentRoute.value.fullPath).toBe('/studio/upload');
+		expect(wrapper.find('form').exists()).toBe(true);
+	});
+
+	it('stops, sending no part, and stays on the page when Streamy refuses the upload its parts', async () => {
+		const { wrapper, router } = await mountUpload({
+			'/videos': [[HTTP_CREATED, { video: DRAFT, upload: BARE_SESSION }]],
+			[`${UPLOAD_PATH}/parts`]: [[HTTP_FORBIDDEN, { message: 'Not yours.' }]],
+		});
+		await startUpload(wrapper);
+
+		expect(wrapper.get('[role="alert"]').text()).toContain('The upload stopped.');
+		expect(putPart).not.toHaveBeenCalled();
+		expect(router.currentRoute.value.fullPath).toBe('/studio/upload');
 	});
 });
 

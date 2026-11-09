@@ -1,29 +1,42 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue';
+import { computed, shallowRef, watch } from 'vue';
 
 import { useApi } from '@/api/plugin';
+import type { ChannelSummary } from '@/api/types';
 import ChannelName from '@/components/ChannelName.vue';
-import { useChannel } from '@/composables/use-channel';
+import { useBellLevel } from '@/composables/use-bell-level';
+import { useListedChannel } from '@/composables/use-channel';
 import { failureMessage, useSubmission } from '@/composables/use-form';
-import { BELL_LEVELS, type BellLevel } from '@/lib/notifications';
+import type { DeepReadonly } from '@/lib/deep-readonly';
+import { BELL_LEVELS, type BellLevel, type ChannelLevel, followDefaultLabel } from '@/lib/notifications';
 
-const { channelId } = defineProps<{ channelId: string }>();
-
-/** What the viewer chose here; "default" hands the channel back to their default level. */
-type Choice = BellLevel | 'default';
+const { channelId, channel, defaultLevel } = defineProps<{
+	channelId: string;
+	/** The channel as the subscription described it: without it, the row looks it up. */
+	channel?: DeepReadonly<ChannelSummary> | undefined;
+	/** The viewer's default level, as the settings page has it, for "Your default" to name; unknown until it loads. */
+	defaultLevel?: BellLevel | undefined;
+}>();
 
 const api = useApi();
-const { state } = useChannel(() => channelId);
-const channel = computed(() => (state.value.status === 'ready' ? state.value.data : undefined));
-const title = computed(() => channel.value?.title ?? 'A channel you subscribe to');
+const { state } = useListedChannel(
+	() => channelId,
+	() => channel,
+);
+const named = computed(() => (state.value.status === 'ready' ? state.value.data : undefined));
+const title = computed(() => named.value?.title ?? 'A channel you subscribe to');
 
-/*
- * TODO(franco-grobler/streamy-backend#14): the API sets a channel's level and resets it, but cannot say what it is: the
- * choice starts unmade, and says what was chosen here once it is saved.
- */
-const choice = shallowRef<Choice | ''>('');
+/** What the viewer chose here; "default" hands the channel back to their default level. */
+const choice = shallowRef<ChannelLevel | ''>('');
+const { state: ownLevel } = useBellLevel(() => channelId);
+// The choice starts at the channel's level once that arrives, unless the viewer chose one before it did.
+watch(ownLevel, (read) => {
+	if (read.status === 'ready' && choice.value === '') {
+		choice.value = read.data;
+	}
+});
 /** The choice the last answer was about: "Saved." or the problem says nothing of any other. */
-const answered = shallowRef<Choice>();
+const answered = shallowRef<ChannelLevel>();
 const saved = shallowRef(false);
 const current = computed(() => answered.value !== undefined && answered.value === choice.value);
 
@@ -51,12 +64,12 @@ const { pending, problem, submit } = useSubmission(
 
 <template>
 	<div class="channel-bell gutter-row">
-		<img v-if="channel?.avatarUrl" class="avatar" :src="channel.avatarUrl" alt="" loading="lazy" />
+		<img v-if="named?.avatarUrl" class="avatar" :src="named.avatarUrl" alt="" loading="lazy" />
 		<form class="cluster settings" @submit.prevent="submit">
 			<p :id="`bell-${channelId}`" class="name"><ChannelName :channel-id="channelId" :title="title" /></p>
 			<select v-model="choice" class="field" :aria-label="`Notifications from ${title}`">
 				<option value="" disabled>Choose…</option>
-				<option value="default">Your default</option>
+				<option value="default">{{ followDefaultLabel(defaultLevel) }}</option>
 				<option v-for="level in BELL_LEVELS" :key="level.value" :value="level.value">{{ level.label }}</option>
 			</select>
 			<!-- One Save per channel: each is described by its channel's name. -->
@@ -65,6 +78,7 @@ const { pending, problem, submit } = useSubmission(
 			</button>
 			<p v-if="current && saved" class="secondary" role="status">Saved.</p>
 			<p v-else-if="current && problem" role="alert">{{ problem }}</p>
+			<p v-else-if="choice === '' && ownLevel.status === 'error'" class="secondary">Its level couldn't be loaded.</p>
 		</form>
 	</div>
 </template>

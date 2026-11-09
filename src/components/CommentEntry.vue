@@ -17,7 +17,7 @@ const emit = defineEmits<{
 }>();
 
 const api = useApi();
-const own = useOwnComments();
+const ownChannelId = useOwnComments();
 
 /** The comment as the viewer last left it, edited or deleted, over the one given. */
 const changed = shallowRef<Comment>();
@@ -67,7 +67,7 @@ const onSaved = async (saved: Comment): Promise<void> => {
 			<CommentActions
 				ref="actions"
 				:comment="shown"
-				:own="own.has(shown.authorChannelId)"
+				:own="shown.authorChannelId === ownChannelId"
 				@reply="emit('reply')"
 				@edit="startEditing"
 				@deleted="changed = { ...shown, state: 'deleted' }"

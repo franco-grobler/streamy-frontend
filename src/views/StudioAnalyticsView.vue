@@ -21,11 +21,7 @@ const { state, reload } = useOwnChannel();
 	<section v-else class="analytics" aria-labelledby="analytics-title">
 		<RouterLink class="secondary" :to="{ name: RouteName.Studio }">Back to the studio</RouterLink>
 		<h1 id="analytics-title">Analytics</h1>
-		<ChannelReports
-			v-if="state.status === 'ready' && state.data.channel"
-			:channel-id="state.data.channel.id"
-			:days="days"
-		/>
+		<ChannelReports v-if="state.status === 'ready' && state.data" :channel-id="state.data.id" :days="days" />
 		<p v-else-if="state.status === 'loading'" role="status">Loading your channel…</p>
 		<NoOwnChannel v-else />
 	</section>

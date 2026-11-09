@@ -3,7 +3,6 @@ import { useId } from 'vue';
 
 import LoadFailure from '@/components/LoadFailure.vue';
 import { useHeldAsync } from '@/composables/use-held-async';
-import { useOwnerOnly } from '@/composables/use-owner-only';
 import { useRefreshWhileInView } from '@/composables/use-refresh-while-in-view';
 import { formatClock } from '@/lib/format';
 
@@ -31,9 +30,7 @@ defineSlots<{
 }>();
 
 const titleId = useId();
-// Every report is its channel's owner's alone: a 403 means this browser has the wrong channel down as the viewer's.
-const ownerOnly = useOwnerOnly();
-const { state, held, heldAt, refreshFailed, reload, refresh } = useHeldAsync(async () => ownerOnly(load), reloadOn);
+const { state, held, heldAt, refreshFailed, reload, refresh } = useHeldAsync(load, reloadOn);
 if (refreshEvery !== undefined) {
 	useRefreshWhileInView(() => {
 		void refresh();
