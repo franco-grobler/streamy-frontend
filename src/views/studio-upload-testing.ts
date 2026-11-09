@@ -71,6 +71,7 @@ export const DRAFT = {
 	title: 'Night swim',
 	status: 'uploading',
 	visibility: 'private',
+	ageRestricted: false,
 };
 export const CREATED: Answer = [HTTP_CREATED, { video: DRAFT, upload: session() }];
 export const COMPLETED: Answer = [

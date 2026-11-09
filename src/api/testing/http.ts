@@ -1,4 +1,4 @@
-import { HTTP_OK, HTTP_UNAVAILABLE } from '@/api/http-status';
+import { HTTP_FORBIDDEN, HTTP_OK, HTTP_UNAVAILABLE } from '@/api/http-status';
 import type { Answer } from '@/api/testing/stub-fetch';
 
 /* Tests answer with the app's own statuses. */
@@ -17,6 +17,17 @@ export {
 
 /** The answer of an API that is down for a moment. */
 export const UNAVAILABLE: Answer = [HTTP_UNAVAILABLE, { message: 'Try again later.' }];
+
+/** The API refusing a video that restricted mode hides from the viewer, as its problem document says it. */
+export const AGE_RESTRICTED: Answer = [
+	HTTP_FORBIDDEN,
+	{
+		type: 'age_restricted',
+		title: 'Age-restricted video',
+		status: HTTP_FORBIDDEN,
+		detail: 'video is age-restricted, and restricted mode applies to this viewer',
+	},
+];
 
 /** A list the API answers with: `items`, one page of them. */
 export const listing = (...items: readonly unknown[]): Answer => [HTTP_OK, { items }];

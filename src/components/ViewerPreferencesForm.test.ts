@@ -54,17 +54,30 @@ describe('viewer preferences', () => {
 		expect(valueOf(wrapper, 'defaultPlaybackRate')).toBe('1.1');
 	});
 
-	it('say nothing uses them yet', async () => {
-		const { wrapper } = await mountForm(viewerPreferences());
-		expect(wrapper.text()).toContain(
-			"nothing uses them yet: for now they don't change what you see or how videos play.",
-		);
-	});
-
 	it('fall back to the hint while the region is not two letters', async () => {
 		const { wrapper } = await mountForm(viewerPreferences());
 		await wrapper.get('[name="region"]').setValue('Z');
 		expect(wrapper.text()).toContain('Two letters, such as GB or ZA: what is trending where.');
+	});
+});
+
+describe('viewer preferences, restricted mode', () => {
+	it('say restricted mode applies at once, and nothing uses the rest yet', async () => {
+		const { wrapper } = await mountForm(viewerPreferences());
+		expect(wrapper.get('form > p.secondary').text()).toBe(
+			"Restricted mode applies as soon as it is saved. The rest are saved with your account, but nothing uses them yet: for now they don't change what you see or how videos play.",
+		);
+	});
+
+	it('say what restricted mode hides, beside it', async () => {
+		const { wrapper } = await mountForm(viewerPreferences());
+		const setting = wrapper
+			.findAll('label')
+			.find((label) => label.find('[name="restrictedMode"]').exists())
+			?.text();
+
+		expect(setting).toContain('Hides videos their creators marked age-restricted');
+		expect(setting).toContain('In your own playlists they show as unavailable');
 	});
 });
 

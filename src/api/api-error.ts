@@ -20,7 +20,7 @@ export class ApiError<TBody = unknown> extends Error {
 /** A check that an error is the API answering with `status`. */
 const answered =
 	(status: number) =>
-	(error: unknown): boolean =>
+	(error: unknown): error is ApiError =>
 		error instanceof ApiError && error.status === status;
 
 /** Whether `error` is the API answering that there is no such thing, or none the caller may see. */
@@ -34,6 +34,20 @@ export const isForbidden = answered(HTTP_FORBIDDEN);
 
 /** Whether `error` is the API refusing a request that clashes with what exists, such as a username already taken. */
 export const isConflict = answered(HTTP_CONFLICT);
+
+/** The kind of failure an RFC 9457 problem document, the body the API answers a failure with, says it is. */
+const PROBLEM = z.object({ type: z.string() });
+
+/** The `type` of the problem document an API error carries: none for a body that is not one, such as plain text. */
+const problemType = (error: Readonly<ApiError>): string | undefined => PROBLEM.safeParse(error.body).data?.type;
+
+/**
+ * Whether `error` is the API refusing to show a video because it is age-restricted and restricted mode hides it from
+ * the viewer: a 403 carrying its problem document of type `age_restricted`. Restricted mode applies when it is on in
+ * their preferences, or when the API could not check whether it is.
+ */
+export const isAgeRestricted = (error: unknown): boolean =>
+	isForbidden(error) && problemType(error) === 'age_restricted';
 
 /** The body of an API error that names the fields at fault: `{ message, fields: { username: ['…'] } }`. */
 const MESSAGES = z.array(z.string());

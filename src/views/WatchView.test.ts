@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { channel, video, videoStats } from '@/api/testing/fixtures';
-import { HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
+import { AGE_RESTRICTED, HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Routes } from '@/api/testing/stub-fetch';
 import { failureHeading, tryAgain, WATCH_PAGE_PARTS } from '@/components/testing';
 import VideoPlayer from '@/components/VideoPlayer.vue';
@@ -116,6 +116,17 @@ describe('watch page, when a request fails', () => {
 
 		expect(wrapper.get('h1').text()).toBe("This video isn't available");
 		expect(wrapper.get('a').attributes('href')).toBe('/');
+	});
+
+	it('says an age-restricted video is hidden by restricted mode, and leads to the setting', async () => {
+		const { wrapper } = await mountWatch({ [VIDEO_PATH]: [AGE_RESTRICTED] });
+
+		expect([wrapper.get('h1').text(), wrapper.get('h1 + p').text()]).toStrictEqual([
+			'This video is age-restricted',
+			'Restricted mode hides age-restricted videos from you.',
+		]);
+		expect(wrapper.get('a').attributes('href')).toBe('/settings/account');
+		expect(wrapper.find('[role="alert"]').exists()).toBe(false);
 	});
 
 	it('reports any other failure, and loads again on "Try again"', async () => {

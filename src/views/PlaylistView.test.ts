@@ -9,7 +9,7 @@ import {
 	playlistVideoId,
 	playlistVideoRoutes,
 } from '@/api/testing/fixtures';
-import { HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
+import { AGE_RESTRICTED, HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { type MountedWithApi, mountWithApi } from '@/api/testing/mount-with-api';
 import { stubApi } from '@/api/testing/stub-api';
 import { type Answer, paramsOf, type Routes } from '@/api/testing/stub-fetch';
@@ -106,6 +106,11 @@ describe('playlist page items', () => {
 	it.each([
 		['missing', NO_SUCH_VIDEO, 'This video is unavailable.'],
 		['failing', UNAVAILABLE, 'This video could not be loaded.'],
+		[
+			'hidden by restricted mode',
+			AGE_RESTRICTED,
+			'This video is age-restricted, and restricted mode hides it from you.',
+		],
 	])('says so of a video %s when it is asked for', async (_case, videoAnswer, message) => {
 		const { wrapper } = await mountPlaylist({
 			[PLAYLIST_PATH]: [playlistAnswer(1)],

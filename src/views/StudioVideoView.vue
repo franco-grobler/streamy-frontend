@@ -29,6 +29,7 @@ const { state, reload, video, save } = useStudioVideo(() => id);
 			<p class="facts secondary">
 				<span class="lead">{{ STATUS_LABELS[video.status] }}</span>
 				<span>{{ VISIBILITY_LABELS[video.visibility] }}</span>
+				<span v-if="video.ageRestricted">Age-restricted</span>
 			</p>
 			<RouterLink :to="{ name: RouteName.StudioVideoAnalytics, params: { id: video.id } }"
 				>See its analytics</RouterLink

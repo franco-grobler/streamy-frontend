@@ -16,6 +16,8 @@ export interface NewUpload {
 	readonly file: Readonly<File>;
 	readonly title: string;
 	readonly categoryId?: string | undefined;
+	/** Whether it is marked age-restricted, hidden from viewers in restricted mode. */
+	readonly ageRestricted: boolean;
 }
 
 /** An upload session, as the API lays it out. */
@@ -110,7 +112,7 @@ class VideoUploader implements VideoUpload {
 		};
 	}
 
-	public readonly start = async ({ file, title, categoryId }: NewUpload): Promise<void> => {
+	public readonly start = async ({ file, title, categoryId, ageRestricted }: NewUpload): Promise<void> => {
 		// One draft per press: a second press (or Enter twice) while the first is being created would make another.
 		if (this.status.value !== 'choosing') {
 			return;
@@ -125,6 +127,7 @@ class VideoUploader implements VideoUpload {
 					sizeBytes: file.size,
 					...(file.type === '' ? {} : { contentType: file.type }),
 					...(categoryId === undefined ? {} : { categoryId }),
+					ageRestricted,
 				}),
 			);
 			keepPendingUpload(video.id, upload.id, file);

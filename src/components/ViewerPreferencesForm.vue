@@ -3,6 +3,7 @@ import { computed, shallowRef } from 'vue';
 
 import { useApi } from '@/api/plugin';
 import type { ViewerPreferences } from '@/api/types';
+import HintedCheck from '@/components/HintedCheck.vue';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
 import { useSavingForm } from '@/composables/use-form';
@@ -65,10 +66,10 @@ const { pending, problem, submit, fields, saved } = useSavingForm('Your preferen
 
 <template>
 	<SubmitForm label="Save preferences" busy-label="Saving…" :pending="pending" :problem="problem" @submit="submit">
-		<!-- TODO(franco-grobler/streamy-frontend#66): the player, and the API for restricted mode, don't use these yet. -->
+		<!-- TODO(franco-grobler/streamy-frontend#66): the player doesn't use these yet. -->
 		<p class="secondary">
-			These are saved with your account, but nothing uses them yet: for now they don't change what you see or how videos
-			play.
+			Restricted mode applies as soon as it is saved. The rest are saved with your account, but nothing uses them yet:
+			for now they don't change what you see or how videos play.
 		</p>
 		<TextField
 			v-model="language"
@@ -84,9 +85,12 @@ const { pending, problem, submit, fields, saved } = useSavingForm('Your preferen
 			:input="PREFERENCE_FIELDS.region"
 			:errors="fields['region']"
 		/>
-		<label class="check"
-			><input v-model="restrictedMode" type="checkbox" name="restrictedMode" /> Restricted mode</label
-		>
+		<HintedCheck
+			v-model="restrictedMode"
+			name="restrictedMode"
+			label="Restricted mode"
+			hint="Hides videos their creators marked age-restricted: from search, your feeds, related videos, channels and other people's playlists, and from new-upload notifications. In your own playlists they show as unavailable, and none of them opens. Your own videos are never hidden from you."
+		/>
 		<label class="check"
 			><input v-model="autoplay" type="checkbox" name="autoplay" /> Play the next video by itself</label
 		>
