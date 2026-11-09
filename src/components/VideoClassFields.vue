@@ -1,3 +1,14 @@
+<script lang="ts">
+/** The class chosen here, as createVideo and updateVideo take it: the category, unless none is, and the age box. */
+export const videoClass = (
+	categoryId: string,
+	ageRestricted: boolean,
+): { readonly categoryId?: string; readonly ageRestricted: boolean } => ({
+	...(categoryId === '' ? {} : { categoryId }),
+	ageRestricted,
+});
+</script>
+
 <script setup lang="ts">
 import CategorySelect from '@/components/CategorySelect.vue';
 import HintedCheck from '@/components/HintedCheck.vue';

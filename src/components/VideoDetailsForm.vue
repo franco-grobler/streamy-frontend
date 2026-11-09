@@ -5,7 +5,7 @@ import { checkVideoDetails, type VideoField } from '@/api/credentials';
 import { useApi } from '@/api/plugin';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
-import VideoClassFields from '@/components/VideoClassFields.vue';
+import VideoClassFields, { videoClass } from '@/components/VideoClassFields.vue';
 import { useSavingForm } from '@/composables/use-form';
 import type { VideoEditorEmits, VideoEditorProps } from '@/composables/use-studio-video';
 import { VIDEO_FIELDS } from '@/lib/fields';
@@ -37,8 +37,7 @@ const { pending, problem, submit, fields, saved } = useSavingForm(
 		const updated = await api.video.updateVideo(video.id, {
 			...typed(),
 			tags: parseTags(tags.value),
-			...(categoryId.value === '' ? {} : { categoryId: categoryId.value }),
-			ageRestricted: ageRestricted.value,
+			...videoClass(categoryId.value, ageRestricted.value),
 		});
 		emit('saved', updated);
 	},

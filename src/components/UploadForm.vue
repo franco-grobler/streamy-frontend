@@ -4,7 +4,7 @@ import { shallowRef, useId, useTemplateRef } from 'vue';
 import { checkNewVideo, type VideoField } from '@/api/credentials';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
-import VideoClassFields from '@/components/VideoClassFields.vue';
+import VideoClassFields, { videoClass } from '@/components/VideoClassFields.vue';
 import { useFieldErrors } from '@/composables/use-form';
 import type { NewUpload } from '@/composables/use-video-upload';
 import { VIDEO_FIELDS } from '@/lib/fields';
@@ -56,8 +56,7 @@ const upload = (): void => {
 		emit('upload', {
 			file: file.value,
 			...details,
-			...(categoryId.value === '' ? {} : { categoryId: categoryId.value }),
-			ageRestricted: ageRestricted.value,
+			...videoClass(categoryId.value, ageRestricted.value),
 		});
 	}
 };
