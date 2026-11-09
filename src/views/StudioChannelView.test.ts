@@ -118,34 +118,56 @@ const AVATAR = new File(['png'], 'me.png', { type: 'image/png' });
 const BANNER = new File(['webp'], 'sea.webp', { type: 'image/webp' });
 const target = (kind: string): Answer => storageTarget(`branding/${kind}`);
 
-/** Chooses `avatar` and `banner`, and saves them. */
-const saveImages = async (wrapper: VueWrapper, avatar: File, banner?: File): Promise<void> => {
-	await choose(wrapper, 'input[name="avatar"]', avatar);
-	await choose(wrapper, 'input[name="banner"]', ...(banner === undefined ? [] : [banner]));
+type Images = Readonly<Partial<Record<'avatar' | 'banner', File>>>;
+
+/** Chooses the images given, by kind, leaving the other field as it is, and saves them. */
+const saveImages = async (wrapper: VueWrapper, images: Images): Promise<void> => {
+	await Promise.all(
+		Object.entries(images).map(async ([kind, file]: readonly [string, File]) =>
+			choose(wrapper, `input[name="${kind}"]`, file),
+		),
+	);
 	await wrapper.findAll('form').at(-1)?.trigger('submit');
 	await flushPromises();
 };
 
+const BOTH: Images = { avatar: AVATAR, banner: BANNER };
+const AVATAR_UPLOAD = { kind: 'avatar', contentType: 'image/png', sizeBytes: AVATAR.size } as const;
+const BANNER_UPLOAD = { kind: 'banner', contentType: 'image/webp', sizeBytes: BANNER.size } as const;
+/** The channel as the API answers once its images are replaced. */
+const BRANDED = {
+	...CHANNEL,
+	avatarUrl: 'https://cdn.streamy.test/new-avatar.png',
+	bannerUrl: 'https://cdn.streamy.test/banner.webp',
+};
+
+/** Where the images the page shows come from: the banner's, then the avatar's. */
+const shownImages = (wrapper: VueWrapper): readonly (string | undefined)[] =>
+	wrapper.findAll('img').map((image) => image.attributes('src'));
+
+/**
+ * The channel settings page once `images` are chosen and saved: the API hands out somewhere in storage for each image
+ * from `targets` in turn, then answers with `branded`, the channel with its new images.
+ */
+const brand = async (images: Images, targets: readonly Answer[], branded: unknown): Promise<MountedWithSession> => {
+	const mounted = await mountPage([LOADED], {
+		[`${BRANDING_PATH}/uploads`]: targets,
+		[BRANDING_PATH]: [[HTTP_OK, branded]],
+	});
+	await saveImages(mounted.wrapper, images);
+	return mounted;
+};
+
 describe('channel settings, the avatar and banner', () => {
 	it("sends both images to storage, then makes them the channel's", async () => {
-		const branded = {
-			...CHANNEL,
-			avatarUrl: 'https://cdn.streamy.test/new-avatar.png',
-			bannerUrl: 'https://cdn.streamy.test/banner.webp',
-		};
-		const { wrapper, sentBodies } = await mountPage([LOADED], {
-			[`${BRANDING_PATH}/uploads`]: [target('avatar'), target('banner')],
-			[BRANDING_PATH]: [[HTTP_OK, branded]],
-		});
-		await saveImages(wrapper, AVATAR, BANNER);
+		const { wrapper, sentBodies } = await brand(BOTH, [target('avatar'), target('banner')], BRANDED);
 
 		await expect(sentBodies()).resolves.toStrictEqual([
-			{ kind: 'avatar', contentType: 'image/png', sizeBytes: AVATAR.size },
-			{ kind: 'banner', contentType: 'image/webp', sizeBytes: BANNER.size },
+			AVATAR_UPLOAD,
+			BANNER_UPLOAD,
 			{ avatarKey: 'branding/avatar', bannerKey: 'branding/banner' },
 		]);
-		expect(wrapper.get('img.avatar').attributes('src')).toBe(branded.avatarUrl);
-		expect(wrapper.get('img.banner').attributes('src')).toBe(branded.bannerUrl);
+		expect(shownImages(wrapper)).toStrictEqual([BRANDED.bannerUrl, BRANDED.avatarUrl]);
 		// The form no longer holds the images it saved.
 		expect(
 			['avatar', 'banner'].map((name) => wrapper.get<HTMLInputElement>(`[name="${name}"]`).element.files),
@@ -157,7 +179,7 @@ describe('channel settings, the avatar and banner', () => {
 		['an avatar over 6 MB', new File([new Uint8Array(6_291_457)], 'me.png', { type: 'image/png' })],
 	])('turns down %s', async (_case, avatar) => {
 		const { wrapper } = await mountPage([LOADED], { [`${BRANDING_PATH}/uploads`]: [target('banner')] });
-		await saveImages(wrapper, avatar, BANNER);
+		await saveImages(wrapper, { avatar, banner: BANNER });
 
 		expect(formProblem(wrapper)).toBe(
 			'An avatar is a JPEG, PNG or WebP image of at most 6 MB; a banner, of at most 10 MB.',
@@ -165,11 +187,39 @@ describe('channel settings, the avatar and banner', () => {
 	});
 });
 
-describe('channel settings, when the images cannot be saved', () => {
-	it('sends nothing without both images', async () => {
-		const { wrapper, sentRequests } = await mountPage([LOADED]);
-		await saveImages(wrapper, AVATAR);
+describe('channel settings, one image alone', () => {
+	it.each([
+		{
+			kind: 'avatar',
+			images: { avatar: AVATAR },
+			upload: AVATAR_UPLOAD,
+			keys: { avatarKey: 'branding/avatar' },
+			// The channel has no banner, and still has none.
+			shown: [BRANDED.avatarUrl],
+		},
+		{
+			kind: 'banner',
+			images: { banner: BANNER },
+			upload: BANNER_UPLOAD,
+			keys: { bannerKey: 'branding/banner' },
+			// The avatar it had stays.
+			shown: [BRANDED.bannerUrl, CHANNEL.avatarUrl],
+		},
+	] as const)('replaces the $kind alone, sending only that image', async ({ kind, images, upload, keys, shown }) => {
+		const branded = { ...CHANNEL, [`${kind}Url`]: BRANDED[`${kind}Url`] };
+		const { wrapper, sentBodies } = await brand(images, [target(kind)], branded);
 
+		await expect(sentBodies()).resolves.toStrictEqual([upload, keys]);
+		expect(shownImages(wrapper)).toStrictEqual(shown);
+	});
+});
+
+describe('channel settings, when the images cannot be saved', () => {
+	it('asks for an image, sending nothing, when none is chosen', async () => {
+		const { wrapper, sentRequests } = await mountPage([LOADED]);
+		await saveImages(wrapper, {});
+
+		expect(formProblem(wrapper)).toBe('Choose an avatar, a banner or both.');
 		expect(sentRequests()).toHaveLength(2);
 	});
 
@@ -177,7 +227,7 @@ describe('channel settings, when the images cannot be saved', () => {
 		const { wrapper } = await mountPage([LOADED], {
 			[`${BRANDING_PATH}/uploads`]: [UNAVAILABLE, UNAVAILABLE],
 		});
-		await saveImages(wrapper, AVATAR, BANNER);
+		await saveImages(wrapper, BOTH);
 
 		expect(formProblem(wrapper)).toBe('The images could not be saved. Try again in a moment.');
 	});
@@ -191,7 +241,7 @@ describe('channel settings, when the images cannot be saved', () => {
 			],
 		});
 
-		await expect(replacedAfter(router, async () => saveImages(wrapper, AVATAR, BANNER))).resolves.toStrictEqual([
+		await expect(replacedAfter(router, async () => saveImages(wrapper, BOTH))).resolves.toStrictEqual([
 			{ name: RouteName.Studio },
 		]);
 	});
