@@ -1,111 +1,51 @@
-import { effectScope, inject, type InjectionKey, provide, shallowRef, watch } from 'vue';
+import { computed, inject, type InjectionKey, provide, type Ref } from 'vue';
 
-import { useApi } from '@/api/plugin';
-import { readSubscribedChannels, type SubscribedChannels, type SubscriptionCalls } from '@/lib/subscriptions';
-import { useSession } from '@/session/plugin';
-import type { Session } from '@/session/session';
+import { isNoSuch } from '@/api/api-error';
+import type { EngagementApi } from '@/api/domains/engagement-api.gen';
+import { useViewerAsync } from '@/composables/use-viewer-async';
 
-/** Whether the viewer subscribes to a channel: yes, no, `unknown` when that can't be told, or undefined until read. */
+/** Whether the viewer subscribes to a channel: yes, no, `unknown` when that can't be told, or undefined until asked. */
 export type Subscribed = boolean | 'unknown' | undefined;
 
-export interface Subscriptions {
-	readonly subscribedTo: (channelId: string) => Subscribed;
-	/** Takes in a change the viewer made, so every button for that channel shows it. */
-	readonly record: (channelId: string, subscribed: boolean) => void;
-}
-
-/** What is known: the channels read, `failed` when they could not be, or nothing yet. */
-type Known = SubscribedChannels | 'failed' | undefined;
-
-const stores = new WeakMap<Session, Subscriptions & { readonly retryIfFailed: () => void }>();
-
-/** Whether `known` says the viewer subscribes to `channelId`. */
-const lookUp = (known: Known, channelId: string): Subscribed => {
-	if (typeof known !== 'object') {
-		// Not read yet, it isn't known; a read that failed can't tell.
-		return known === 'failed' ? 'unknown' : known;
-	}
-	if (known.channelIds.has(channelId)) {
-		return true;
-	}
-	return known.complete ? false : 'unknown';
-};
-
-/** The viewer's subscribed channels, or `failed` when they could not be read. */
-const readOrFail = async (calls: SubscriptionCalls): Promise<SubscribedChannels | 'failed'> => {
+/**
+ * Whether the viewer subscribes to `channelId`: the API answers with the subscription, or a 404 naming the subscription
+ * when there is none. Any other 404 (a gateway's, say) can't tell, and is thrown as any other failure.
+ */
+const askSubscribed = async (calls: Pick<EngagementApi, 'getSubscription'>, channelId: string): Promise<boolean> => {
 	try {
-		return await readSubscribedChannels(calls);
-	} catch {
-		return 'failed';
-	}
-};
-
-/** The viewer's subscriptions for `session`, read again whenever they sign in or out. */
-const createStore = (
-	session: Session,
-	calls: SubscriptionCalls,
-): Subscriptions & { readonly retryIfFailed: () => void } => {
-	const known = shallowRef<Known>();
-	/** What the viewer changed since the read, which outranks it. */
-	const changed = shallowRef<ReadonlyMap<string, boolean>>(new Map());
-	/** The read under way: one that a newer read has overtaken (signing in or out meanwhile) is dropped. */
-	const latest: { reading?: Promise<Known> } = {};
-	const readNow = async (): Promise<Known> => {
-		await session.ready;
-		return session.signedIn.value ? readOrFail(calls) : { channelIds: new Set<string>(), complete: true };
-	};
-	const read = async (): Promise<void> => {
-		known.value = undefined;
-		changed.value = new Map();
-		const reading = readNow();
-		latest.reading = reading;
-		const channels = await reading;
-		if (reading === latest.reading) {
-			known.value = channels;
+		await calls.getSubscription(channelId);
+		return true;
+	} catch (error) {
+		if (isNoSuch(error, 'subscription')) {
+			return false;
 		}
-	};
-	// The store outlives any one component: it belongs to the session.
-	effectScope(true).run(() => {
-		watch(
-			session.signedIn,
-			() => {
-				void read();
-			},
-			{ immediate: true },
-		);
-	});
-	return {
-		subscribedTo: (channelId) => changed.value.get(channelId) ?? lookUp(known.value, channelId),
-		record: (channelId, subscribed) => {
-			changed.value = new Map(changed.value).set(channelId, subscribed);
-		},
-		retryIfFailed: () => {
-			if (known.value === 'failed') {
-				void read();
-			}
-		},
-	};
+		throw error;
+	}
 };
 
 /**
- * The viewer's subscriptions, read once for the session and shared by every subscribe button, so a page of bylines
- * makes one read rather than one each. A read that failed is tried again when the next page asks.
+ * Whether the viewer subscribes to the channel `channelId()` names, asked of the API about that one channel, and asked
+ * again when they sign in or out. Signed out, they subscribe to nothing, and nothing is asked.
+ *
+ * Each caller asks once: a page listing many channels with a subscribe button each (search results, recommendations)
+ * would make a request per row, so it should say what it knows instead, as the subscriptions page does with
+ * provideAllSubscribed.
  */
-export const useSubscriptions = (): Subscriptions => {
-	const session = useSession();
-	const existing = stores.get(session);
-	if (existing !== undefined) {
-		existing.retryIfFailed();
-		return existing;
-	}
-	const store = createStore(session, useApi().engagement);
-	stores.set(session, store);
-	return store;
+export const useSubscribed = (channelId: () => string): Readonly<Ref<Subscribed>> => {
+	const { state } = useViewerAsync(async (api) => askSubscribed(api.engagement, channelId()), channelId);
+	return computed(() => {
+		if (state.value.status === 'ready') {
+			// Signed out, nothing was asked: they subscribe to nothing.
+			return state.value.data ?? false;
+		}
+		// Until the answer comes, it isn't known; an ask that failed can't tell.
+		return state.value.status === 'error' ? 'unknown' : undefined;
+	});
 };
 
 const ALL_SUBSCRIBED: InjectionKey<boolean> = Symbol('every channel shown is subscribed to');
 
-/** For a page that lists only channels the viewer subscribes to: its subscribe buttons know so, and read nothing. */
+/** For a page that lists only channels the viewer subscribes to: its subscribe buttons know so, and ask nothing. */
 export const provideAllSubscribed = (): void => {
 	provide(ALL_SUBSCRIBED, true);
 };
