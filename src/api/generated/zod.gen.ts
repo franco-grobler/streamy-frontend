@@ -1904,6 +1904,23 @@ export const zListHistoryResponse = z.object({
 			videoId: zUuid,
 			watchedAt: z.iso.datetime(),
 			positionSeconds: z.number().gte(0).optional(),
+			unavailable: z.boolean().optional(),
+			video: z
+				.object({
+					title: z.string(),
+					thumbnailUrl: z.url().optional(),
+					durationSeconds: z
+						.int()
+						.gte(1)
+						.max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+						.optional(),
+					publishedAt: z.iso.datetime().optional(),
+					channelId: zUuid.optional(),
+					channelTitle: z.string().optional(),
+					channelHandle: z.string().optional(),
+					channelAvatarUrl: z.url().optional(),
+				})
+				.optional(),
 		}),
 	),
 	nextCursor: z.string().optional(),

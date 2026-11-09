@@ -3275,6 +3275,33 @@ export type ListHistoryResponses = {
 			videoId: Uuid;
 			watchedAt: string;
 			positionSeconds?: number;
+			/**
+			 * True when the video exists but the caller may not watch it, false when `video` is present, and absent when that
+			 * could not be established.
+			 */
+			unavailable?: boolean;
+			/**
+			 * The watched video, as `video` publishes it, with its channel's name and avatar from `users`, carried the way a
+			 * feed item carries them. A page is hydrated with one batched call to each provider, never one per entry.
+			 *
+			 * The channel's name, handle and avatar are absent when `users` could not be reached or no longer has the
+			 * channel.
+			 */
+			video?: {
+				title: string;
+				/** Absent when the video has no thumbnail. */
+				thumbnailUrl?: string;
+				/** Absent until the source has been probed. */
+				durationSeconds?: number;
+				/** Absent when the video has not been published. */
+				publishedAt?: string;
+				channelId?: Uuid;
+				channelTitle?: string;
+				/** The channel's handle, including its leading `@`. */
+				channelHandle?: string;
+				/** Absent when the channel has no avatar. */
+				channelAvatarUrl?: string;
+			};
 		}>;
 		/** Absent on the last page. */
 		nextCursor?: string;
