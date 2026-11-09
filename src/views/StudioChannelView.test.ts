@@ -1,11 +1,10 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
-import { channel, ownProfile } from '@/api/testing/fixtures';
+import { channel, NO_CHANNEL, ownChannel } from '@/api/testing/fixtures';
 import { HTTP_BAD_REQUEST, HTTP_FORBIDDEN, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import { type Answer, type Routes, stubFetch } from '@/api/testing/stub-fetch';
 import { choose, failureHeading, replacedAfter, storageTarget, submitForm } from '@/components/testing';
-import { RouteName } from '@/router/routes';
 import { formProblem, type MountedWithSession } from '@/session/testing';
 import StudioChannelView from '@/views/StudioChannelView.vue';
 import { mountSignedIn } from '@/views/testing';
@@ -19,15 +18,17 @@ const CHANNEL = {
 const CHANNEL_PATH = `/channels/${CHANNEL.id}`;
 const LOADED: Answer = [HTTP_OK, CHANNEL];
 
-const PROFILE: Routes = { '/users/me': [[HTTP_OK, ownProfile()]] };
-
 /**
- * The channel settings page, signed in with CHANNEL remembered: the API answers for the channel (loading it, then
- * saving it) with `answers` in turn, and the rest from `routes`.
+ * The channel settings page, signed in: the API answers the viewer asking for their channel with `loaded`, saving its
+ * details with `saved` in turn, and the rest from `routes`.
  */
-const mountPage = async (answers: readonly Answer[], routes: Routes = {}): Promise<MountedWithSession> => {
+const mountPage = async (
+	loaded: Answer,
+	saved: readonly Answer[] = [],
+	routes: Routes = {},
+): Promise<MountedWithSession> => {
 	vi.stubGlobal('fetch', stubFetch([HTTP_OK], [HTTP_OK]).fetch);
-	return mountSignedIn({ ...PROFILE, [CHANNEL_PATH]: answers, ...routes }, () => mount(StudioChannelView), CHANNEL.id);
+	return mountSignedIn({ ...ownChannel(loaded), [CHANNEL_PATH]: saved, ...routes }, () => mount(StudioChannelView));
 };
 
 const valueOf = (wrapper: VueWrapper, name: string): string =>
@@ -43,7 +44,7 @@ const addLinks = async (wrapper: VueWrapper, count: number): Promise<void> => {
 
 describe('channel settings', () => {
 	it('shows the channel details to edit', async () => {
-		const { wrapper } = await mountPage([LOADED]);
+		const { wrapper } = await mountPage(LOADED);
 
 		expect(valueOf(wrapper, 'title')).toBe('Cold Water Club');
 		expect(valueOf(wrapper, 'description')).toBe('Swims in cold water.');
@@ -54,15 +55,15 @@ describe('channel settings', () => {
 		]);
 	});
 
-	it('sends someone whose channel the studio does not know there first', async () => {
-		const { wrapper } = await mountSignedIn(PROFILE, () => mount(StudioChannelView));
+	it('offers someone with no channel to create one', async () => {
+		const { wrapper } = await mountPage(NO_CHANNEL);
 
-		expect(wrapper.get('section').text()).toContain('The studio does not know your channel yet.');
+		expect(wrapper.get('.no-own-channel').text()).toContain("You don't have a channel yet.");
 		expect(wrapper.find('form').exists()).toBe(false);
 	});
 
 	it('says when the channel could not be loaded', async () => {
-		const { wrapper } = await mountPage([UNAVAILABLE]);
+		const { wrapper } = await mountPage(UNAVAILABLE);
 
 		expect(failureHeading(wrapper)).toBe('The channel could not be loaded');
 	});
@@ -71,7 +72,7 @@ describe('channel settings', () => {
 describe('channel settings, the details', () => {
 	it('saves them, links and all', async () => {
 		const updated = { ...CHANNEL, title: 'Cold Water' };
-		const { wrapper, sentBodies } = await mountPage([LOADED, [HTTP_OK, updated]]);
+		const { wrapper, sentBodies } = await mountPage(LOADED, [[HTTP_OK, updated]]);
 		await wrapper.get('textarea').setValue(' Cold water, all year. ');
 		await wrapper.get('button.quiet').trigger('click');
 		await wrapper.findAll('button.quiet').at(-1)?.trigger('click');
@@ -94,7 +95,7 @@ describe('channel settings, the details', () => {
 	});
 
 	it('takes up to ten links', async () => {
-		const { wrapper } = await mountPage([[HTTP_OK, channel()]]);
+		const { wrapper } = await mountPage([HTTP_OK, channel()]);
 		expect(wrapper.text()).toContain('No links yet.');
 		await addLinks(wrapper, 10);
 
@@ -103,8 +104,7 @@ describe('channel settings, the details', () => {
 	});
 
 	it('says what went wrong', async () => {
-		const { wrapper } = await mountPage([
-			LOADED,
+		const { wrapper } = await mountPage(LOADED, [
 			[HTTP_BAD_REQUEST, { message: 'Bad.', fields: { title: ['taken'] } }],
 		]);
 		await submitForm(wrapper, {});
@@ -150,7 +150,7 @@ const shownImages = (wrapper: VueWrapper): readonly (string | undefined)[] =>
  * from `targets` in turn, then answers with `branded`, the channel with its new images.
  */
 const brand = async (images: Images, targets: readonly Answer[], branded: unknown): Promise<MountedWithSession> => {
-	const mounted = await mountPage([LOADED], {
+	const mounted = await mountPage(LOADED, [], {
 		[`${BRANDING_PATH}/uploads`]: targets,
 		[BRANDING_PATH]: [[HTTP_OK, branded]],
 	});
@@ -178,7 +178,7 @@ describe('channel settings, the avatar and banner', () => {
 		['an image of another kind', new File(['gif'], 'me.gif', { type: 'image/gif' })],
 		['an avatar over 6 MB', new File([new Uint8Array(6_291_457)], 'me.png', { type: 'image/png' })],
 	])('turns down %s', async (_case, avatar) => {
-		const { wrapper } = await mountPage([LOADED], { [`${BRANDING_PATH}/uploads`]: [target('banner')] });
+		const { wrapper } = await mountPage(LOADED, [], { [`${BRANDING_PATH}/uploads`]: [target('banner')] });
 		await saveImages(wrapper, { avatar, banner: BANNER });
 
 		expect(formProblem(wrapper)).toBe(
@@ -216,33 +216,21 @@ describe('channel settings, one image alone', () => {
 
 describe('channel settings, when the images cannot be saved', () => {
 	it('asks for an image, sending nothing, when none is chosen', async () => {
-		const { wrapper, sentRequests } = await mountPage([LOADED]);
+		const { wrapper, sent } = await mountPage(LOADED);
 		await saveImages(wrapper, {});
 
 		expect(formProblem(wrapper)).toBe('Choose an avatar, a banner or both.');
-		expect(sentRequests()).toHaveLength(2);
+		expect(sent()).toStrictEqual(['GET /users/me/channel']);
 	});
 
-	it('says when they could not be saved', async () => {
-		const { wrapper } = await mountPage([LOADED], {
-			[`${BRANDING_PATH}/uploads`]: [UNAVAILABLE, UNAVAILABLE],
-		});
-		await saveImages(wrapper, BOTH);
+	it.each([
+		['the API cannot take them', UNAVAILABLE],
+		["Streamy refuses them, as not the viewer's to change", [HTTP_FORBIDDEN, {}] as const],
+	])('says they could not be saved, and stays on the page, when %s', async (_case, refused) => {
+		// Both images ask for somewhere to go at once, and both are turned down.
+		const { wrapper, router } = await mountPage(LOADED, [], { [`${BRANDING_PATH}/uploads`]: [refused, refused] });
 
+		await expect(replacedAfter(router, async () => saveImages(wrapper, BOTH))).resolves.toBeUndefined();
 		expect(formProblem(wrapper)).toBe('The images could not be saved. Try again in a moment.');
-	});
-
-	it('takes the viewer back to the studio, to say which channel is theirs, when the channel is not', async () => {
-		const { wrapper, router } = await mountPage([LOADED], {
-			// Both images ask for somewhere to go at once, and both are refused.
-			[`${BRANDING_PATH}/uploads`]: [
-				[HTTP_FORBIDDEN, {}],
-				[HTTP_FORBIDDEN, {}],
-			],
-		});
-
-		await expect(replacedAfter(router, async () => saveImages(wrapper, BOTH))).resolves.toStrictEqual([
-			{ name: RouteName.Studio },
-		]);
 	});
 });

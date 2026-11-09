@@ -7,7 +7,7 @@ import CategorySelect from '@/components/CategorySelect.vue';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
 import { useSavingForm } from '@/composables/use-form';
-import { useOwnerOnly, type VideoEditorEmits, type VideoEditorProps } from '@/composables/use-studio-video';
+import type { VideoEditorEmits, VideoEditorProps } from '@/composables/use-studio-video';
 import { VIDEO_FIELDS } from '@/lib/fields';
 import { formatTags, parseTags } from '@/lib/video-tags';
 
@@ -19,7 +19,6 @@ const emit = defineEmits<VideoEditorEmits>();
 const NEEDED: Readonly<Record<VideoField, string>> = { title: 'Enter a title.' };
 
 const api = useApi();
-const ownerOnly = useOwnerOnly();
 const title = shallowRef(video.title);
 const description = shallowRef(video.description ?? '');
 const tags = shallowRef(formatTags(video.tags ?? []));
@@ -34,13 +33,11 @@ const typed = (): { readonly title: string; readonly description: string } => ({
 const { pending, problem, submit, fields, saved } = useSavingForm(
 	'The details could not be saved',
 	async () => {
-		const updated = await ownerOnly(async () =>
-			api.video.updateVideo(video.id, {
-				...typed(),
-				tags: parseTags(tags.value),
-				...(categoryId.value === '' ? {} : { categoryId: categoryId.value }),
-			}),
-		);
+		const updated = await api.video.updateVideo(video.id, {
+			...typed(),
+			tags: parseTags(tags.value),
+			...(categoryId.value === '' ? {} : { categoryId: categoryId.value }),
+		});
 		emit('saved', updated);
 	},
 	{ checker: checkVideoDetails, needed: NEEDED, request: typed },

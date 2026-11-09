@@ -4,7 +4,6 @@ import { ApiError } from '@/api/api-error';
 import { RefusedFieldsError } from '@/api/refused-fields-error';
 import { HTTP_UNAVAILABLE } from '@/api/testing/http';
 import { failureMessage, type RequestCheck, useSubmission } from '@/composables/use-form';
-import { NotYoursError } from '@/lib/not-yours-error';
 
 describe(useSubmission, () => {
 	it('sends once however often it is asked to while it does, and says it is sending', async () => {
@@ -74,12 +73,6 @@ describe(failureMessage, () => {
 	it('blames the connection only for a request that never arrived', () => {
 		expect(failureMessage('Signing in failed', new TypeError('Failed to fetch'))).toBe(
 			'Signing in failed. Check your connection and try again.',
-		);
-	});
-
-	it("says when a change was refused as not the viewer's", () => {
-		expect(failureMessage('It could not be saved', new NotYoursError())).toBe(
-			`It could not be saved. ${new NotYoursError().message}`,
 		);
 	});
 

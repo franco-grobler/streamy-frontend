@@ -7,7 +7,6 @@ import type { Answer } from '@/api/testing/stub-fetch';
 import type { Video } from '@/api/types';
 import { submitForm } from '@/components/testing';
 import VideoPublishing from '@/components/VideoPublishing.vue';
-import { RouteName } from '@/router/routes';
 import { formProblem, type MountedWithSession, mountWithSession } from '@/session/testing';
 
 const READY = studioVideo(1, 'ready', 'private');
@@ -113,21 +112,15 @@ describe('changing who can see a video', () => {
 		expect(said(wrapper)).toBe('Visibility saved.');
 	});
 
-	it('says when it could not be saved, and why', async () => {
-		const { wrapper } = await mountSection({ status: 'ready' }, PUBLISH_PATH, UNAVAILABLE);
-		await publish(wrapper, 'public');
-
-		expect(formProblem(wrapper)).toBe('It could not be saved. Try again in a moment.');
-	});
-
-	it("goes back to the studio, to say which channel is the viewer's, when the video is not theirs", async () => {
-		const { wrapper, router } = await mountSection({ status: 'ready' }, PUBLISH_PATH, [
-			HTTP_FORBIDDEN,
-			{ message: 'Not yours.' },
-		]);
+	it.each([
+		['the API cannot save it', UNAVAILABLE],
+		['Streamy refuses it', [HTTP_FORBIDDEN, { message: 'Not yours.' }] as const],
+	])('says when it could not be saved, and why, staying on the page: %s', async (_case, answer) => {
+		const { wrapper, router } = await mountSection({ status: 'ready' }, PUBLISH_PATH, answer);
 		const replace = vi.spyOn(router, 'replace');
 		await publish(wrapper, 'public');
 
-		expect(replace).toHaveBeenCalledWith({ name: RouteName.Studio });
+		expect(formProblem(wrapper)).toBe('It could not be saved. Try again in a moment.');
+		expect(replace).not.toHaveBeenCalled();
 	});
 });

@@ -5,7 +5,6 @@ import { useApi } from '@/api/plugin';
 import type { Video } from '@/api/types';
 import ConfirmDeletion from '@/components/ConfirmDeletion.vue';
 import { unlessGone, failureMessage, useDeletion } from '@/composables/use-form';
-import { useOwnerOnly } from '@/composables/use-studio-video';
 import type { DeepReadonly } from '@/lib/deep-readonly';
 import { RouteName } from '@/router/routes';
 
@@ -15,14 +14,13 @@ const { video } = defineProps<{
 }>();
 
 const api = useApi();
-const ownerOnly = useOwnerOnly();
 const router = useRouter();
 
 const { asking, pending, problem, submit } = useDeletion(
 	(error) => failureMessage('The video could not be deleted', error),
 	async () => {
 		// One already gone (deleted in another tab, say) is as good as deleted.
-		await unlessGone(async () => ownerOnly(async () => api.video.deleteVideo(video.id)));
+		await unlessGone(async () => api.video.deleteVideo(video.id));
 		await router.replace({ name: RouteName.Studio });
 	},
 );

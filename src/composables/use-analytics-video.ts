@@ -20,10 +20,9 @@ export interface AnalyticsVideo {
 }
 
 /**
- * The video a video's analytics page is about, `id`, loaded once for the whole page, and whether it is on the channel
- * this browser knows as the viewer's: only then are its reports asked for. One that doesn't exist (or is private to
- * someone else, which the API reports the same way) is said once rather than by every report. One on another channel is
- * said as such, and the viewer's channel kept: only the address was wrong.
+ * The video a video's analytics page is about, `id`, loaded once for the whole page, and whether it is on the viewer's
+ * channel: only then are its reports asked for. One that doesn't exist (or is private to someone else, which the API
+ * reports the same way) is said once rather than by every report. One on another channel is said as such.
  */
 export const useAnalyticsVideo = (id: () => string): AnalyticsVideo => {
 	const api = useApi();
@@ -40,10 +39,10 @@ export const useAnalyticsVideo = (id: () => string): AnalyticsVideo => {
 		if (mine.status === 'loading' || video.status === 'loading') {
 			return { status: 'loading' };
 		}
-		if (mine.data.channel === undefined) {
+		if (mine.data === undefined) {
 			return { status: 'no-channel' };
 		}
-		return { status: mine.data.channel.id === video.data.channelId ? 'ready' : 'not-yours', video: video.data };
+		return { status: mine.data.id === video.data.channelId ? 'ready' : 'not-yours', video: video.data };
 	});
 	const reload = async (): Promise<void> => {
 		await Promise.all([

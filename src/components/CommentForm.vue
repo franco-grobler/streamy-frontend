@@ -7,7 +7,6 @@ import type { Comment } from '@/api/types';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
 import { useFieldErrors, useSubmission } from '@/composables/use-form';
-import { useOwnComments } from '@/composables/use-own-comments';
 import { COMMENT_FIELDS } from '@/lib/fields';
 
 const { label, submitLabel, post, editing } = defineProps<{
@@ -23,7 +22,6 @@ const { label, submitLabel, post, editing } = defineProps<{
 
 const emit = defineEmits<{ posted: [comment: Comment] }>();
 
-const own = useOwnComments();
 const text = shallowRef(editing ?? '');
 const { fields, describe, clear } = useFieldErrors(
 	editing === undefined ? 'Your comment could not be posted' : 'Your changes could not be saved',
@@ -41,7 +39,6 @@ const { pending, problem, submit } = useSubmission(async () => {
 	const body = { text: text.value.trim() };
 	checkComment(body, { text: 'Write something first.' });
 	const posted = await post(body.text);
-	own.add(posted.authorChannelId);
 	text.value = '';
 	emit('posted', posted);
 }, report);

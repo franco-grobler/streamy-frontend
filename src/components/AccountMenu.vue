@@ -5,6 +5,7 @@ import { RouterLink, useRoute } from 'vue-router';
 import { useApi } from '@/api/plugin';
 import { useAsync } from '@/composables/use-async';
 import { useHeaderPopup } from '@/composables/use-header-popup';
+import { useOwnChannel } from '@/composables/use-own-channel';
 import { useSavedProfile } from '@/composables/use-saved-profile';
 import { RouteName } from '@/router/routes';
 import { useSession } from '@/session/plugin';
@@ -24,6 +25,9 @@ const { state } = useAsync(async () => {
 /** The profile as last saved here, else as loaded: an edit on the settings page shows here at once. */
 const profile = computed(() => saved.value ?? (state.value.status === 'ready' ? state.value.data : undefined));
 const name = computed(() => profile.value?.displayName ?? 'Your account');
+
+/** The viewer's channel, as the API says: until it has, neither their channel nor creating one is offered. */
+const { state: own } = useOwnChannel();
 
 /** Whether the menu is open: it closes once one of its links has been followed, or another header popup opens. */
 const root = useTemplateRef('root');
@@ -64,11 +68,12 @@ const closeFromKeyboard = (): void => {
 			<RouterLink :to="{ name: RouteName.WatchLater }">Watch later</RouterLink>
 			<RouterLink :to="{ name: RouteName.YourPlaylists }">Your playlists</RouterLink>
 			<RouterLink :to="{ name: RouteName.Studio }">Studio</RouterLink>
-			<!--
-				TODO(franco-grobler/streamy-backend#9): offered to everyone, as the API can't say yet whether the viewer has a
-				channel; once it can, link to theirs instead for someone who has one.
-			-->
-			<RouterLink :to="{ name: RouteName.CreateChannel }">Create your channel</RouterLink>
+			<template v-if="own.status === 'ready'">
+				<RouterLink v-if="own.data" :to="{ name: RouteName.Channel, params: { handle: own.data.handle } }">
+					Your channel
+				</RouterLink>
+				<RouterLink v-else :to="{ name: RouteName.CreateChannel }">Create your channel</RouterLink>
+			</template>
 			<RouterLink :to="{ name: RouteName.AccountSettings }">Account settings</RouterLink>
 			<RouterLink :to="{ name: RouteName.NotificationSettings }">Notification settings</RouterLink>
 			<button type="button" class="quiet" @click="session.signOut()">Sign out</button>

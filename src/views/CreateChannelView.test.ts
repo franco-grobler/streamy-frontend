@@ -6,9 +6,9 @@ import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_CREATED, UNAVAILABLE } from '@/ap
 import { mountWithApi } from '@/api/testing/mount-with-api';
 import type { Answer } from '@/api/testing/stub-fetch';
 import { RouteName } from '@/router/routes';
-import { routerAt } from '@/router/testing';
-import { type FormPage, formProblem, testSession } from '@/session/testing';
+import { type FormPage, formProblem, sessionAt } from '@/session/testing';
 import CreateChannelView from '@/views/CreateChannelView.vue';
+import { mountSignedIn } from '@/views/testing';
 
 const CHANNEL = {
 	id: '0b5f3c8e-8a59-4d8e-9a3f-2f0f4b6c1d2e',
@@ -24,15 +24,10 @@ const CREATED: Answer = [HTTP_CREATED, CHANNEL];
  * done.
  */
 const mountPage = async (answer: Answer | 'offline', next?: string): Promise<FormPage> => {
-	const router = await routerAt('/');
-	const { wrapper, sentBodies } = await mountWithApi({ '/channels': answer === 'offline' ? [] : [answer] }, () =>
-		mount(CreateChannelView, { props: next === undefined ? {} : { next }, global: { plugins: [router] } }),
+	const page = await mountSignedIn({ '/channels': answer === 'offline' ? [] : [answer] }, () =>
+		mount(CreateChannelView, { props: next === undefined ? {} : { next } }),
 	);
-	return {
-		wrapper,
-		replace: vi.spyOn(router, 'replace'),
-		sentBodies,
-	};
+	return { wrapper: page.wrapper, replace: vi.spyOn(page.router, 'replace'), sentBodies: page.sentBodies };
 };
 
 /** Names the channel (`title`), gives it `handle`, and submits the form. */
@@ -65,9 +60,8 @@ describe('create-channel page', () => {
 	});
 
 	it('is reached by its address, taking where to go next from it', async () => {
-		const { session } = await testSession(true);
-		const router = await routerAt('/channel/new?next=%2Fprivate', session);
-		const { wrapper } = await mountWithApi({}, () => mount(RouterView, { global: { plugins: [router] } }));
+		const { plugins } = await sessionAt('/channel/new?next=%2Fprivate', true);
+		const { wrapper } = await mountWithApi({}, () => mount(RouterView, { global: { plugins: [...plugins] } }));
 		expect(wrapper.get('h1').text()).toBe('Create your channel');
 	});
 });

@@ -10,9 +10,6 @@ import { putPart } from '@/lib/put-part';
 import type { Routed } from '@/router/testing';
 import { sessionAt } from '@/session/testing';
 
-/** Chooses files in a file field: the upload's tests take it from here, with the rest of their fixtures. */
-export { choose } from '@/components/testing';
-
 /*
  * The upload page's fixtures, for its tests: a test file using them mocks `@/lib/put-part`, which `mountUpload` sets to
  * take every part.

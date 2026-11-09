@@ -95,8 +95,13 @@ storage until the site's data is cleared.
 - **Creating an account.** `/create-account` registers, signs in to the new account and carries on to `next`. Fields use
   `TextField` with the API's limits from `ACCOUNT_FIELDS` (`src/lib/fields.ts`); `fieldErrors(error)` reads what an API
   error says against each field.
-- **Creating a channel.** `/channel/new` (signed in only) claims a handle and names the channel. The account menu links
-  to it. The API cannot say whether the viewer already has a channel, so the page says so when the API refuses a second.
+- **The viewer's channel.** `GET /users/me/channel` says which channel is theirs, or (a 404 problem document) that they
+  have none. The app asks once a visit and shares the answer (`provideOwnChannel`, `useOwnChannel`): the account menu
+  links to their channel, the studio pages work on it, and the comments it wrote are theirs to edit or delete. A
+  plain-text 404, from something in front of the API, is a failure, not "no channel" (`isNotFoundProblem`).
+- **Creating a channel.** `/channel/new` (signed in only) claims a handle and names the channel, then asks for the
+  viewer's channel again. The account menu and the studio offer it to someone with none, and the page says so when the
+  API refuses a second.
 - **Tests.** `testSession(signedIn?)` (`src/session/testing.ts`) gives a session over fake token calls, and
   `signedOutPlugin()` one to install where the header is mounted; `routerAt(path, session)` signs the router in too.
 

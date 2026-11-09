@@ -2,9 +2,8 @@ import { onScopeDispose, type Ref, shallowRef } from 'vue';
 
 import type { StreamyApi } from '@/api/domains/streamy-api.gen';
 import { useApi } from '@/api/plugin';
-import { type OwnerOnly, useOwnerOnly } from '@/composables/use-owner-only';
+import { failureMessage } from '@/composables/use-form';
 import { type LandedPart, type PartUrl, uploadFile } from '@/lib/multipart-upload';
-import type { NotYoursError } from '@/lib/not-yours-error';
 import { forgetPendingUpload, isSameFile, keepPendingUpload, type PendingUpload } from '@/lib/pending-uploads';
 import { putPart } from '@/lib/put-part';
 
@@ -45,15 +44,9 @@ export interface VideoUpload {
 
 const STOPPED = 'The upload stopped. Check your connection and try again.';
 
-/** The API, and how to ask it for what only the viewer's own channel may do: see useOwnerOnly. */
-interface Calls {
-	readonly api: StreamyApi;
-	readonly ownerOnly: OwnerOnly;
-}
-
 /** Sends `file` straight to storage as `session` lays it out, and completes the session. */
 const sendSession = async (
-	{ api, ownerOnly }: Calls,
+	api: StreamyApi,
 	{ file, session }: { readonly file: Readonly<File>; readonly session: Session },
 	{ onProgress, signal }: { readonly onProgress: (share: number) => void; readonly signal: Readonly<AbortSignal> },
 ): Promise<void> => {
@@ -67,13 +60,11 @@ const sendSession = async (
 		},
 		{
 			requestParts: async (partNumbers) => {
-				const { parts } = await ownerOnly(async () =>
-					api.video.createUploadParts(session.id, { partNumbers: [...partNumbers] }),
-				);
+				const { parts } = await api.video.createUploadParts(session.id, { partNumbers: [...partNumbers] });
 				return parts;
 			},
 			complete: async (parts) => {
-				await ownerOnly(async () => api.video.completeUpload(session.id, { parts: [...parts] }));
+				await api.video.completeUpload(session.id, { parts: [...parts] });
 			},
 		},
 		{ putPart, onProgress, signal },
@@ -96,18 +87,12 @@ class VideoUploader implements VideoUpload {
 
 	public readonly problem = shallowRef<string>();
 
-	readonly #calls: Calls;
+	readonly #api: StreamyApi;
 
 	#run: Run | undefined;
 
-	/** Takes the API, and `owner`, which useOwnerOnly is: a refused upload is stopped as it says. */
-	public constructor(api: StreamyApi, owner: typeof useOwnerOnly) {
-		this.#calls = {
-			api,
-			ownerOnly: owner((refused) => {
-				this.#refused(refused);
-			}),
-		};
+	public constructor(api: StreamyApi) {
+		this.#api = api;
 	}
 
 	public readonly start = async ({ file, title, categoryId }: NewUpload): Promise<void> => {
@@ -118,21 +103,18 @@ class VideoUploader implements VideoUpload {
 		this.status.value = 'creating';
 		this.problem.value = undefined;
 		try {
-			const { video, upload } = await this.#calls.ownerOnly(async () =>
-				this.#calls.api.video.createVideo({
-					title,
-					filename: file.name,
-					sizeBytes: file.size,
-					...(file.type === '' ? {} : { contentType: file.type }),
-					...(categoryId === undefined ? {} : { categoryId }),
-				}),
-			);
+			const { video, upload } = await this.#api.video.createVideo({
+				title,
+				filename: file.name,
+				sizeBytes: file.size,
+				...(file.type === '' ? {} : { contentType: file.type }),
+				...(categoryId === undefined ? {} : { categoryId }),
+			});
 			keepPendingUpload(video.id, upload.id, file);
 			await this.#go(video.id, file, upload);
-		} catch {
-			// A draft refused as not the viewer's has taken them back to the studio already, which says why.
+		} catch (error) {
 			this.status.value = 'choosing';
-			this.problem.value = 'The video could not be created. Check your connection and try again.';
+			this.problem.value = failureMessage('The video could not be created', error);
 		}
 	};
 
@@ -162,7 +144,7 @@ class VideoUploader implements VideoUpload {
 			run.controller.abort();
 			forgetPendingUpload(run.videoId);
 			try {
-				await this.#calls.api.video.abortUpload(run.uploadId);
+				await this.#api.video.abortUpload(run.uploadId);
 			} catch {
 				// The session expires on its own; the draft stays either way.
 			}
@@ -180,7 +162,7 @@ class VideoUploader implements VideoUpload {
 	/** Carries on session `uploadId` of video `videoId` if it is still open; otherwise says so, and forgets it. */
 	async #carryOn(videoId: string, file: Readonly<File>, uploadId: string): Promise<void> {
 		try {
-			const session = await this.#calls.ownerOnly(async () => this.#calls.api.video.getUpload(uploadId));
+			const session = await this.#api.video.getUpload(uploadId);
 			if (session.status === 'open') {
 				await this.#go(videoId, file, session);
 				return;
@@ -199,7 +181,7 @@ class VideoUploader implements VideoUpload {
 		this.problem.value = undefined;
 		try {
 			await sendSession(
-				this.#calls,
+				this.#api,
 				{ file, session },
 				{
 					onProgress: (share) => {
@@ -213,13 +195,6 @@ class VideoUploader implements VideoUpload {
 		} catch (error) {
 			this.#stopped(error, controller.signal);
 		}
-	}
-
-	/** Stops the upload as the API refuses it as not the viewer's, saying so until the studio takes over. */
-	#refused(refused: Readonly<NotYoursError>): void {
-		this.#run?.controller.abort();
-		this.problem.value = refused.message;
-		this.status.value = 'failed';
 	}
 
 	/** Says why the upload stopped, unless it was cancelled. */
@@ -236,7 +211,7 @@ class VideoUploader implements VideoUpload {
  * stop going when the page does.
  */
 export const useVideoUpload = (): VideoUpload => {
-	const uploader = new VideoUploader(useApi(), useOwnerOnly);
+	const uploader = new VideoUploader(useApi());
 	onScopeDispose(uploader.leave);
 	return uploader;
 };

@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
 	HTTP_BAD_REQUEST,
@@ -12,7 +12,7 @@ import {
 	listing,
 	UNAVAILABLE,
 } from '@/api/testing/http';
-import type { Answer, Routes } from '@/api/testing/stub-fetch';
+import type { Answer } from '@/api/testing/stub-fetch';
 import {
 	choose,
 	chooseAndSend,
@@ -23,8 +23,7 @@ import {
 	tryAgain,
 } from '@/components/testing';
 import VideoCaptions from '@/components/VideoCaptions.vue';
-import { RouteName } from '@/router/routes';
-import { formProblem, mountWithSession } from '@/session/testing';
+import { formProblem } from '@/session/testing';
 
 const VIDEO_ID = '7a8b9c0d-1e2f-4a3b-8c4d-000000000001';
 const CAPTIONS_PATH = `/videos/${VIDEO_ID}/captions`;
@@ -64,6 +63,11 @@ const SEND_FAILURES = [
 	[
 		'a failure',
 		{ file: VTT, routes: { [UPLOADS_PATH]: [UNAVAILABLE] } },
+		'The track could not be saved. Try again in a moment.',
+	],
+	[
+		'a refusal from Streamy',
+		{ file: VTT, routes: { [UPLOADS_PATH]: [[HTTP_FORBIDDEN, {}]] } },
 		'The track could not be saved. Try again in a moment.',
 	],
 ] as const;
@@ -109,30 +113,6 @@ describe('video captions', () => {
 			wrapper.get('li button').attributes('aria-label'),
 		]).toStrictEqual(['Replace with another file for the English (SDH) track', 'Remove the English (SDH) track']);
 	});
-
-	it.each([
-		[
-			'adding a track',
-			{ [UPLOADS_PATH]: [[HTTP_FORBIDDEN, {}]] },
-			async (wrapper: VueWrapper): Promise<void> => addTrack(wrapper),
-		],
-		[
-			'replacing one',
-			{ [UPLOADS_PATH]: [[HTTP_FORBIDDEN, {}]] },
-			async (wrapper: VueWrapper): Promise<void> => choose(wrapper, 'li input[type="file"]', VTT),
-		],
-		['removing one', { [ENGLISH_PATH]: [[HTTP_FORBIDDEN, {}]] }, removeTrack],
-	] as const)(
-		'takes the viewer back to the studio, to say which channel is theirs, on %s refused',
-		async (_case, refused, act) => {
-			const routes: Routes = { [CAPTIONS_PATH]: [ENGLISH], ...refused };
-			const { wrapper, router } = await mountWithSession(routes, { path: '/' }, mountCaptions);
-			const replace = vi.spyOn(router, 'replace');
-			await act(wrapper);
-
-			expect(replace.mock.lastCall).toStrictEqual([{ name: RouteName.Studio }]);
-		},
-	);
 });
 
 describe('video captions, adding a track', () => {
@@ -263,8 +243,11 @@ describe('video captions, removing a track', () => {
 		expect(wrapper.text()).toContain('No caption tracks yet.');
 	});
 
-	it('says when it could not be removed', async () => {
-		const { wrapper } = await mountSection([ENGLISH], { [ENGLISH_PATH]: [UNAVAILABLE] });
+	it.each([
+		['the API cannot remove it', UNAVAILABLE],
+		['Streamy refuses', [HTTP_FORBIDDEN, {}] as const],
+	])('says when it could not be removed: %s', async (_case, refused) => {
+		const { wrapper } = await mountSection([ENGLISH], { [ENGLISH_PATH]: [refused] });
 		await removeTrack(wrapper);
 
 		expect(wrapper.get('dialog [role="alert"]').text()).toBe('The track could not be removed. Try again in a moment.');

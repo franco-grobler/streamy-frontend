@@ -5,7 +5,6 @@ import { useApi } from '@/api/plugin';
 import SubmitForm from '@/components/SubmitForm.vue';
 import { failureMessage, useSubmission } from '@/composables/use-form';
 import type { ChannelEditorEmits, ChannelEditorProps } from '@/composables/use-own-channel';
-import { useOwnerOnly } from '@/composables/use-owner-only';
 import { uploadObject } from '@/lib/put-object';
 
 const { channel } = defineProps<ChannelEditorProps>();
@@ -30,7 +29,6 @@ const NOT_BRANDING = 'An avatar is a JPEG, PNG or WebP image of at most 6 MB; a 
 const NONE_CHOSEN = 'Choose an avatar, a banner or both.';
 
 const api = useApi();
-const ownerOnly = useOwnerOnly();
 const avatarId = useId();
 const bannerId = useId();
 const inputs = {
@@ -72,12 +70,10 @@ const saveImages = async (): Promise<void> => {
 	if (avatar === undefined && banner === undefined) {
 		throw new ImageChoiceError(NONE_CHOSEN);
 	}
-	const saved = await ownerOnly(async () => {
-		const [avatarKey, bannerKey] = await Promise.all([sendChosen('avatar', avatar), sendChosen('banner', banner)]);
-		return api.users.replaceBranding(channel.id, {
-			...(avatarKey === undefined ? {} : { avatarKey }),
-			...(bannerKey === undefined ? {} : { bannerKey }),
-		});
+	const [avatarKey, bannerKey] = await Promise.all([sendChosen('avatar', avatar), sendChosen('banner', banner)]);
+	const saved = await api.users.replaceBranding(channel.id, {
+		...(avatarKey === undefined ? {} : { avatarKey }),
+		...(bannerKey === undefined ? {} : { bannerKey }),
 	});
 	fieldKey.value += 1;
 	emit('saved', saved);

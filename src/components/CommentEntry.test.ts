@@ -2,7 +2,7 @@ import { type DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/tes
 import { describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 
-import { comment, video } from '@/api/testing/fixtures';
+import { channel, comment, NO_CHANNEL, ownChannel, video } from '@/api/testing/fixtures';
 import { HTTP_CREATED, HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer } from '@/api/testing/stub-fetch';
 import { submitText } from '@/components/testing';
@@ -13,8 +13,10 @@ const VIDEO_ID = video().id;
 const MINE = { ...comment('7e57c0de-0000-4c19-9e8f-0a1b2c3d4e5f', 'Mine.'), replyCount: 0 };
 const MINE_PATH = `/comments/${MINE.id}`;
 
-/** A comment the viewer wrote before this visit, from the channel they post from again. */
+/** A comment the viewer wrote before this visit, from the same channel. */
 const EARLIER = { ...comment('7e57c0de-0000-4c19-9e8f-0a1b2c3d4e60', 'Earlier.'), replyCount: 0 };
+/** The viewer's channel, as the API says: the one that wrote MINE and EARLIER. */
+const OWN: Answer = [HTTP_OK, { ...channel(), id: MINE.authorChannelId }];
 /** Someone else's comment. */
 const THEIRS = { ...comment(), authorChannelId: '0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e' };
 
@@ -22,10 +24,14 @@ const THEIRS = { ...comment(), authorChannelId: '0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0
 const EDITED = { ...MINE, text: 'Mine, edited.', edited: true };
 delete EDITED.author;
 
-/** The fixture video's comments, someone else's and the viewer's earlier one, its edits and deletion answered `answers`. */
-const loadComments = async (answers: readonly Answer[]): Promise<MountedWithSession> =>
+/**
+ * The fixture video's comments, someone else's and the viewer's earlier one, its edits and deletion answered `answers`,
+ * and the viewer's channel `own`.
+ */
+const loadComments = async (answers: readonly Answer[], own = OWN): Promise<MountedWithSession> =>
 	mountWithSession(
 		{
+			...ownChannel(own),
 			[`/videos/${VIDEO_ID}/comments`]: [
 				[HTTP_OK, { items: [THEIRS, EARLIER] }],
 				[HTTP_CREATED, MINE],
@@ -37,10 +43,7 @@ const loadComments = async (answers: readonly Answer[]): Promise<MountedWithSess
 		() => mount(VideoComments, { props: { videoId: VIDEO_ID }, attachTo: document.body }),
 	);
 
-/**
- * The fixture video's comments, once the viewer has posted one, first in the list: the session does not know the
- * viewer's channel, so only the comments of a channel they posted from in this visit are known to be theirs.
- */
+/** The fixture video's comments, once the viewer has posted one, first in the list. */
 const postMine = async (...answers: readonly Answer[]): Promise<MountedWithSession> => {
 	const mounted = await loadComments(answers);
 	await submitText(mounted.wrapper, 'Mine.');
@@ -67,7 +70,7 @@ const confirmDelete = async (wrapper: VueWrapper): Promise<void> => {
 };
 
 describe('comment entry, for the viewer', () => {
-	it('offers to edit or delete the comments of the channel posted from in this visit, and to report the others', async () => {
+	it("offers to edit or delete the comments of the viewer's channel, and to report the others", async () => {
 		const { wrapper } = await postMine();
 		const actions = (index: number): readonly string[] =>
 			wrapper
@@ -80,8 +83,16 @@ describe('comment entry, for the viewer', () => {
 		expect(actions(3)).toStrictEqual(['Reply', 'Edit', 'Delete']);
 	});
 
-	it("offers Report on the viewer's earlier comment until they post from its channel", async () => {
+	it("offers to edit the viewer's earlier comment as soon as the comments show, before they post", async () => {
 		const { wrapper } = await loadComments([]);
+		expect(wrapper.get('li:nth-child(2)').find('button.edit').exists()).toBe(true);
+	});
+
+	it.each([
+		["the API can't say which channel is theirs", UNAVAILABLE],
+		['they have no channel', NO_CHANNEL],
+	])('offers Report on every comment when %s', async (_case, own) => {
+		const { wrapper } = await loadComments([], own);
 		const earlier = wrapper.get('li:nth-child(2)');
 
 		expect(earlier.find('button.edit').exists()).toBe(false);
@@ -143,7 +154,7 @@ describe('comment entry, editing', () => {
 		await mine(wrapper).get('button.cancel').trigger('click');
 
 		expect(mine(wrapper).get('.text').text()).toBe('Mine.');
-		expect(sentRequests().map((request) => request.method)).toStrictEqual(['GET', 'POST']);
+		expect(sentRequests().map((request) => request.method)).toStrictEqual(['GET', 'GET', 'POST']);
 	});
 });
 
@@ -154,7 +165,7 @@ describe('comment entry, deleting', () => {
 		expect(mine(wrapper).get('button.confirm').text()).toBe('Deleting…');
 
 		await flushPromises();
-		expect(sentRequests().map((request) => request.method)).toStrictEqual(['GET', 'POST', 'DELETE']);
+		expect(sentRequests().map((request) => request.method)).toStrictEqual(['GET', 'GET', 'POST', 'DELETE']);
 		expect(mine(wrapper).text()).toBe('This comment was deleted.');
 	});
 

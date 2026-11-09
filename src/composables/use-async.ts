@@ -1,7 +1,7 @@
 import { type Ref, shallowRef, watch } from 'vue';
 
 /** Where an asynchronous load is: still going, done with its data, or failed with its error. */
-export type AsyncState<TData> =
+type AsyncState<TData> =
 	| { readonly status: 'loading' }
 	| { readonly status: 'ready'; readonly data: TData }
 	| { readonly status: 'error'; readonly error: unknown };

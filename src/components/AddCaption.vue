@@ -6,7 +6,6 @@ import { useApi } from '@/api/plugin';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
 import { useFieldErrors, useSubmission } from '@/composables/use-form';
-import { useOwnerOnly } from '@/composables/use-studio-video';
 import { captionProblem, sendCaptionFile } from '@/lib/caption-files';
 import { CAPTION_FIELDS, CAPTION_NEEDS } from '@/lib/fields';
 
@@ -18,7 +17,6 @@ const { videoId } = defineProps<{
 const emit = defineEmits<{ added: [] }>();
 
 const api = useApi();
-const ownerOnly = useOwnerOnly();
 const language = shallowRef('');
 const label = shallowRef('');
 const fileId = useId();
@@ -36,13 +34,11 @@ const typed = (): { readonly language: string; readonly label: string } => ({
 /** Sends `file` to storage, then adds it as the typed track. */
 const add = async (file: Readonly<File>): Promise<void> => {
 	const track = typed();
-	await ownerOnly(async () => {
-		const objectKey = await sendCaptionFile(api, { videoId, language: track.language }, file);
-		await api.video.createCaption(videoId, {
-			language: track.language,
-			objectKey,
-			...(track.label === '' ? {} : { label: track.label }),
-		});
+	const objectKey = await sendCaptionFile(api, { videoId, language: track.language }, file);
+	await api.video.createCaption(videoId, {
+		language: track.language,
+		objectKey,
+		...(track.label === '' ? {} : { label: track.label }),
 	});
 };
 

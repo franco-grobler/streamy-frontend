@@ -5,9 +5,6 @@ import type { Video } from '@/api/types';
 import { type AsyncResource, useAsync } from '@/composables/use-async';
 import type { DeepReadonly } from '@/lib/deep-readonly';
 
-/** The edit page's parts change the video only as its owner may: they take useOwnerOnly from here, with their types. */
-export { useOwnerOnly } from '@/composables/use-owner-only';
-
 /** What each part of the edit page takes: the video as it now stands. */
 export interface VideoEditorProps {
 	readonly video: DeepReadonly<Video>;

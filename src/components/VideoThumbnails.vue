@@ -6,7 +6,6 @@ import LoadFailure from '@/components/LoadFailure.vue';
 import SubmitForm from '@/components/SubmitForm.vue';
 import { useAsync } from '@/composables/use-async';
 import { failureMessage, useSubmission } from '@/composables/use-form';
-import { useOwnerOnly } from '@/composables/use-studio-video';
 import { uploadObject } from '@/lib/put-object';
 
 const { videoId } = defineProps<{
@@ -26,7 +25,6 @@ class NotAThumbnailError extends Error {
 }
 
 const api = useApi();
-const ownerOnly = useOwnerOnly();
 const { state, reload } = useAsync(async () => api.video.listThumbnails(videoId));
 const shown = computed(() =>
 	state.value.status === 'ready' ? state.value.data.items.find((thumbnail) => thumbnail.selected) : undefined,
@@ -58,13 +56,11 @@ const useChosen = async (): Promise<void> => {
 	if (file.type !== 'image/jpeg' || file.size > MAX_BYTES) {
 		throw new NotAThumbnailError();
 	}
-	await ownerOnly(async () => {
-		const objectKey = await uploadObject(
-			async () => api.video.createThumbnailUpload(videoId, { contentType: 'image/jpeg', sizeBytes: file.size }),
-			file,
-		);
-		await api.video.setThumbnail(videoId, { objectKey });
-	});
+	const objectKey = await uploadObject(
+		async () => api.video.createThumbnailUpload(videoId, { contentType: 'image/jpeg', sizeBytes: file.size }),
+		file,
+	);
+	await api.video.setThumbnail(videoId, { objectKey });
 	fieldKey.value += 1;
 	changed('Thumbnail changed.');
 };
@@ -79,7 +75,7 @@ const upload = useSubmission(async () => {
 }, reason);
 const revert = useSubmission(async () => {
 	done.value = undefined;
-	await ownerOnly(async () => api.video.deleteThumbnail(videoId));
+	await api.video.deleteThumbnail(videoId);
 	changed('Back to the thumbnail made from the video.');
 }, reason);
 </script>

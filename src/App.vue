@@ -5,10 +5,12 @@ import { RouterView, useRouter } from 'vue-router';
 import AppHeader from '@/components/AppHeader.vue';
 import SkipLink from '@/components/SkipLink.vue';
 import { provideNotice } from '@/composables/use-notice';
+import { provideOwnChannel } from '@/composables/use-own-channel';
 import { provideSavedProfile } from '@/composables/use-saved-profile';
 import { keepsPage } from '@/router';
 
 provideSavedProfile();
+provideOwnChannel();
 const notice = provideNotice();
 
 const main = useTemplateRef<HTMLElement>('main');

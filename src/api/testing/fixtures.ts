@@ -1,4 +1,4 @@
-import { HTTP_OK } from '@/api/testing/http';
+import { HTTP_OK, notFoundProblem } from '@/api/testing/http';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import type {
 	Channel,
@@ -67,6 +67,14 @@ export const channel = (): Channel => ({
 	title: 'Cold Water Club',
 	avatarUrl: 'https://cdn.streamy.test/avatars/cold-water-club.webp',
 });
+
+/** The API answering the signed-in viewer who asks for their own channel with `answers`: by default, the fixture one. */
+export const ownChannel = (...answers: readonly Answer[]): Routes => ({
+	'/users/me/channel': answers.length > 0 ? answers : [[HTTP_OK, channel()]],
+});
+
+/** The API's answer to a viewer who asks for their own channel, and has none. */
+export const NO_CHANNEL = notFoundProblem('you have no channel');
 
 /** The same channel as a list naming it describes it: each subscription to it carries this. */
 export const listedChannel = (): ChannelSummary => {

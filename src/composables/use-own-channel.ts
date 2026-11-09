@@ -1,14 +1,13 @@
-import type { Ref } from 'vue';
+import { inject, type InjectionKey, provide } from 'vue';
 
-import { isNotFound } from '@/api/api-error';
+import { isNoSuch } from '@/api/api-error';
+import type { StreamyApi } from '@/api/domains/streamy-api.gen';
 import { useApi } from '@/api/plugin';
 import type { Channel } from '@/api/types';
-import { type AsyncState, useAsync } from '@/composables/use-async';
+import { type AsyncResource, useAsync } from '@/composables/use-async';
 import type { DeepReadonly } from '@/lib/deep-readonly';
-import { forgetChannel, rememberChannel, rememberedChannel } from '@/lib/remembered-channels';
 import { useSession } from '@/session/plugin';
 
-/** Who the viewer is, and which channel this device knows as theirs: none until it is created here or named. */
 /** What each part of the channel settings page takes: the channel as it now stands. */
 export interface ChannelEditorProps {
 	readonly channel: DeepReadonly<Channel>;
@@ -19,84 +18,68 @@ export interface ChannelEditorEmits {
 	saved: [channel: Channel];
 }
 
-interface OwnChannelState {
-	readonly userId: string;
-	readonly channel: Channel | undefined;
-}
+/** The signed-in viewer's channel, as the API says: none when they have yet to create one, or nobody is signed in. */
+type OwnChannel = AsyncResource<Channel | undefined>;
 
-export interface OwnChannel {
-	/**
-	 * Takes the channel with `handle` as the viewer's own on this device. Rejects as the API answers: not found for a
-	 * handle no channel has. The API still checks ownership on every change, so naming someone else's only fails later.
-	 */
-	readonly claim: (userId: string, handle: string) => Promise<void>;
-	/** Looks again, as after a failure. */
-	readonly reload: () => Promise<void>;
-	/** Who the viewer is, and their channel if this device knows it. */
-	readonly state: Readonly<Ref<AsyncState<OwnChannelState>>>;
-}
+const OWN_CHANNEL: InjectionKey<OwnChannel> = Symbol('OwnChannel');
 
 /**
- * The signed-in viewer's channel, as this device knows it. The API has no way to ask which channel is someone's (the
- * profile carries none, and there is no "my channel" request), so it is remembered here, per viewer. Nothing can check
- * that a named channel is the viewer's own, which is why the studio says which one it remembers and lets them change
- * it.
- *
- * TODO(franco-grobler/streamy-backend#9): once the API says which channel is the viewer's, ask it instead and drop this
- * remembering, the claim and the forgetting with it.
+ * The signed-in viewer's channel; none when the API says they have none, with its 404 problem document. Any other
+ * failure is one, a plain-text 404 included: that comes from something on the way (a proxy, or a server older than the
+ * request), and says nothing about the viewer.
  */
-export const useOwnChannel = (): OwnChannel => {
-	const api = useApi();
-	const session = useSession();
-	/** The channel remembered as `userId`'s, if it still exists: one deleted since is forgotten, so they are asked again. */
-	const rememberedOf = async (userId: string): Promise<Channel | undefined> => {
-		const channelId = rememberedChannel(userId);
-		try {
-			return channelId === undefined ? undefined : await api.users.getChannel(channelId);
-		} catch (error) {
-			if (!isNotFound(error)) {
-				throw error;
-			}
-			forgetChannel(userId);
+const ownChannelOf = async (api: StreamyApi): Promise<Channel | undefined> => {
+	try {
+		return await api.users.getOwnChannel();
+	} catch (error) {
+		if (isNoSuch(error)) {
 			return undefined;
 		}
-	};
-	const { state, reload } = useAsync(async (): Promise<OwnChannelState> => {
-		await session.ready;
-		const { id: userId } = await api.users.getOwnProfile();
-		return { userId, channel: await rememberedOf(userId) };
-	});
-	return {
-		state,
-		reload,
-		claim: async (userId, handle) => {
-			const { id } = await api.users.getChannelByHandle(handle);
-			rememberChannel(userId, id);
-			await reload();
-		},
-	};
+		throw error;
+	}
 };
 
+/** Asks for the viewer's channel once a kept session is restored, and again whenever who is signed in changes. */
+const askForOwnChannel = (): OwnChannel => {
+	const api = useApi();
+	const session = useSession();
+	return useAsync(
+		async (): Promise<Channel | undefined> => {
+			await session.ready;
+			return session.signedIn.value ? ownChannelOf(api) : undefined;
+		},
+		() => session.signedIn.value,
+	);
+};
+
+/**
+ * Starts asking for the viewer's channel, for everything below this component to share: the account menu, the studio
+ * and the comments agree on it, and it is asked for once a visit rather than once a page.
+ */
+export const provideOwnChannel = (): void => {
+	provide(OWN_CHANNEL, askForOwnChannel());
+};
+
+/** The viewer's channel, as asked for above this component; asked for here when nothing above does. */
+export const useOwnChannel = (): OwnChannel => inject(OWN_CHANNEL, askForOwnChannel, true);
+
 /** The request that creates a channel: its handle and title. */
-export interface NewChannel {
+interface NewChannel {
 	readonly handle: string;
 	readonly title: string;
 }
 
 /**
- * Creates the viewer's channel, which this device then remembers as theirs. Remembering is best effort: if the profile
- * cannot be read, the channel is still made, and the studio asks for its handle instead.
+ * Creates the viewer's channel. It was asked for before it existed, so it is asked for again, and creating it is done
+ * once that answer is in: the studio and the account menu have it from the moment the viewer is sent on, rather than
+ * loading it first.
  */
 export const useCreateOwnChannel = (): ((channel: NewChannel) => Promise<Channel>) => {
 	const api = useApi();
+	const { reload } = useOwnChannel();
 	return async (request) => {
 		const channel = await api.users.createChannel(request);
-		try {
-			const { id } = await api.users.getOwnProfile();
-			rememberChannel(id, channel.id);
-		} catch {
-			// Asked for by handle in the studio instead.
-		}
+		await reload();
 		return channel;
 	};
 };

@@ -22,6 +22,12 @@ export const NOT_FOUND_PROBLEM = { type: 'not_found', title: 'Not found', status
 /** The answer of an API that is down for a moment. */
 export const UNAVAILABLE: Answer = [HTTP_UNAVAILABLE, { message: 'Try again later.' }];
 
+/** The API's own answer that there is no such thing, its problem document saying what in `detail`. */
+export const notFoundProblem = (detail: string): Answer => [
+	HTTP_NOT_FOUND,
+	{ type: 'not_found', title: 'Not Found', status: HTTP_NOT_FOUND, detail },
+];
+
 /** A list the API answers with: `items`, one page of them. */
 export const listing = (...items: readonly unknown[]): Answer => [HTTP_OK, { items }];
 

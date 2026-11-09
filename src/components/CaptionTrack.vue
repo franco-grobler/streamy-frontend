@@ -5,7 +5,6 @@ import { useApi } from '@/api/plugin';
 import type { CaptionTrack } from '@/api/types';
 import ConfirmDeletion from '@/components/ConfirmDeletion.vue';
 import { failureMessage, unlessGone, useDeletion, useSubmission } from '@/composables/use-form';
-import { useOwnerOnly } from '@/composables/use-studio-video';
 import { captionProblem, sendCaptionFile } from '@/lib/caption-files';
 import type { DeepReadonly } from '@/lib/deep-readonly';
 
@@ -18,7 +17,6 @@ const { videoId, track } = defineProps<{
 const emit = defineEmits<{ changed: [] }>();
 
 const api = useApi();
-const ownerOnly = useOwnerOnly();
 const fileId = useId();
 const input = useTemplateRef<HTMLInputElement>('file');
 /**
@@ -31,12 +29,10 @@ const name = computed(() => track.label ?? track.language);
 
 /** Sends `file` to storage, then makes it the track, under the name it has. */
 const replace = async (file: Readonly<File>): Promise<void> => {
-	await ownerOnly(async () => {
-		const objectKey = await sendCaptionFile(api, { videoId, language: track.language }, file);
-		await api.video.replaceCaption(videoId, track.language, {
-			objectKey,
-			...(track.label === undefined ? {} : { label: track.label }),
-		});
+	const objectKey = await sendCaptionFile(api, { videoId, language: track.language }, file);
+	await api.video.replaceCaption(videoId, track.language, {
+		objectKey,
+		...(track.label === undefined ? {} : { label: track.label }),
 	});
 };
 
@@ -60,7 +56,7 @@ const removing = useDeletion(
 	(error) => failureMessage('The track could not be removed', error),
 	async () => {
 		// One already gone (removed in another tab, say) is as good as removed.
-		await unlessGone(async () => ownerOnly(async () => api.video.deleteCaption(videoId, track.language)));
+		await unlessGone(async () => api.video.deleteCaption(videoId, track.language));
 		emit('changed');
 	},
 );
