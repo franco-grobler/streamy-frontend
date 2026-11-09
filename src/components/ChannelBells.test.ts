@@ -1,7 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { channel } from '@/api/testing/fixtures';
+import { channel, listedChannel } from '@/api/testing/fixtures';
 import { holdingApi } from '@/api/testing/holding-api';
 import { HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_OK, listing, NOT_FOUND_PROBLEM, UNAVAILABLE } from '@/api/testing/http';
 import { type Answer, type Routes, stubRoutes } from '@/api/testing/stub-fetch';
@@ -57,15 +57,29 @@ const choose = async (wrapper: VueWrapper, value: string): Promise<void> => {
 
 const chosen = (wrapper: VueWrapper): string => wrapper.get<HTMLSelectElement>('select').element.value;
 
-describe('channel bells', () => {
-	it('list each channel subscribed to, by name', async () => {
-		const { wrapper } = await mountBells();
+describe('channel bells, naming each channel', () => {
+	it('name each channel as its subscription describes it, without looking it up', async () => {
+		const { wrapper, sent } = await mountList({
+			...routesFor({}),
+			'/users/me/subscriptions': [listing({ ...SUBSCRIPTION, channel: listedChannel() })],
+		});
 
+		expect(wrapper.get('select').attributes('aria-label')).toBe('Notifications from Cold Water Club');
+		expect(wrapper.get('.avatar').attributes('src')).toBe(listedChannel().avatarUrl);
+		expect(sent()).not.toContain(`GET /channels/${CHANNEL_ID}`);
+	});
+
+	it('look each channel up when the list could not describe them', async () => {
+		const { wrapper, sent } = await mountBells();
+
+		expect(sent()).toContain(`GET /channels/${CHANNEL_ID}`);
 		expect(wrapper.get('.name').text()).toBe('Cold Water Club');
 		expect(wrapper.get('img').attributes('src')).toBe(channel().avatarUrl);
 		expect(wrapper.get('select').attributes('aria-label')).toBe('Notifications from Cold Water Club');
 	});
+});
 
+describe('channel bells', () => {
 	it('start each channel at the level set for it', async () => {
 		const { wrapper } = await mountBells({ read: [HTTP_OK, { channelId: CHANNEL_ID, level: 'personalised' }] });
 

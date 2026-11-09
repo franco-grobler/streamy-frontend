@@ -2,17 +2,28 @@
 import { RouterLink } from 'vue-router';
 
 import { isNotFound } from '@/api/api-error';
+import type { ChannelSummary } from '@/api/types';
 import SubscribeButton from '@/components/SubscribeButton.vue';
-import { useChannel } from '@/composables/use-channel';
+import { useListedChannel } from '@/composables/use-channel';
+import type { DeepReadonly } from '@/lib/deep-readonly';
 import { RouteName } from '@/router/routes';
 
-const { channelId, saysFailure = false } = defineProps<{
+const {
+	channelId,
+	channel,
+	saysFailure = false,
+} = defineProps<{
 	channelId: string;
+	/** The channel as the list naming it described it: then nothing is asked. Without it, the byline looks it up. */
+	channel?: DeepReadonly<ChannelSummary> | undefined;
 	/** Says so when the channel can't be had, where the byline is all a row shows (a list of channels). */
 	saysFailure?: boolean;
 }>();
 
-const { state } = useChannel(() => channelId);
+const { state } = useListedChannel(
+	() => channelId,
+	() => channel,
+);
 </script>
 
 <template>

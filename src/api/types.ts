@@ -6,6 +6,7 @@ import type {
 	GetPreferencesResponse,
 	ListCommentsResponse,
 	ListHistoryResponse,
+	ListSubscriptionsResponse,
 	ListNotificationsResponse,
 	SearchResponse,
 	GetPlaybackResponse,
@@ -42,6 +43,12 @@ export type VideoStats = GetVideoStatsResponse;
 
 /** A publishing identity: the channel a video belongs to. */
 export type Channel = GetChannelResponse;
+
+/**
+ * A channel as a list naming it describes it: what a row needs to show the channel and link to it. Each subscription
+ * carries one, unless the channels could not be described just then.
+ */
+export type ChannelSummary = NonNullable<ItemOf<ListSubscriptionsResponse>['channel']>;
 
 /** Everything a player needs to start: the stream's signed URLs, caption tracks, length and where the viewer left off. */
 export type Playback = GetPlaybackResponse;

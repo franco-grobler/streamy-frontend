@@ -2,6 +2,7 @@ import { HTTP_OK } from '@/api/testing/http';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
 import type {
 	Channel,
+	ChannelSummary,
 	Comment,
 	FeedItem,
 	HistoryItem,
@@ -66,6 +67,12 @@ export const channel = (): Channel => ({
 	title: 'Cold Water Club',
 	avatarUrl: 'https://cdn.streamy.test/avatars/cold-water-club.webp',
 });
+
+/** The same channel as a list naming it describes it: each subscription to it carries this. */
+export const listedChannel = (): ChannelSummary => {
+	const { id: _id, createdAt: _created, updatedAt: _updated, ...described } = channel();
+	return described;
+};
 
 /** The fixture video as the viewer's watch history describes it: a feed item's fields, less its views, with a handle. */
 export const watchedVideo = (): NonNullable<HistoryItem['video']> => {

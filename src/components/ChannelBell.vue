@@ -2,22 +2,29 @@
 import { computed, shallowRef, watch } from 'vue';
 
 import { useApi } from '@/api/plugin';
+import type { ChannelSummary } from '@/api/types';
 import ChannelName from '@/components/ChannelName.vue';
 import { useBellLevel } from '@/composables/use-bell-level';
-import { useChannel } from '@/composables/use-channel';
+import { useListedChannel } from '@/composables/use-channel';
 import { failureMessage, useSubmission } from '@/composables/use-form';
+import type { DeepReadonly } from '@/lib/deep-readonly';
 import { BELL_LEVELS, type BellLevel, type ChannelLevel, followDefaultLabel } from '@/lib/notifications';
 
-const { channelId, defaultLevel } = defineProps<{
+const { channelId, channel, defaultLevel } = defineProps<{
 	channelId: string;
+	/** The channel as the subscription described it: without it, the row looks it up. */
+	channel?: DeepReadonly<ChannelSummary> | undefined;
 	/** The viewer's default level, as the settings page has it, for "Your default" to name; unknown until it loads. */
 	defaultLevel?: BellLevel | undefined;
 }>();
 
 const api = useApi();
-const { state } = useChannel(() => channelId);
-const channel = computed(() => (state.value.status === 'ready' ? state.value.data : undefined));
-const title = computed(() => channel.value?.title ?? 'A channel you subscribe to');
+const { state } = useListedChannel(
+	() => channelId,
+	() => channel,
+);
+const named = computed(() => (state.value.status === 'ready' ? state.value.data : undefined));
+const title = computed(() => named.value?.title ?? 'A channel you subscribe to');
 
 /** What the viewer chose here; "default" hands the channel back to their default level. */
 const choice = shallowRef<ChannelLevel | ''>('');
@@ -57,7 +64,7 @@ const { pending, problem, submit } = useSubmission(
 
 <template>
 	<div class="channel-bell gutter-row">
-		<img v-if="channel?.avatarUrl" class="avatar" :src="channel.avatarUrl" alt="" loading="lazy" />
+		<img v-if="named?.avatarUrl" class="avatar" :src="named.avatarUrl" alt="" loading="lazy" />
 		<form class="cluster settings" @submit.prevent="submit">
 			<p :id="`bell-${channelId}`" class="name"><ChannelName :channel-id="channelId" :title="title" /></p>
 			<select v-model="choice" class="field" :aria-label="`Notifications from ${title}`">

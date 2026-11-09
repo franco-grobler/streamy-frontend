@@ -18,7 +18,7 @@ const pages = useOwnSubscriptions();
 		<p class="secondary">Choose how much you hear from one channel, whatever your default.</p>
 		<PagedList :pages="pages" noun="subscriptions" quiet>
 			<template #item="{ item }">
-				<ChannelBell :channel-id="item.channelId" :default-level="defaultLevel" />
+				<ChannelBell :channel-id="item.channelId" :channel="item.channel" :default-level="defaultLevel" />
 			</template>
 			<template #empty>You don't subscribe to any channels yet.</template>
 		</PagedList>
