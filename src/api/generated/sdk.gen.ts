@@ -149,6 +149,9 @@ import type {
 	GetDashManifestData,
 	GetDashManifestErrors,
 	GetDashManifestResponses,
+	GetHistoryPausedData,
+	GetHistoryPausedErrors,
+	GetHistoryPausedResponses,
 	GetHlsManifestData,
 	GetHlsManifestErrors,
 	GetHlsManifestResponses,
@@ -200,9 +203,12 @@ import type {
 	GetSubscribersData,
 	GetSubscribersErrors,
 	GetSubscribersResponses,
+	GetSubscriptionData,
+	GetSubscriptionErrors,
 	GetSubscriptionFeedData,
 	GetSubscriptionFeedErrors,
 	GetSubscriptionFeedResponses,
+	GetSubscriptionResponses,
 	GetTrendingFeedData,
 	GetTrendingFeedErrors,
 	GetTrendingFeedResponses,
@@ -514,6 +520,7 @@ import {
 	zGetCommentSettingsResponse,
 	zGetDashManifestPath,
 	zGetDashManifestResponse,
+	zGetHistoryPausedResponse,
 	zGetHlsManifestPath,
 	zGetHlsManifestResponse,
 	zGetHomeFeedQuery,
@@ -546,6 +553,8 @@ import {
 	zGetSubscribersResponse,
 	zGetSubscriptionFeedQuery,
 	zGetSubscriptionFeedResponse,
+	zGetSubscriptionPath,
+	zGetSubscriptionResponse,
 	zGetTrendingFeedQuery,
 	zGetTrendingFeedResponse,
 	zGetTrendingSnapshotQuery,
@@ -1508,6 +1517,33 @@ export const unsubscribe = <ThrowOnError extends boolean = false>(
 	});
 
 /**
+ * The caller's subscription to a channel
+ *
+ * Whether the caller subscribes to this one channel, answered without listing every subscription they hold. The
+ * subscription when they do, and a 404 whose `resource` is `subscription` when they do not.
+ *
+ * The channel is not looked up, as subscribing does not look it up either: a channel that does not exist has no
+ * subscribers, so it is answered with the same 404.
+ */
+export const getSubscription = <ThrowOnError extends boolean = false>(
+	options: Options<GetSubscriptionData, ThrowOnError>,
+): RequestResult<GetSubscriptionResponses, GetSubscriptionErrors, ThrowOnError> =>
+	(options.client ?? client).get<GetSubscriptionResponses, GetSubscriptionErrors, ThrowOnError>({
+		requestValidator: async (data) =>
+			await z
+				.object({
+					body: z.never().optional(),
+					path: zGetSubscriptionPath,
+					query: z.never().optional(),
+				})
+				.parseAsync(data),
+		responseValidator: async (data) => await zGetSubscriptionResponse.parseAsync(data),
+		security: [{ scheme: 'bearer', type: 'http' }],
+		url: '/channels/{id}/subscription',
+		...options,
+	});
+
+/**
  * Subscribe to a channel
  *
  * Idempotent: subscribing twice leaves one subscription. Publishes `streamy.engagement.subscription.created` only on
@@ -1593,7 +1629,16 @@ export const clearHistory = <ThrowOnError extends boolean = false>(
 		...options,
 	});
 
-/** Watch history, most recent first */
+/**
+ * Watch history, most recent first
+ *
+ * Each entry carries its video's title, thumbnail, duration and channel, so a page is one request whatever its size.
+ * The videos come from `video` in one batched `GetVideos` call per page, checked with one batched `IsVisibleTo` so that
+ * a video the caller can no longer watch is not described, and their channels from `users` in one `GetChannels` call.
+ *
+ * A page can hold fewer entries than `limit`, or none, when the videos of some were deleted; `nextCursor` still leads
+ * on.
+ */
 export const listHistory = <ThrowOnError extends boolean = false>(
 	options?: Options<ListHistoryData, ThrowOnError>,
 ): RequestResult<ListHistoryResponses, ListHistoryErrors, ThrowOnError> =>
@@ -1628,6 +1673,30 @@ export const deleteHistoryEntry = <ThrowOnError extends boolean = false>(
 		responseValidator: async (data) => await zDeleteHistoryEntryResponse.parseAsync(data),
 		security: [{ scheme: 'bearer', type: 'http' }],
 		url: '/users/me/history/{videoId}',
+		...options,
+	});
+
+/**
+ * Whether watch history is being recorded
+ *
+ * The setting `PUT` stores, so a history page can say on opening whether recording is paused and offer the opposite. A
+ * viewer who has never paused is being recorded, so `paused` is false until they do.
+ */
+export const getHistoryPaused = <ThrowOnError extends boolean = false>(
+	options?: Options<GetHistoryPausedData, ThrowOnError>,
+): RequestResult<GetHistoryPausedResponses, GetHistoryPausedErrors, ThrowOnError> =>
+	(options?.client ?? client).get<GetHistoryPausedResponses, GetHistoryPausedErrors, ThrowOnError>({
+		requestValidator: async (data) =>
+			await z
+				.object({
+					body: z.never().optional(),
+					path: z.never().optional(),
+					query: z.never().optional(),
+				})
+				.parseAsync(data),
+		responseValidator: async (data) => await zGetHistoryPausedResponse.parseAsync(data),
+		security: [{ scheme: 'bearer', type: 'http' }],
+		url: '/users/me/history/pause',
 		...options,
 	});
 
@@ -3109,7 +3178,12 @@ export const updateChannel = <ThrowOnError extends boolean = false>(
 		},
 	});
 
-/** Replace a channel's avatar and banner */
+/**
+ * Replace a channel's avatar, banner or both
+ *
+ * Records the images uploaded through `POST /channels/{id}/branding/uploads`. Only the images whose keys are given are
+ * checked and replaced; an omitted one is kept as it is.
+ */
 export const replaceBranding = <ThrowOnError extends boolean = false>(
 	options: Options<ReplaceBrandingData, ThrowOnError>,
 ): RequestResult<ReplaceBrandingResponses, ReplaceBrandingErrors, ThrowOnError> =>

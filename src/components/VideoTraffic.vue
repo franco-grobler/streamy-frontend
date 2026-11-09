@@ -22,7 +22,7 @@ const SOURCES: Readonly<Record<string, string>> = {
 const sourceName = (source: string): string => SOURCES[source] ?? source;
 
 const api = useApi();
-const load = async (): Promise<TrafficReport> => api.traffic.sources(videoId, period);
+const load = async (): Promise<TrafficReport> => api.analytics.getVideoTrafficSources(videoId, period);
 </script>
 
 <template>

@@ -16,7 +16,7 @@ const emit = defineEmits<{
 
 const api = useApi();
 const pages = usePages(
-	async (query) => api.inbox.list(query),
+	async (query) => api.notifications.listNotifications(query),
 	() => 'inbox',
 );
 const now = new Date();

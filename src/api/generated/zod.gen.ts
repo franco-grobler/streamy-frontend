@@ -701,7 +701,7 @@ export const zGetVideoTrafficSourcesResponse = z.object({
 	}),
 	items: z.array(
 		z.object({
-			source: z.enum(['feed', 'search', 'related', 'playlist', 'channel-page', 'external']),
+			source: z.string(),
 			views: z.coerce
 				.bigint()
 				.min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' })
@@ -1809,6 +1809,25 @@ export const zUnsubscribePath = z.object({
 /** The subscription was removed, or there was none. */
 export const zUnsubscribeResponse = z.void();
 
+export const zGetSubscriptionPath = z.object({
+	id: zUuid,
+});
+
+/**
+ * A viewer's subscription to a channel. Subscriptions live here rather than in `users` because a subscription is not a
+ * property of a channel; it is a relationship created by a viewer, written at viewer scale rather than channel scale.
+ *
+ * It carries no notification level. A subscription and a bell level look like one fact and are two: this module owns
+ * the relationship, and `notifications` owns the delivery preference, which only means anything to the module doing the
+ * delivering. A client that wants both asks both.
+ */
+export const zGetSubscriptionResponse = zModel.and(
+	z.object({
+		channelId: zUuid,
+		subscribedAt: z.iso.datetime(),
+	}),
+);
+
 export const zSubscribePath = z.object({
 	id: zUuid,
 });
@@ -1885,6 +1904,23 @@ export const zListHistoryResponse = z.object({
 			videoId: zUuid,
 			watchedAt: z.iso.datetime(),
 			positionSeconds: z.number().gte(0).optional(),
+			unavailable: z.boolean().optional(),
+			video: z
+				.object({
+					title: z.string(),
+					thumbnailUrl: z.url().optional(),
+					durationSeconds: z
+						.int()
+						.gte(1)
+						.max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+						.optional(),
+					publishedAt: z.iso.datetime().optional(),
+					channelId: zUuid.optional(),
+					channelTitle: z.string().optional(),
+					channelHandle: z.string().optional(),
+					channelAvatarUrl: z.url().optional(),
+				})
+				.optional(),
 		}),
 	),
 	nextCursor: z.string().optional(),
@@ -1896,6 +1932,11 @@ export const zDeleteHistoryEntryPath = z.object({
 
 /** The entry was removed, or there was none. */
 export const zDeleteHistoryEntryResponse = z.void();
+
+/** Whether history is being recorded for this viewer. */
+export const zGetHistoryPausedResponse = z.object({
+	paused: z.boolean(),
+});
 
 /** Whether history is being recorded for this viewer. */
 export const zSetHistoryPausedBody = z.object({
@@ -2144,14 +2185,7 @@ export const zListNotificationsResponse = z.object({
 	items: z.array(
 		zModel.and(
 			z.object({
-				kind: z.enum([
-					'video-published',
-					'comment-reply',
-					'comment-on-video',
-					'comment-flagged',
-					'transcode-failed',
-					'new-subscriber',
-				]),
+				kind: z.string(),
 				read: z.boolean(),
 				createdAt: z.iso.datetime(),
 				videoId: zUuid.optional(),
@@ -2205,14 +2239,7 @@ export const zMarkReadPath = z.object({
  */
 export const zMarkReadResponse = zModel.and(
 	z.object({
-		kind: z.enum([
-			'video-published',
-			'comment-reply',
-			'comment-on-video',
-			'comment-flagged',
-			'transcode-failed',
-			'new-subscriber',
-		]),
+		kind: z.string(),
 		read: z.boolean(),
 		createdAt: z.iso.datetime(),
 		videoId: zUuid.optional(),
@@ -3844,12 +3871,13 @@ export const zUpdateChannelResponse = zTimeStampedModel.and(
 );
 
 /**
- * Avatar and banner, replaced together. The images themselves are uploaded to object storage; this carries the
- * resulting keys. See docs/design/storage.md.
+ * The channel's avatar, its banner, or both. The images themselves are uploaded to object storage; this carries the
+ * resulting keys. See docs/design/storage.md. An omitted key keeps that image, so one image can be replaced alone, but
+ * at least one key must be given. Neither may be `null`: an image can be replaced but not removed.
  */
 export const zReplaceBrandingBody = z.object({
-	avatarKey: z.string().min(1),
-	bannerKey: z.string().min(1),
+	avatarKey: z.string().min(1).optional(),
+	bannerKey: z.string().min(1).optional(),
 });
 
 export const zReplaceBrandingPath = z.object({

@@ -110,7 +110,7 @@ export class UsersApi extends BaseApi {
 		return this.send(updateChannel, { path: { id }, body });
 	}
 
-	/** Replace a channel's avatar and banner */
+	/** Replace a channel's avatar, banner or both */
 	public async replaceBranding(
 		id: ReplaceBrandingData['path']['id'],
 		body: NonNullable<ReplaceBrandingData['body']>,

@@ -2,7 +2,7 @@
 import { reactive, shallowRef, watch } from 'vue';
 
 import { useApi } from '@/api/plugin';
-import type { InboxEntry, NotificationPreferences } from '@/api/types';
+import type { NotificationPreferences } from '@/api/types';
 import SubmitForm from '@/components/SubmitForm.vue';
 import { useFieldErrors, useSubmission } from '@/composables/use-form';
 import { BELL_LEVELS, type BellLevel } from '@/lib/notifications';
@@ -12,8 +12,17 @@ const { preferences } = defineProps<{
 	preferences: NotificationPreferences;
 }>();
 
-// The kinds the spec lists: an inbox entry of a kind it doesn't list yet (`other`) has no setting.
-type Kind = Exclude<InboxEntry['kind'], 'other'>;
+/**
+ * The kinds this form offers a setting for, a closed list on purpose: the API's kinds are an open set and its
+ * preferences take any kind, so a kind it adds gets a setting here only once the form names it.
+ */
+type Kind =
+	| 'video-published'
+	| 'comment-reply'
+	| 'comment-on-video'
+	| 'comment-flagged'
+	| 'transcode-failed'
+	| 'new-subscriber';
 
 /** What each kind of notification tells the viewer about, as a setting reads it. */
 const KINDS: readonly { readonly value: Kind; readonly label: string }[] = [
