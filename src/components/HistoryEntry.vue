@@ -1,31 +1,51 @@
 <script setup lang="ts">
-import { useApi } from '@/api/plugin';
-import PlaylistVideo from '@/components/PlaylistVideo.vue';
-import RemoveButton from '@/components/RemoveButton.vue';
-import { useRemoval } from '@/composables/use-removal';
-import { formatAge } from '@/lib/format';
+import { RouterLink } from 'vue-router';
 
-const { videoId, watchedAt, now } = defineProps<{
-	videoId: string;
-	watchedAt: string;
+import { useApi } from '@/api/plugin';
+import type { HistoryItem } from '@/api/types';
+import RemoveButton from '@/components/RemoveButton.vue';
+import VideoRow from '@/components/VideoRow.vue';
+import { useRemoval } from '@/composables/use-removal';
+import type { DeepReadonly } from '@/lib/deep-readonly';
+import { formatAge } from '@/lib/format';
+import { watchLocation } from '@/router/locations';
+
+// The history describes each entry's video itself, so a page of it is one request.
+const { entry, now } = defineProps<{
+	entry: DeepReadonly<HistoryItem>;
 	now: Date;
 }>();
 
-/*
- * An entry names its video and no more, so each fetches its own (in PlaylistVideo): a page of history is 1 + N requests,
- * 31 at the default 30. A known trade-off for now.
- * TODO(franco-grobler/streamy-backend#17): the video with each entry, or a batch lookup.
- */
 const api = useApi();
-const removal = useRemoval(async () => api.engagement.deleteHistoryEntry(videoId));
+const removal = useRemoval(async () => api.engagement.deleteHistoryEntry(entry.videoId));
 </script>
 
 <template>
 	<div class="history-entry">
 		<p v-if="removal.state.value === 'removed'" class="secondary" role="status">Removed from your history.</p>
-		<PlaylistVideo v-else :video-id="videoId" :now="now" />
+		<!-- Kept, so it can still be removed, but not described: it may have been made private. -->
+		<p v-else-if="entry.unavailable" class="secondary">This video is unavailable.</p>
+		<VideoRow
+			v-else-if="entry.video"
+			:video-id="entry.videoId"
+			:title="entry.video.title"
+			:thumbnail-url="entry.video.thumbnailUrl"
+			:duration-seconds="entry.video.durationSeconds"
+			:channel="
+				entry.video.channelTitle === undefined
+					? undefined
+					: { id: entry.video.channelId, title: entry.video.channelTitle }
+			"
+			:published-at="entry.video.publishedAt"
+			:now="now"
+		/>
+		<!-- Neither the video nor whether it may still be watched was known just then: the entry as stored, with its link. -->
+		<p v-else class="secondary">
+			This video's details could not be loaded, and it may no longer be available.
+			<RouterLink :to="watchLocation(entry.videoId)">Watch it</RouterLink>
+		</p>
 		<p class="when cluster secondary">
-			<time :datetime="watchedAt">Watched {{ formatAge(watchedAt, now) }}</time>
+			<time :datetime="entry.watchedAt">Watched {{ formatAge(entry.watchedAt, now) }}</time>
 			<RemoveButton :removal="removal" />
 		</p>
 	</div>

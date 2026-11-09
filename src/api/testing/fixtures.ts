@@ -4,6 +4,7 @@ import type {
 	Channel,
 	Comment,
 	FeedItem,
+	HistoryItem,
 	InboxEntry,
 	OwnProfile,
 	Playback,
@@ -65,6 +66,12 @@ export const channel = (): Channel => ({
 	title: 'Cold Water Club',
 	avatarUrl: 'https://cdn.streamy.test/avatars/cold-water-club.webp',
 });
+
+/** The fixture video as the viewer's watch history describes it: a feed item's fields, less its views, with a handle. */
+export const watchedVideo = (): NonNullable<HistoryItem['video']> => {
+	const { videoId: _video, views: _views, ...described } = feedItem();
+	return { ...described, channelHandle: channel().handle };
+};
 
 /** How to play the video under `id`: its stream, and captions in two languages, one of them generated. */
 export const playback = (id = VIDEO_ID): Playback => ({

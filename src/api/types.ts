@@ -5,6 +5,7 @@ import type {
 	GetOwnProfileResponse,
 	GetPreferencesResponse,
 	ListCommentsResponse,
+	ListHistoryResponse,
 	ListNotificationsResponse,
 	SearchResponse,
 	GetPlaybackResponse,
@@ -23,6 +24,12 @@ type ItemOf<TPage extends { readonly items: readonly unknown[] }> = TPage['items
 
 /** One video in a feed: what a card shows. Every feed (home, subscriptions, trending, related) returns this shape. */
 export type FeedItem = ItemOf<GetTrendingFeedResponse>;
+
+/**
+ * One video in the signed-in viewer's watch history: when they watched it, and the video, unless it can no longer be
+ * watched (`unavailable`) or could not be described just then (neither field).
+ */
+export type HistoryItem = ItemOf<ListHistoryResponse>;
 
 /** A video's own record: title, description, channel and state. Its counters are in VideoStats. */
 export type Video = GetVideoResponse;

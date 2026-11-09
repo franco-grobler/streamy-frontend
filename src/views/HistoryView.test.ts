@@ -1,26 +1,29 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
-import { video } from '@/api/testing/fixtures';
+import { watchedVideo } from '@/api/testing/fixtures';
 import { holdingApi } from '@/api/testing/holding-api';
 import { HTTP_NO_CONTENT, HTTP_NOT_FOUND, HTTP_OK, UNAVAILABLE } from '@/api/testing/http';
 import type { Answer, Routes } from '@/api/testing/stub-fetch';
-import { pressButton, refusalOf, REMOVAL_REFUSED } from '@/components/testing';
+import { pressButton, refusalOf, REMOVAL_REFUSED, showMore } from '@/components/testing';
 import { sessionAt, visitAs } from '@/session/testing';
 import HistoryView from '@/views/HistoryView.vue';
 
-const FIRST = video('6f1c2a9e-3b4d-4c5e-8f60-718293a40001');
-const SECOND = video('6f1c2a9e-3b4d-4c5e-8f60-718293a40002');
+const FIRST_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a40001';
+const SECOND_ID = '6f1c2a9e-3b4d-4c5e-8f60-718293a40002';
 const TWO_DAYS_AGO = new Date(Date.now() - 2 * 86_400_000).toISOString();
+
+/** A watchable video's entry, watched two days ago: the fixture video, with `changes`, under `videoId`. */
+const watched = (videoId: string, changes: Readonly<{ title?: string }> = {}): Readonly<Record<string, unknown>> => ({
+	videoId,
+	watchedAt: TWO_DAYS_AGO,
+	unavailable: false,
+	video: { ...watchedVideo(), ...changes },
+});
 
 const HISTORY: Answer = [
 	HTTP_OK,
-	{
-		items: [
-			{ videoId: FIRST.id, watchedAt: TWO_DAYS_AGO, positionSeconds: 30 },
-			{ videoId: SECOND.id, watchedAt: TWO_DAYS_AGO },
-		],
-	},
+	{ items: [{ ...watched(FIRST_ID), positionSeconds: 30 }, watched(SECOND_ID, { title: 'Second' })] },
 ];
 const EMPTY: Answer = [HTTP_OK, { items: [] }];
 
@@ -32,16 +35,11 @@ const FIRST_LOAD_MS = 15_000;
 
 /** The history page, signed in, with the history answering `history` in turn and anything else from `routes`. */
 const visitHistory = async (history: readonly Answer[], routes: Routes = {}): ReturnType<typeof visitAs> =>
-	visitAs(true, '/history', {
-		'/users/me/history': history,
-		[`/videos/${FIRST.id}`]: [[HTTP_OK, FIRST]],
-		[`/videos/${SECOND.id}`]: [[HTTP_OK, { ...SECOND, title: 'Second' }]],
-		...routes,
-	});
+	visitAs(true, '/history', { '/users/me/history': history, ...routes });
 
 describe('history page', () => {
-	it('lists the videos watched, most recent first, with when', { timeout: FIRST_LOAD_MS }, async () => {
-		const { wrapper } = await visitHistory([HISTORY]);
+	it('lists the videos watched, most recent first, with when, in one request', { timeout: FIRST_LOAD_MS }, async () => {
+		const { wrapper, sent } = await visitHistory([HISTORY]);
 
 		expect(wrapper.get('h1').text()).toBe('History');
 		expect(wrapper.findAll('.history-entry h2, .history-entry h3').map((title) => title.text())).toStrictEqual([
@@ -52,6 +50,8 @@ describe('history page', () => {
 			'Watched 2 days ago',
 			'Watched 2 days ago',
 		]);
+		// The history describes each video: none is asked for on its own.
+		expect(sent().filter((call) => call.includes('/videos/'))).toStrictEqual([]);
 	});
 
 	it('says what it will hold before anything has been watched', async () => {
@@ -85,7 +85,7 @@ const visitPausing = async (...answers: readonly Answer[]): ReturnType<typeof vi
 
 /** The history page, with removing its first video answering `answers` in turn. */
 const visitRemoving = async (...answers: readonly Answer[]): ReturnType<typeof visitAs> =>
-	visitHistory([HISTORY], { [`/users/me/history/${FIRST.id}`]: answers });
+	visitHistory([HISTORY], { [`/users/me/history/${FIRST_ID}`]: answers });
 
 /** How many of `requests` deleted something. */
 const deletesIn = (requests: readonly Request[]): number =>
@@ -270,12 +270,27 @@ describe('a second press while clearing or removing is under way', () => {
 		{
 			what: 'removing',
 			history: [HISTORY],
-			routes: { [`/users/me/history/${FIRST.id}`]: [[HTTP_NO_CONTENT]] },
+			routes: { [`/users/me/history/${FIRST_ID}`]: [[HTTP_NO_CONTENT]] },
 			button: '.history-entry button',
 		},
 	] as const)('asks nothing more while $what, and says it is busy', async ({ history, routes, button }) => {
 		const { wrapper, sentRequests } = await visitHistory(history, routes);
 		await expect(pressTwice(wrapper, button)).resolves.toBe('true');
 		expect(deletesIn(sentRequests())).toBe(1);
+	});
+});
+
+describe('a page of the history whose videos were all deleted', () => {
+	it('offers more, rather than call the history empty', async () => {
+		const { wrapper } = await visitHistory([
+			[HTTP_OK, { items: [], nextCursor: 'after-deleted' }],
+			[HTTP_OK, { items: [watched(SECOND_ID)] }],
+		]);
+		expect(wrapper.text()).not.toContain('Videos you watch appear here.');
+
+		await showMore(wrapper);
+		expect(wrapper.findAll('.history-entry h3').map((title) => title.text())).toStrictEqual([
+			'Night swim in the Atlantic',
+		]);
 	});
 });

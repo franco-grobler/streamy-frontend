@@ -12,7 +12,7 @@ import { mapPage } from '@/composables/use-pages';
 const api = useApi();
 /** Moves on once the history is cleared, so the list starts again, empty. */
 const cleared = shallowRef(0);
-// An entry names its video and no more: it is keyed by the video, which the history holds once.
+// An entry is keyed by its video, which the history holds once.
 const pages = useOwnPages(
 	async (own, query) =>
 		mapPage(await own.engagement.listHistory(query), (entries) =>
@@ -111,7 +111,7 @@ const {
 		<p v-if="clearProblem" role="alert">{{ clearProblem }}</p>
 		<PagedList :pages="pages" noun="videos">
 			<template #item="{ item }">
-				<HistoryEntry :video-id="item.videoId" :watched-at="item.watchedAt" :now="now" />
+				<HistoryEntry :entry="item" :now="now" />
 			</template>
 			<template #empty>Videos you watch appear here.</template>
 		</PagedList>
