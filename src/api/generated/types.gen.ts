@@ -1324,6 +1324,170 @@ export type GetJwksResponses = {
 
 export type GetJwksResponse = GetJwksResponses[keyof GetJwksResponses];
 
+export type DeleteAccountData = {
+	/** The confirmation an account deletion needs. */
+	body: {
+		/** The account's current password. */
+		password: string;
+	};
+	path?: never;
+	query?: never;
+	url: '/auth/account/deletion';
+};
+
+export type DeleteAccountErrors = {
+	/**
+	 * An RFC 9457 problem document, sent as `application/problem+json`. Every failure takes this shape, whether the
+	 * request failed validation or a handler refused it.
+	 */
+	401: {
+		/** A machine-readable identifier for the kind of failure, such as `unauthorized`. */
+		type?: string;
+		/** A short summary of the kind of failure. */
+		title: string;
+		/** The HTTP status code, repeated for convenience. */
+		status: number;
+		/** An explanation specific to this occurrence. */
+		detail?: string;
+		/** The path of the request that failed. */
+		instance?: string;
+		/** A correlation id for the request, when one is available. */
+		trace_id?: string;
+		/** One entry per field that failed validation. */
+		errors?: Array<{
+			/** A machine-readable identifier for the failure, such as `string_too_short`. */
+			type: string;
+			/**
+			 * The path to the offending value, beginning with the part of the request it was found in, such as `["body",
+			 * "password"]`.
+			 */
+			loc: Array<string | number>;
+			/** A human-readable explanation. */
+			msg: string;
+			/** The constraint that failed, such as `min_length`. */
+			ctx?: {
+				[key: string]: unknown;
+			};
+		}>;
+	};
+	/**
+	 * An RFC 9457 problem document, sent as `application/problem+json`. Every failure takes this shape, whether the
+	 * request failed validation or a handler refused it.
+	 */
+	403: {
+		/** A machine-readable identifier for the kind of failure, such as `unauthorized`. */
+		type?: string;
+		/** A short summary of the kind of failure. */
+		title: string;
+		/** The HTTP status code, repeated for convenience. */
+		status: number;
+		/** An explanation specific to this occurrence. */
+		detail?: string;
+		/** The path of the request that failed. */
+		instance?: string;
+		/** A correlation id for the request, when one is available. */
+		trace_id?: string;
+		/** One entry per field that failed validation. */
+		errors?: Array<{
+			/** A machine-readable identifier for the failure, such as `string_too_short`. */
+			type: string;
+			/**
+			 * The path to the offending value, beginning with the part of the request it was found in, such as `["body",
+			 * "password"]`.
+			 */
+			loc: Array<string | number>;
+			/** A human-readable explanation. */
+			msg: string;
+			/** The constraint that failed, such as `min_length`. */
+			ctx?: {
+				[key: string]: unknown;
+			};
+		}>;
+	};
+	/**
+	 * An RFC 9457 problem document, sent as `application/problem+json`. Every failure takes this shape, whether the
+	 * request failed validation or a handler refused it.
+	 */
+	422: {
+		/** A machine-readable identifier for the kind of failure, such as `unauthorized`. */
+		type?: string;
+		/** A short summary of the kind of failure. */
+		title: string;
+		/** The HTTP status code, repeated for convenience. */
+		status: number;
+		/** An explanation specific to this occurrence. */
+		detail?: string;
+		/** The path of the request that failed. */
+		instance?: string;
+		/** A correlation id for the request, when one is available. */
+		trace_id?: string;
+		/** One entry per field that failed validation. */
+		errors?: Array<{
+			/** A machine-readable identifier for the failure, such as `string_too_short`. */
+			type: string;
+			/**
+			 * The path to the offending value, beginning with the part of the request it was found in, such as `["body",
+			 * "password"]`.
+			 */
+			loc: Array<string | number>;
+			/** A human-readable explanation. */
+			msg: string;
+			/** The constraint that failed, such as `min_length`. */
+			ctx?: {
+				[key: string]: unknown;
+			};
+		}>;
+	};
+	/**
+	 * An RFC 9457 problem document, sent as `application/problem+json`. Every failure takes this shape, whether the
+	 * request failed validation or a handler refused it.
+	 */
+	500: {
+		/** A machine-readable identifier for the kind of failure, such as `unauthorized`. */
+		type?: string;
+		/** A short summary of the kind of failure. */
+		title: string;
+		/** The HTTP status code, repeated for convenience. */
+		status: number;
+		/** An explanation specific to this occurrence. */
+		detail?: string;
+		/** The path of the request that failed. */
+		instance?: string;
+		/** A correlation id for the request, when one is available. */
+		trace_id?: string;
+		/** One entry per field that failed validation. */
+		errors?: Array<{
+			/** A machine-readable identifier for the failure, such as `string_too_short`. */
+			type: string;
+			/**
+			 * The path to the offending value, beginning with the part of the request it was found in, such as `["body",
+			 * "password"]`.
+			 */
+			loc: Array<string | number>;
+			/** A human-readable explanation. */
+			msg: string;
+			/** The constraint that failed, such as `min_length`. */
+			ctx?: {
+				[key: string]: unknown;
+			};
+		}>;
+	};
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
+export type DeleteAccountResponses = {
+	/**
+	 * Acknowledges a deletion that has been accepted but not completed. The erasure is a cascade across every module
+	 * driven by events, so the request cannot honestly claim it is done.
+	 */
+	202: {
+		message: string;
+	};
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
+
 export type ListCommentsData = {
 	body?: never;
 	path: {
@@ -6951,38 +7115,6 @@ export type RegisterResponses = {
 
 export type RegisterResponse = RegisterResponses[keyof RegisterResponses];
 
-export type DeleteOwnAccountData = {
-	body?: never;
-	path?: never;
-	query?: never;
-	url: '/users/me';
-};
-
-export type DeleteOwnAccountErrors = {
-	/** A structured error response. */
-	401: {
-		message: string;
-		/** Field specific validation messages, keyed by field name. */
-		fields?: {
-			[key: string]: Array<string>;
-		};
-	};
-};
-
-export type DeleteOwnAccountError = DeleteOwnAccountErrors[keyof DeleteOwnAccountErrors];
-
-export type DeleteOwnAccountResponses = {
-	/**
-	 * Acknowledges a deletion that has been accepted but not completed. The erasure is a cascade across twelve modules
-	 * driven by an event, so the request cannot honestly claim it is done.
-	 */
-	202: {
-		message: string;
-	};
-};
-
-export type DeleteOwnAccountResponse = DeleteOwnAccountResponses[keyof DeleteOwnAccountResponses];
-
 export type GetOwnProfileData = {
 	body?: never;
 	path?: never;
@@ -7018,11 +7150,13 @@ export type GetOwnProfileResponse = GetOwnProfileResponses[keyof GetOwnProfileRe
 export type UpdateOwnProfileData = {
 	/**
 	 * A partial update. Every property is optional; an omitted one is left alone, which is what distinguishes this from a
-	 * replacement.
+	 * replacement. `description` and `country` may also be `null`, which clears them.
 	 */
 	body: {
 		displayName?: string;
+		/** The profile's description; `null` clears it. */
 		description?: string;
+		/** ISO 3166-1 alpha-2 country code; `null` clears it. */
 		country?: string;
 	};
 	path?: never;
@@ -7628,6 +7762,57 @@ export type GetChannelAboutResponses = {
 };
 
 export type GetChannelAboutResponse = GetChannelAboutResponses[keyof GetChannelAboutResponses];
+
+export type GetOwnChannelData = {
+	body?: never;
+	path?: never;
+	query?: never;
+	url: '/users/me/channel';
+};
+
+export type GetOwnChannelErrors = {
+	/** A structured error response. */
+	401: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+	/** A structured error response. */
+	404: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+};
+
+export type GetOwnChannelError = GetOwnChannelErrors[keyof GetOwnChannelErrors];
+
+export type GetOwnChannelResponses = {
+	/**
+	 * A publishing identity. One-to-one with a profile today and modelled apart anyway, because one-to-many is where such
+	 * systems end up.
+	 */
+	200: TimeStampedModel & {
+		/** The claimed handle, including its leading `@`. */
+		handle: string;
+		title: string;
+		description?: string;
+		country?: string;
+		avatarUrl?: string;
+		bannerUrl?: string;
+		keywords?: Array<string>;
+		links?: Array<{
+			title: string;
+			url: string;
+		}>;
+	};
+};
+
+export type GetOwnChannelResponse = GetOwnChannelResponses[keyof GetOwnChannelResponses];
 
 export type GetChannelByHandleData = {
 	body?: never;

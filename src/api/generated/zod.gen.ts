@@ -928,6 +928,19 @@ export const zGetJwksResponse = z.object({
 	),
 });
 
+/** The confirmation an account deletion needs. */
+export const zDeleteAccountBody = z.object({
+	password: z.string().min(1).max(256),
+});
+
+/**
+ * Acknowledges a deletion that has been accepted but not completed. The erasure is a cascade across every module driven
+ * by events, so the request cannot honestly claim it is done.
+ */
+export const zDeleteAccountResponse = z.object({
+	message: z.string(),
+});
+
 export const zListCommentsPath = z.object({
 	id: zUuid,
 });
@@ -3715,14 +3728,6 @@ export const zRegisterResponse = zTimeStampedModel.and(
 	}),
 );
 
-/**
- * Acknowledges a deletion that has been accepted but not completed. The erasure is a cascade across twelve modules
- * driven by an event, so the request cannot honestly claim it is done.
- */
-export const zDeleteOwnAccountResponse = z.object({
-	message: z.string(),
-});
-
 /** The caller's own profile (a person, as opposed to what they publish). */
 export const zGetOwnProfileResponse = zTimeStampedModel.and(
 	z.object({
@@ -3735,7 +3740,7 @@ export const zGetOwnProfileResponse = zTimeStampedModel.and(
 
 /**
  * A partial update. Every property is optional; an omitted one is left alone, which is what distinguishes this from a
- * replacement.
+ * replacement. `description` and `country` may also be `null`, which clears them.
  */
 export const zUpdateOwnProfileBody = z.object({
 	displayName: z.string().min(1).max(100).optional(),
@@ -4000,6 +4005,31 @@ export const zGetChannelAboutResponse = z.object({
 	joinedAt: z.iso.datetime(),
 	country: z.string().length(2).optional(),
 });
+
+/**
+ * A publishing identity. One-to-one with a profile today and modelled apart anyway, because one-to-many is where such
+ * systems end up.
+ */
+export const zGetOwnChannelResponse = zTimeStampedModel.and(
+	z.object({
+		handle: z.string().regex(/^@[A-Za-z0-9._-]{3,30}$/),
+		title: z.string().max(100),
+		description: z.string().max(5000).optional(),
+		country: z.string().length(2).optional(),
+		avatarUrl: z.url().optional(),
+		bannerUrl: z.url().optional(),
+		keywords: z.array(z.string().max(50)).max(20).optional(),
+		links: z
+			.array(
+				z.object({
+					title: z.string().min(1).max(100),
+					url: z.url(),
+				}),
+			)
+			.max(10)
+			.optional(),
+	}),
+);
 
 export const zGetChannelByHandlePath = z.object({
 	handle: z.string().regex(/^@[A-Za-z0-9._-]{3,30}$/),

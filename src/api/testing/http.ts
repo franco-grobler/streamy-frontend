@@ -13,6 +13,7 @@ export {
 	HTTP_OK,
 	HTTP_UNAUTHORIZED,
 	HTTP_UNAVAILABLE,
+	HTTP_UNPROCESSABLE,
 } from '@/api/http-status';
 
 /** The problem document the API answers a 404 with, as its handlers word it; `detail` says what was not found. */
