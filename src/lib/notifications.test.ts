@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { channel, inboxEntry, video } from '@/api/testing/fixtures';
-import { notificationKind, notificationTarget } from '@/lib/notifications';
+import { followDefaultLabel, notificationKind, notificationTarget } from '@/lib/notifications';
 import { watchLocation } from '@/router/locations';
 import { RouteName } from '@/router/routes';
 
@@ -34,5 +34,15 @@ describe(notificationTarget, () => {
 	it('leads nowhere when it is about neither', () => {
 		const { videoId: _video, channelId: _channel, ...aboutNothing } = inboxEntry(1);
 		expect(notificationTarget(aboutNothing)).toBeUndefined();
+	});
+});
+
+describe(followDefaultLabel, () => {
+	it('names the level the default is', () => {
+		expect(followDefaultLabel('personalised')).toBe('Your default (Highlights)');
+	});
+
+	it('says only "Your default" while that is unknown', () => {
+		expect(followDefaultLabel()).toBe('Your default');
 	});
 });

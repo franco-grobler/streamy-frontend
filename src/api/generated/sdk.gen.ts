@@ -170,6 +170,9 @@ import type {
 	GetLikedVideosData,
 	GetLikedVideosErrors,
 	GetLikedVideosResponses,
+	GetNotificationLevelData,
+	GetNotificationLevelErrors,
+	GetNotificationLevelResponses,
 	GetNotificationPreferencesData,
 	GetNotificationPreferencesErrors,
 	GetNotificationPreferencesResponses,
@@ -532,6 +535,8 @@ import {
 	zGetJwksResponse,
 	zGetLikedVideosQuery,
 	zGetLikedVideosResponse,
+	zGetNotificationLevelPath,
+	zGetNotificationLevelResponse,
 	zGetNotificationPreferencesResponse,
 	zGetOwnProfileResponse,
 	zGetOwnSignalsResponse,
@@ -1591,7 +1596,12 @@ export const getSubscribers = <ThrowOnError extends boolean = false>(
 		...options,
 	});
 
-/** Channels the caller subscribes to */
+/**
+ * Channels the caller subscribes to
+ *
+ * Newest first, each subscription with its channel's title, handle and avatar, so a page is one request whatever its
+ * size. The channels come from `users` in one batched call per page.
+ */
 export const listSubscriptions = <ThrowOnError extends boolean = false>(
 	options?: Options<ListSubscriptionsData, ThrowOnError>,
 ): RequestResult<ListSubscriptionsResponses, ListSubscriptionsErrors, ThrowOnError> =>
@@ -2065,6 +2075,31 @@ export const resetNotificationLevel = <ThrowOnError extends boolean = false>(
 				})
 				.parseAsync(data),
 		responseValidator: async (data) => await zResetNotificationLevelResponse.parseAsync(data),
+		security: [{ scheme: 'bearer', type: 'http' }],
+		url: '/channels/{id}/notification-subscription',
+		...options,
+	});
+
+/**
+ * Read the bell level for a channel
+ *
+ * The level the caller set for this channel with `PUT`. A channel with no level of its own follows the caller's default
+ * (`defaultLevel` in their notification preferences) and answers 404: one they never set, and one `DELETE` reset. Only
+ * this module's own record is read, so a channel that does not exist answers 404 too, having no level.
+ */
+export const getNotificationLevel = <ThrowOnError extends boolean = false>(
+	options: Options<GetNotificationLevelData, ThrowOnError>,
+): RequestResult<GetNotificationLevelResponses, GetNotificationLevelErrors, ThrowOnError> =>
+	(options.client ?? client).get<GetNotificationLevelResponses, GetNotificationLevelErrors, ThrowOnError>({
+		requestValidator: async (data) =>
+			await z
+				.object({
+					body: z.never().optional(),
+					path: zGetNotificationLevelPath,
+					query: z.never().optional(),
+				})
+				.parseAsync(data),
+		responseValidator: async (data) => await zGetNotificationLevelResponse.parseAsync(data),
 		security: [{ scheme: 'bearer', type: 'http' }],
 		url: '/channels/{id}/notification-subscription',
 		...options,

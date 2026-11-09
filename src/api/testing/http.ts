@@ -1,4 +1,4 @@
-import { HTTP_OK, HTTP_UNAVAILABLE } from '@/api/http-status';
+import { HTTP_NOT_FOUND, HTTP_OK, HTTP_UNAVAILABLE } from '@/api/http-status';
 import type { Answer } from '@/api/testing/stub-fetch';
 
 /* Tests answer with the app's own statuses. */
@@ -14,6 +14,9 @@ export {
 	HTTP_UNAUTHORIZED,
 	HTTP_UNAVAILABLE,
 } from '@/api/http-status';
+
+/** The problem document the API answers a 404 with, as its handlers word it; `detail` says what was not found. */
+export const NOT_FOUND_PROBLEM = { type: 'not_found', title: 'Not found', status: HTTP_NOT_FOUND } as const;
 
 /** The answer of an API that is down for a moment. */
 export const UNAVAILABLE: Answer = [HTTP_UNAVAILABLE, { message: 'Try again later.' }];

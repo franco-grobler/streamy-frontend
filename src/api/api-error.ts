@@ -26,16 +26,29 @@ const answered =
 /** Whether `error` is the API answering that there is no such thing, or none the caller may see. */
 export const isNotFound = answered(HTTP_NOT_FOUND);
 
-/** The problem document (RFC 9457) the API answers a 404 with: its `type`, and the kind of thing it found none of. */
-const NOT_FOUND_PROBLEM = z.object({ type: z.literal('not_found'), resource: z.string() });
+/**
+ * The problem document (RFC 9457) the API answers a failure with: its `type`, such as `not_found`, and for some the
+ * kind of thing it concerns. Something in front of the API, such as a gateway or a route it doesn't serve, answers in
+ * plain text instead.
+ */
+const PROBLEM = z.object({ type: z.string(), resource: z.string().optional() });
+
+/** The problem document `error` carries when it is the API's answer in one; none for any other body or error. */
+const problemOf = (error: unknown): z.infer<typeof PROBLEM> | undefined =>
+	error instanceof ApiError ? PROBLEM.safeParse(error.body).data : undefined;
 
 /**
- * Whether `error` is the API's own answer that there is no such `resource`, such as no `subscription`: a 404 carrying
- * its problem document, which names the resource. A 404 from in front of the API, such as a gateway or a route it
- * doesn't serve, carries no such document, so it is not this.
+ * Whether `error` is the API's own answer that there is no such thing: a 404 carrying its problem document of type
+ * `not_found`, which names `resource` when one is asked about, such as no `subscription`. Without one, any such answer
+ * will do, such as no channel for a viewer who has yet to create theirs. A 404 from in front of the API carries no
+ * problem document, so it is never this.
  */
-export const isNoSuch = (error: unknown, resource: string): boolean =>
-	isNotFound(error) && NOT_FOUND_PROBLEM.safeParse(error.body).data?.resource === resource;
+export const isNoSuch = (error: unknown, resource?: string): boolean => {
+	const problem = problemOf(error);
+	return (
+		isNotFound(error) && problem?.type === 'not_found' && (resource === undefined || problem.resource === resource)
+	);
+};
 
 /** Whether `error` is the API refusing who the caller says they are: a wrong password, or a token it no longer honours. */
 export const isUnauthorized = answered(HTTP_UNAUTHORIZED);

@@ -12,6 +12,11 @@ const { preferences } = defineProps<{
 	preferences: NotificationPreferences;
 }>();
 
+const emit = defineEmits<{
+	/** The settings were saved, with the default level they now hold. */
+	saved: [defaultLevel: BellLevel];
+}>();
+
 /**
  * The kinds this form offers a setting for, a closed list on purpose: the API's kinds are an open set and its
  * preferences take any kind, so a kind it adds gets a setting here only once the form names it.
@@ -86,6 +91,7 @@ const { pending, problem, submit } = useSubmission(async () => {
 		...quiet,
 	});
 	saved.value = true;
+	emit('saved', defaultLevel.value);
 }, describe);
 </script>
 

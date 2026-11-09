@@ -26,6 +26,9 @@ import {
 	deregisterDevice,
 	type DeregisterDeviceData,
 	type DeregisterDeviceResponses,
+	getNotificationLevel,
+	type GetNotificationLevelData,
+	type GetNotificationLevelResponses,
 	setNotificationLevel,
 	type SetNotificationLevelData,
 	type SetNotificationLevelResponses,
@@ -95,6 +98,13 @@ export class NotificationsApi extends BaseApi {
 		id: DeregisterDeviceData['path']['id'],
 	): Promise<DeregisterDeviceResponses[keyof DeregisterDeviceResponses]> {
 		return this.send(deregisterDevice, { path: { id } });
+	}
+
+	/** Read the bell level for a channel */
+	public async getNotificationLevel(
+		id: GetNotificationLevelData['path']['id'],
+	): Promise<GetNotificationLevelResponses[keyof GetNotificationLevelResponses]> {
+		return this.send(getNotificationLevel, { path: { id } });
 	}
 
 	/** Set the bell level for a channel */

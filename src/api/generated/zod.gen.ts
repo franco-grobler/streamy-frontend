@@ -1825,6 +1825,13 @@ export const zGetSubscriptionResponse = zModel.and(
 	z.object({
 		channelId: zUuid,
 		subscribedAt: z.iso.datetime(),
+		channel: z
+			.object({
+				title: z.string(),
+				handle: z.string(),
+				avatarUrl: z.url().optional(),
+			})
+			.optional(),
 	}),
 );
 
@@ -1844,6 +1851,13 @@ export const zSubscribeResponse = zModel.and(
 	z.object({
 		channelId: zUuid,
 		subscribedAt: z.iso.datetime(),
+		channel: z
+			.object({
+				title: z.string(),
+				handle: z.string(),
+				avatarUrl: z.url().optional(),
+			})
+			.optional(),
 	}),
 );
 
@@ -1876,13 +1890,30 @@ export const zListSubscriptionsQuery = z.object({
 	limit: z.int().gte(1).lte(100).optional().default(30),
 });
 
-/** A cursor-paginated page of subscriptions. */
+/**
+ * A cursor-paginated page of subscriptions, newest first, each with the `channel` it is to.
+ *
+ * A subscription whose channel `users` does not have is left out of the page. Usually the channel's owner deleted their
+ * account, and the `profile.deleted` cascade removes the subscription soon after. Subscribing does not look the channel
+ * up, though, so a subscription to a channel that never existed is left out too, and nothing removes it: it still
+ * counts among that channel's subscribers, `GET /channels/{id}/subscription` still answers it, and only `DELETE
+ * /channels/{id}/subscription` with the channel's identifier takes it away.
+ *
+ * The page can then hold fewer items than `limit`, or none, while `nextCursor` still leads on.
+ */
 export const zListSubscriptionsResponse = z.object({
 	items: z.array(
 		zModel.and(
 			z.object({
 				channelId: zUuid,
 				subscribedAt: z.iso.datetime(),
+				channel: z
+					.object({
+						title: z.string(),
+						handle: z.string(),
+						avatarUrl: z.url().optional(),
+					})
+					.optional(),
 			}),
 		),
 	),
@@ -2335,6 +2366,19 @@ export const zResetNotificationLevelPath = z.object({
 
 /** The level was reset. */
 export const zResetNotificationLevelResponse = z.void();
+
+export const zGetNotificationLevelPath = z.object({
+	id: zUuid,
+});
+
+/**
+ * A viewer's bell level for one channel. This module holds the level; the subscription relationship itself belongs to
+ * `engagement`.
+ */
+export const zGetNotificationLevelResponse = z.object({
+	channelId: zUuid,
+	level: z.enum(['all', 'personalised', 'none']),
+});
 
 export const zSetNotificationLevelBody = z.object({
 	level: z.enum(['all', 'personalised', 'none']),

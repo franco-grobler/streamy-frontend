@@ -3050,6 +3050,17 @@ export type GetSubscriptionResponses = {
 	200: Model & {
 		channelId: Uuid;
 		subscribedAt: string;
+		/**
+		 * A channel as `users` publishes it, with what a row naming the channel needs to show it and link to it. `users`
+		 * owns channels, so engagement hydrates these with one batched `GetChannels` call per page, never one per row.
+		 */
+		channel?: {
+			title: string;
+			/** The claimed handle, including its leading `@`. */
+			handle: string;
+			/** Absent when the channel has no avatar. */
+			avatarUrl?: string;
+		};
 	};
 };
 
@@ -3098,6 +3109,17 @@ export type SubscribeResponses = {
 	200: Model & {
 		channelId: Uuid;
 		subscribedAt: string;
+		/**
+		 * A channel as `users` publishes it, with what a row naming the channel needs to show it and link to it. `users`
+		 * owns channels, so engagement hydrates these with one batched `GetChannels` call per page, never one per row.
+		 */
+		channel?: {
+			title: string;
+			/** The claimed handle, including its leading `@`. */
+			handle: string;
+			/** Absent when the channel has no avatar. */
+			avatarUrl?: string;
+		};
 	};
 };
 
@@ -3186,7 +3208,17 @@ export type ListSubscriptionsErrors = {
 export type ListSubscriptionsError = ListSubscriptionsErrors[keyof ListSubscriptionsErrors];
 
 export type ListSubscriptionsResponses = {
-	/** A cursor-paginated page of subscriptions. */
+	/**
+	 * A cursor-paginated page of subscriptions, newest first, each with the `channel` it is to.
+	 *
+	 * A subscription whose channel `users` does not have is left out of the page. Usually the channel's owner deleted
+	 * their account, and the `profile.deleted` cascade removes the subscription soon after. Subscribing does not look the
+	 * channel up, though, so a subscription to a channel that never existed is left out too, and nothing removes it: it
+	 * still counts among that channel's subscribers, `GET /channels/{id}/subscription` still answers it, and only `DELETE
+	 * /channels/{id}/subscription` with the channel's identifier takes it away.
+	 *
+	 * The page can then hold fewer items than `limit`, or none, while `nextCursor` still leads on.
+	 */
 	200: {
 		/**
 		 * A viewer's subscription to a channel. Subscriptions live here rather than in `users` because a subscription is
@@ -3201,6 +3233,18 @@ export type ListSubscriptionsResponses = {
 			Model & {
 				channelId: Uuid;
 				subscribedAt: string;
+				/**
+				 * A channel as `users` publishes it, with what a row naming the channel needs to show it and link to it.
+				 * `users` owns channels, so engagement hydrates these with one batched `GetChannels` call per page, never one
+				 * per row.
+				 */
+				channel?: {
+					title: string;
+					/** The claimed handle, including its leading `@`. */
+					handle: string;
+					/** Absent when the channel has no avatar. */
+					avatarUrl?: string;
+				};
 			}
 		>;
 		/** Absent on the last page. */
@@ -4277,6 +4321,54 @@ export type ResetNotificationLevelResponses = {
 };
 
 export type ResetNotificationLevelResponse = ResetNotificationLevelResponses[keyof ResetNotificationLevelResponses];
+
+export type GetNotificationLevelData = {
+	body?: never;
+	path: {
+		id: Uuid;
+	};
+	query?: never;
+	url: '/channels/{id}/notification-subscription';
+};
+
+export type GetNotificationLevelErrors = {
+	/** A structured error response. */
+	401: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+	/** A structured error response. */
+	404: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+};
+
+export type GetNotificationLevelError = GetNotificationLevelErrors[keyof GetNotificationLevelErrors];
+
+export type GetNotificationLevelResponses = {
+	/**
+	 * A viewer's bell level for one channel. This module holds the level; the subscription relationship itself belongs to
+	 * `engagement`.
+	 */
+	200: {
+		channelId: Uuid;
+		/**
+		 * A subscriber's bell level for a channel. `personalised` filters using the same viewer signals `feed` maintains,
+		 * read through a port rather than duplicated. A subscriber at `none` is filtered out before the notification is
+		 * written, not after: the amplification is large enough that writing rows nobody will see is a real cost.
+		 */
+		level: 'all' | 'personalised' | 'none';
+	};
+};
+
+export type GetNotificationLevelResponse = GetNotificationLevelResponses[keyof GetNotificationLevelResponses];
 
 export type SetNotificationLevelData = {
 	body: {
