@@ -38,6 +38,69 @@ describe.each([
 	});
 });
 
+/** The problem document the API answers a 404 with, for no such `resource`, or naming none. */
+const noSuch = (resource?: string): ApiError =>
+	new ApiError(HTTP_NOT_FOUND, {
+		type: 'not_found',
+		title: 'Not found',
+		status: HTTP_NOT_FOUND,
+		...(resource === undefined ? {} : { resource }),
+	});
+
+/** A 404 from in front of the API, such as a gateway's: plain text, not the API's problem document. */
+const plainNotFound = (): Error => new ApiError(HTTP_NOT_FOUND, '404 page not found\n');
+
+describe(isNoSuch, () => {
+	it('is true for the API’s 404 that names the resource asked about', () => {
+		expect(isNoSuch(noSuch('subscription'), 'subscription')).toBe(true);
+	});
+
+	it.each([
+		['names a resource', (): Error => noSuch('subscription')],
+		['names none, as for a viewer with no channel', (): Error => noSuch()],
+	])('is true, with no resource asked about, for the API’s 404 that %s', (_case, error) => {
+		expect(isNoSuch(error())).toBe(true);
+	});
+
+	it.each([
+		['a 404 that names another resource', (): Error => noSuch('channel')],
+		['a 404 that names no resource', (): Error => noSuch()],
+		['a 404 from in front of the API, without its problem document', plainNotFound],
+		['an error that is not the API’s', (): Error => new TypeError('Failed to fetch')],
+	])('is false for %s', (_case, error) => {
+		expect(isNoSuch(error(), 'subscription')).toBe(false);
+	});
+
+	it.each([
+		['a 404 from in front of the API, without its problem document', plainNotFound],
+		['a 404 problem document of another type', (): Error => new ApiError(HTTP_NOT_FOUND, { type: 'gone' })],
+		[
+			'a not_found problem document with another status',
+			(): Error => new ApiError(HTTP_CONFLICT, { type: 'not_found' }),
+		],
+		['an error that is not the API’s', (): Error => new TypeError('Failed to fetch')],
+	])('is false, with no resource asked about, for %s', (_case, error) => {
+		expect(isNoSuch(error())).toBe(false);
+	});
+});
+
+describe(fieldErrors, () => {
+	it('gives the messages the API named for each field', () => {
+		const error = new ApiError(HTTP_BAD_REQUEST, {
+			message: 'The request body failed validation.',
+			fields: { username: ['must be at most 150 characters'] },
+		});
+		expect(fieldErrors(error)).toStrictEqual({ username: ['must be at most 150 characters'] });
+	});
+
+	it.each([
+		['an API error that names no field', (): Error => new ApiError(HTTP_BAD_REQUEST, { message: 'No.' })],
+		['an error that is not the API’s', (): Error => new TypeError('Failed to fetch')],
+	])('gives none for %s', (_case, error) => {
+		expect(fieldErrors(error())).toStrictEqual({});
+	});
+});
+
 describe(isAgeRestricted, () => {
 	it('is true for a 403 the API sent as its age_restricted problem document', () => {
 		const error = new ApiError(HTTP_FORBIDDEN, {
@@ -58,43 +121,5 @@ describe(isAgeRestricted, () => {
 		['a failure that never reached the API', (): Error => new TypeError('Failed to fetch')],
 	])('is false for %s', (_case, error) => {
 		expect(isAgeRestricted(error())).toBe(false);
-	});
-});
-
-/** The problem document the API answers a 404 with, for no such `resource`. */
-const noSuch = (resource: string): ApiError =>
-	new ApiError(HTTP_NOT_FOUND, { type: 'not_found', title: 'Not found', status: HTTP_NOT_FOUND, resource });
-
-describe(isNoSuch, () => {
-	it('is true for the API’s 404 that names the resource', () => {
-		expect(isNoSuch(noSuch('subscription'), 'subscription')).toBe(true);
-	});
-
-	it.each([
-		['a 404 that names another resource', (): Error => noSuch('channel')],
-		[
-			'a 404 from in front of the API, without its problem document',
-			(): Error => new ApiError(HTTP_NOT_FOUND, '404 page not found\n'),
-		],
-		['an error that is not the API’s', (): Error => new TypeError('Failed to fetch')],
-	])('is false for %s', (_case, error) => {
-		expect(isNoSuch(error(), 'subscription')).toBe(false);
-	});
-});
-
-describe(fieldErrors, () => {
-	it('gives the messages the API named for each field', () => {
-		const error = new ApiError(HTTP_BAD_REQUEST, {
-			message: 'The request body failed validation.',
-			fields: { username: ['must be at most 150 characters'] },
-		});
-		expect(fieldErrors(error)).toStrictEqual({ username: ['must be at most 150 characters'] });
-	});
-
-	it.each([
-		['an API error that names no field', (): Error => new ApiError(HTTP_BAD_REQUEST, { message: 'No.' })],
-		['an error that is not the API’s', (): Error => new TypeError('Failed to fetch')],
-	])('gives none for %s', (_case, error) => {
-		expect(fieldErrors(error())).toStrictEqual({});
 	});
 });
