@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ApiError, fieldErrors, isConflict, isForbidden, isNotFound, isUnauthorized } from '@/api/api-error';
+import { ApiError, fieldErrors, isConflict, isForbidden, isNoSuch, isNotFound, isUnauthorized } from '@/api/api-error';
 import {
 	HTTP_BAD_REQUEST,
 	HTTP_CONFLICT,
@@ -26,6 +26,27 @@ describe.each([
 
 	it('is false for a failure that never reached the API', () => {
 		expect(is(new TypeError('Failed to fetch'))).toBe(false);
+	});
+});
+
+/** The problem document the API answers a 404 with, for no such `resource`. */
+const noSuch = (resource: string): ApiError =>
+	new ApiError(HTTP_NOT_FOUND, { type: 'not_found', title: 'Not found', status: HTTP_NOT_FOUND, resource });
+
+describe(isNoSuch, () => {
+	it('is true for the API’s 404 that names the resource', () => {
+		expect(isNoSuch(noSuch('subscription'), 'subscription')).toBe(true);
+	});
+
+	it.each([
+		['a 404 that names another resource', (): Error => noSuch('channel')],
+		[
+			'a 404 from in front of the API, without its problem document',
+			(): Error => new ApiError(HTTP_NOT_FOUND, '404 page not found\n'),
+		],
+		['an error that is not the API’s', (): Error => new TypeError('Failed to fetch')],
+	])('is false for %s', (_case, error) => {
+		expect(isNoSuch(error(), 'subscription')).toBe(false);
 	});
 });
 

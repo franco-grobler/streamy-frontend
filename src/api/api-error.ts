@@ -20,11 +20,22 @@ export class ApiError<TBody = unknown> extends Error {
 /** A check that an error is the API answering with `status`. */
 const answered =
 	(status: number) =>
-	(error: unknown): boolean =>
+	(error: unknown): error is ApiError =>
 		error instanceof ApiError && error.status === status;
 
 /** Whether `error` is the API answering that there is no such thing, or none the caller may see. */
 export const isNotFound = answered(HTTP_NOT_FOUND);
+
+/** The problem document (RFC 9457) the API answers a 404 with: its `type`, and the kind of thing it found none of. */
+const NOT_FOUND_PROBLEM = z.object({ type: z.literal('not_found'), resource: z.string() });
+
+/**
+ * Whether `error` is the API's own answer that there is no such `resource`, such as no `subscription`: a 404 carrying
+ * its problem document, which names the resource. A 404 from in front of the API, such as a gateway or a route it
+ * doesn't serve, carries no such document, so it is not this.
+ */
+export const isNoSuch = (error: unknown, resource: string): boolean =>
+	isNotFound(error) && NOT_FOUND_PROBLEM.safeParse(error.body).data?.resource === resource;
 
 /** Whether `error` is the API refusing who the caller says they are: a wrong password, or a token it no longer honours. */
 export const isUnauthorized = answered(HTTP_UNAUTHORIZED);

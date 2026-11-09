@@ -4,15 +4,16 @@ import { computed, shallowRef, watch } from 'vue';
 import { useApi } from '@/api/plugin';
 import { useAsync } from '@/composables/use-async';
 import { useOptimisticChange } from '@/composables/use-optimistic-change';
-import { allSubscribed, type Subscribed, useSubscriptions } from '@/composables/use-subscriptions';
+import { allSubscribed, type Subscribed, useSubscribed } from '@/composables/use-subscriptions';
 import { formatSubscribers } from '@/lib/format';
+import { useSession } from '@/session/plugin';
 
 const { channelId } = defineProps<{ channelId: string }>();
 
 const api = useApi();
 const { failed, change } = useOptimisticChange();
-// A page that lists only subscribed channels says so, and nothing is read; elsewhere, one read serves every button.
-const subscriptions = allSubscribed() ? undefined : useSubscriptions();
+// A page that lists only subscribed channels says so, and nothing is asked; elsewhere, the button asks of its own.
+const asked = allSubscribed() ? undefined : useSubscribed(() => channelId);
 
 // Only the count is wanted, so a public subscriber list comes back as short as the API allows.
 const { state: subscribers } = useAsync(
@@ -22,8 +23,12 @@ const { state: subscribers } = useAsync(
 
 /** What the viewer pressed last: it outranks what was read, however late that arrives. */
 const pressed = shallowRef<boolean>();
+// Signing in or out makes it someone else's press: what is asked for whoever is signed in now shows instead.
+watch(useSession().signedIn, () => {
+	pressed.value = undefined;
+});
 /** Whether the viewer subscribes; until that is known for sure, the button does nothing (see the template). */
-const subscribed = computed<Subscribed>(() => pressed.value ?? subscriptions?.subscribedTo(channelId) ?? true);
+const subscribed = computed<Subscribed>(() => pressed.value ?? (asked === undefined ? true : asked.value));
 /** The channel's subscriber count, once it has come. */
 const count = shallowRef<number>();
 watch(subscribers, (state) => {
@@ -40,11 +45,9 @@ const toggle = async (): Promise<void> => {
 		(): (() => void) => {
 			const before = { pressed: pressed.value, count: count.value };
 			pressed.value = !was;
-			subscriptions?.record(channelId, !was);
 			count.value = before.count === undefined ? undefined : before.count + (was ? -1 : 1);
 			return () => {
 				pressed.value = before.pressed;
-				subscriptions?.record(channelId, was);
 				count.value = before.count;
 			};
 		},
