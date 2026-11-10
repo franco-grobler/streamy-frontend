@@ -70,17 +70,11 @@ body=$(
 
 new=$(call -X POST -d "$(jq -n --arg body "$body" '{body: $body}')" "$api/issues/$pr/comments" | jq -r .id)
 
-# Every earlier comment that starts with the marker, across every page, read
-# in full before any is deleted so the pages do not shift underneath.
-old=()
-page=1
-while :; do
-	comments=$(call "$api/issues/$pr/comments?page=$page&limit=50")
-	[ "$(jq length <<<"$comments")" -gt 0 ] || break
-	mapfile -t -O "${#old[@]}" old < <(jq -r --arg m "$marker" --argjson new "$new" \
-		'.[] | select((.body | startswith($m)) and .id != $new) | .id' <<<"$comments")
-	page=$((page + 1))
-done
+# Every earlier comment that starts with the marker. Forgejo answers a pull
+# request's comments all at once: the endpoint takes no page or limit, and
+# ignores them, so paging until an empty page never ended.
+mapfile -t old < <(call "$api/issues/$pr/comments" | jq -r --arg m "$marker" --argjson new "$new" \
+	'.[] | select((.body | startswith($m)) and .id != $new) | .id')
 for id in "${old[@]}"; do
 	call -X DELETE "$api/issues/comments/$id" >/dev/null
 done
