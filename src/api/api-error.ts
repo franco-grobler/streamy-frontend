@@ -59,6 +59,14 @@ export const isForbidden = answered(HTTP_FORBIDDEN);
 /** Whether `error` is the API refusing a request that clashes with what exists, such as a username already taken. */
 export const isConflict = answered(HTTP_CONFLICT);
 
+/**
+ * Whether `error` is the API refusing to show a video because it is age-restricted and restricted mode hides it from
+ * the viewer: a 403 carrying its problem document of type `age_restricted`. Restricted mode applies when it is on in
+ * their preferences, or when the API could not check whether it is.
+ */
+export const isAgeRestricted = (error: unknown): boolean =>
+	isForbidden(error) && problemOf(error)?.type === 'age_restricted';
+
 /** The body of an API error that names the fields at fault: `{ message, fields: { username: ['…'] } }`. */
 const MESSAGES = z.array(z.string());
 const FIELD_ERRORS = z.object({ fields: z.record(z.string(), MESSAGES) });

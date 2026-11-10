@@ -3,6 +3,7 @@ import { describe, expect, it, type Mock, vi } from 'vitest';
 
 import { playback, video } from '@/api/testing/fixtures';
 import {
+	AGE_RESTRICTED,
 	HTTP_CONFLICT,
 	HTTP_CREATED,
 	HTTP_FORBIDDEN,
@@ -11,10 +12,12 @@ import {
 	HTTP_OK,
 	HTTP_UNAVAILABLE,
 } from '@/api/testing/http';
+import { mountWithApi } from '@/api/testing/mount-with-api';
 import { stubApi } from '@/api/testing/stub-api';
 import { type Answer, type Routes, callsOf } from '@/api/testing/stub-fetch';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import { attachStream, type Detach, type Stream } from '@/lib/attach-stream';
+import { routerAt } from '@/router/testing';
 
 vi.mock(import('@/lib/attach-stream'));
 
@@ -122,6 +125,19 @@ describe('video player', () => {
 		streamsAttach();
 		await mountPlayer(routes);
 		expect(lastStream()?.startAt).toBe(startAt);
+	});
+});
+
+describe('video player, in restricted mode', () => {
+	it('says an age-restricted video is hidden by restricted mode, leading to the setting, with no "Try again"', async () => {
+		const router = await routerAt('/');
+		const { wrapper } = await mountWithApi(answering(AGE_RESTRICTED), () =>
+			mount(VideoPlayer, { props: WITH_POSTER, global: { plugins: [router] } }),
+		);
+
+		expect(alertOf(wrapper)).toBe('This video is age-restricted, and restricted mode hides it from you.');
+		expect(wrapper.get('[role="alert"] a').attributes('href')).toBe('/settings/account');
+		expect(wrapper.find('[role="alert"] button').exists()).toBe(false);
 	});
 });
 

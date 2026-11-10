@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef, watch } from 'vue';
 
-import { ApiError } from '@/api/api-error';
+import { ApiError, isAgeRestricted } from '@/api/api-error';
 import { HTTP_CONFLICT, HTTP_FORBIDDEN, HTTP_NOT_FOUND } from '@/api/http-status';
 import { useApi } from '@/api/plugin';
 import type { Playback } from '@/api/types';
+import RestrictedModeLink from '@/components/RestrictedModeLink.vue';
 import { useAsync } from '@/composables/use-async';
 import { attachStream, type Detach } from '@/lib/attach-stream';
 import { formatLanguage } from '@/lib/format';
@@ -29,10 +30,14 @@ const emit = defineEmits<{
 
 type Caption = NonNullable<Playback['captions']>[number];
 
-/** Something that stops the video playing, as the viewer is told it, and whether trying again could help. */
+/**
+ * Something that stops the video playing, as the viewer is told it, whether trying again could help, and whether
+ * restricted mode is what stops it, which the viewer can change.
+ */
 interface Problem {
 	readonly message: string;
 	readonly canRetry: boolean;
+	readonly restricted?: boolean;
 }
 
 /** The answers the API refuses a playback with. */
@@ -41,6 +46,11 @@ const REFUSALS: ReadonlyMap<number, Problem> = new Map([
 	[HTTP_NOT_FOUND, { message: "This video isn't available.", canRetry: false }],
 	[HTTP_CONFLICT, { message: 'This video is still being processed. Try again in a few minutes.', canRetry: true }],
 ]);
+const AGE_RESTRICTED: Problem = {
+	message: 'This video is age-restricted, and restricted mode hides it from you.',
+	canRetry: false,
+	restricted: true,
+};
 const UNREACHABLE: Problem = {
 	message: 'The video could not be loaded. Check your connection and try again.',
 	canRetry: true,
@@ -85,6 +95,9 @@ const problem = computed((): Problem | undefined => {
 		return undefined;
 	}
 	const { error } = state.value;
+	if (isAgeRestricted(error)) {
+		return AGE_RESTRICTED;
+	}
 	return (error instanceof ApiError ? REFUSALS.get(error.status) : undefined) ?? UNREACHABLE;
 });
 
@@ -164,6 +177,7 @@ const retry = (): void => {
 		<img v-else-if="poster" class="media" :src="poster" alt="" />
 		<div v-if="problem" class="problem notice scrim" role="alert">
 			<p>{{ problem.message }}</p>
+			<RestrictedModeLink v-if="problem.restricted" />
 			<button v-if="problem.canRetry" type="button" @click="retry">Try again</button>
 		</div>
 	</div>

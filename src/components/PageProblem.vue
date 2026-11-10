@@ -2,7 +2,8 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
-import { isNotFound } from '@/api/api-error';
+import { isAgeRestricted, isNotFound } from '@/api/api-error';
+import RestrictedModeLink from '@/components/RestrictedModeLink.vue';
 import { RouteName } from '@/router/routes';
 
 const {
@@ -25,7 +26,13 @@ const missing = computed(() => error === undefined || isNotFound(error));
 </script>
 
 <template>
-	<section v-if="missing" class="notice" aria-labelledby="missing-title">
+	<!-- Not a failure: restricted mode hides it, and the viewer can change that. -->
+	<section v-if="isAgeRestricted(error)" class="notice" aria-labelledby="restricted-title">
+		<h1 id="restricted-title">This {{ thing }} is age-restricted</h1>
+		<p>Restricted mode hides age-restricted videos from you.</p>
+		<RestrictedModeLink />
+	</section>
+	<section v-else-if="missing" class="notice" aria-labelledby="missing-title">
 		<h1 id="missing-title">This {{ thing }} isn't available</h1>
 		<p>{{ reason }}</p>
 		<RouterLink :to="{ name: RouteName.Home }">Go to the home page</RouterLink>

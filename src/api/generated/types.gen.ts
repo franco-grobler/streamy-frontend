@@ -5224,6 +5224,8 @@ export type GetPlaylistResponses = {
 			 * A video's membership and position in a playlist. An item whose video has been deleted or made private is
 			 * retained and marked `unavailable` rather than removed: a private video that becomes public again returns to its
 			 * position, and a user who finds an item silently missing has no way to tell whether they removed it themselves.
+			 * So is one whose video is age-restricted while the viewer's restricted mode is on. Other people's playlists
+			 * leave unavailable items out.
 			 */
 			items: Array<
 				TimeStampedModel & {
@@ -5366,7 +5368,9 @@ export type ListPlaylistItemsResponses = {
 		/**
 		 * A video's membership and position in a playlist. An item whose video has been deleted or made private is retained
 		 * and marked `unavailable` rather than removed: a private video that becomes public again returns to its position,
-		 * and a user who finds an item silently missing has no way to tell whether they removed it themselves.
+		 * and a user who finds an item silently missing has no way to tell whether they removed it themselves. So is one
+		 * whose video is age-restricted while the viewer's restricted mode is on. Other people's playlists leave
+		 * unavailable items out.
 		 */
 		items: Array<
 			TimeStampedModel & {
@@ -5449,7 +5453,9 @@ export type AddPlaylistItemResponses = {
 	/**
 	 * A video's membership and position in a playlist. An item whose video has been deleted or made private is retained
 	 * and marked `unavailable` rather than removed: a private video that becomes public again returns to its position,
-	 * and a user who finds an item silently missing has no way to tell whether they removed it themselves.
+	 * and a user who finds an item silently missing has no way to tell whether they removed it themselves. So is one
+	 * whose video is age-restricted while the viewer's restricted mode is on. Other people's playlists leave unavailable
+	 * items out.
 	 */
 	201: TimeStampedModel & {
 		videoId: Uuid;
@@ -5570,7 +5576,9 @@ export type MovePlaylistItemResponses = {
 	/**
 	 * A video's membership and position in a playlist. An item whose video has been deleted or made private is retained
 	 * and marked `unavailable` rather than removed: a private video that becomes public again returns to its position,
-	 * and a user who finds an item silently missing has no way to tell whether they removed it themselves.
+	 * and a user who finds an item silently missing has no way to tell whether they removed it themselves. So is one
+	 * whose video is age-restricted while the viewer's restricted mode is on. Other people's playlists leave unavailable
+	 * items out.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -5644,6 +5652,8 @@ export type GetWatchLaterResponses = {
 			 * A video's membership and position in a playlist. An item whose video has been deleted or made private is
 			 * retained and marked `unavailable` rather than removed: a private video that becomes public again returns to its
 			 * position, and a user who finds an item silently missing has no way to tell whether they removed it themselves.
+			 * So is one whose video is age-restricted while the viewer's restricted mode is on. Other people's playlists
+			 * leave unavailable items out.
 			 */
 			items: Array<
 				TimeStampedModel & {
@@ -5729,7 +5739,9 @@ export type AddToWatchLaterResponses = {
 	/**
 	 * A video's membership and position in a playlist. An item whose video has been deleted or made private is retained
 	 * and marked `unavailable` rather than removed: a private video that becomes public again returns to its position,
-	 * and a user who finds an item silently missing has no way to tell whether they removed it themselves.
+	 * and a user who finds an item silently missing has no way to tell whether they removed it themselves. So is one
+	 * whose video is age-restricted while the viewer's restricted mode is on. Other people's playlists leave unavailable
+	 * items out.
 	 */
 	200: TimeStampedModel & {
 		videoId: Uuid;
@@ -5803,6 +5815,8 @@ export type GetLikedVideosResponses = {
 			 * A video's membership and position in a playlist. An item whose video has been deleted or made private is
 			 * retained and marked `unavailable` rather than removed: a private video that becomes public again returns to its
 			 * position, and a user who finds an item silently missing has no way to tell whether they removed it themselves.
+			 * So is one whose video is age-restricted while the viewer's restricted mode is on. Other people's playlists
+			 * leave unavailable items out.
 			 */
 			items: Array<
 				TimeStampedModel & {
@@ -6562,7 +6576,10 @@ export type GetIndexDocumentResponses = {
 		type: 'video' | 'channel' | 'playlist';
 		/** The indexed text, as it was tokenised. */
 		text?: string;
-		/** Ranking signals held against the document. */
+		/**
+		 * Ranking signals and filter values held against the document. A flag is 1 or 0: `hasCaptions`, and for a video
+		 * `ageRestricted`.
+		 */
 		signals?: {
 			[key: string]: number;
 		};
@@ -7228,11 +7245,13 @@ export type GetPreferencesResponses = {
 		/** ISO 3166-1 alpha-2 country code. */
 		region: string;
 		/**
-		 * Stored and returned, but not applied yet.
+		 * Hide age-restricted videos from this viewer.
 		 *
-		 * Videos carry no maturity flag for it to filter on, so search, the feeds, recommendations, playlists and playback
-		 * list and play the same videos whether it is on or off. A client should not present it as hiding anything until
-		 * this description says otherwise.
+		 * A video its creator marked `ageRestricted` is left out of search results, the feeds (home, subscriptions,
+		 * trending), related videos, channel lists and other people's playlists, and its upload is not announced to this
+		 * viewer; in the viewer's own playlists (Liked videos and Watch later included) it stays as an `unavailable` item.
+		 * Opening it (the watch page or playback) is refused with `403` and the problem type `age_restricted`. The viewer's
+		 * own videos are never hidden from them.
 		 */
 		restrictedMode: boolean;
 		autoplay: boolean;
@@ -7255,11 +7274,13 @@ export type ReplacePreferencesData = {
 		/** ISO 3166-1 alpha-2 country code. */
 		region: string;
 		/**
-		 * Stored and returned, but not applied yet.
+		 * Hide age-restricted videos from this viewer.
 		 *
-		 * Videos carry no maturity flag for it to filter on, so search, the feeds, recommendations, playlists and playback
-		 * list and play the same videos whether it is on or off. A client should not present it as hiding anything until
-		 * this description says otherwise.
+		 * A video its creator marked `ageRestricted` is left out of search results, the feeds (home, subscriptions,
+		 * trending), related videos, channel lists and other people's playlists, and its upload is not announced to this
+		 * viewer; in the viewer's own playlists (Liked videos and Watch later included) it stays as an `unavailable` item.
+		 * Opening it (the watch page or playback) is refused with `403` and the problem type `age_restricted`. The viewer's
+		 * own videos are never hidden from them.
 		 */
 		restrictedMode: boolean;
 		autoplay: boolean;
@@ -7304,11 +7325,13 @@ export type ReplacePreferencesResponses = {
 		/** ISO 3166-1 alpha-2 country code. */
 		region: string;
 		/**
-		 * Stored and returned, but not applied yet.
+		 * Hide age-restricted videos from this viewer.
 		 *
-		 * Videos carry no maturity flag for it to filter on, so search, the feeds, recommendations, playlists and playback
-		 * list and play the same videos whether it is on or off. A client should not present it as hiding anything until
-		 * this description says otherwise.
+		 * A video its creator marked `ageRestricted` is left out of search results, the feeds (home, subscriptions,
+		 * trending), related videos, channel lists and other people's playlists, and its upload is not announced to this
+		 * viewer; in the viewer's own playlists (Liked videos and Watch later included) it stays as an `unavailable` item.
+		 * Opening it (the watch page or playback) is refused with `403` and the problem type `age_restricted`. The viewer's
+		 * own videos are never hidden from them.
 		 */
 		restrictedMode: boolean;
 		autoplay: boolean;
@@ -7966,6 +7989,15 @@ export type ListVideosResponses = {
 				status: 'draft' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'published' | 'failed' | 'deleted';
 				/** Who may see a video. */
 				visibility: 'public' | 'unlisted' | 'private';
+				/**
+				 * Set by the creator to hide the video from viewers in restricted mode.
+				 *
+				 * An age-restricted video is hidden from a signed-in viewer whose restricted mode is on (`restrictedMode` in
+				 * their viewer preferences), other than its owner: it is left out of every listing (search, the feeds, related
+				 * videos, channel lists, playlists and new-upload notifications), and opening it is refused with `403`.
+				 * Anonymous viewers have no preferences, so it is not hidden from them.
+				 */
+				ageRestricted: boolean;
 				/** Known once the source has been probed. */
 				durationSeconds?: number;
 				categoryId?: Uuid;
@@ -7990,6 +8022,12 @@ export type CreateVideoData = {
 		description?: string;
 		categoryId?: Uuid;
 		tags?: Array<string>;
+		/**
+		 * Hide the video from viewers in restricted mode.
+		 *
+		 * See `Video.ageRestricted`.
+		 */
+		ageRestricted?: boolean;
 		filename: string;
 		sizeBytes: number;
 		contentType?: string;
@@ -8054,6 +8092,15 @@ export type CreateVideoResponses = {
 			status: 'draft' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'published' | 'failed' | 'deleted';
 			/** Who may see a video. */
 			visibility: 'public' | 'unlisted' | 'private';
+			/**
+			 * Set by the creator to hide the video from viewers in restricted mode.
+			 *
+			 * An age-restricted video is hidden from a signed-in viewer whose restricted mode is on (`restrictedMode` in
+			 * their viewer preferences), other than its owner: it is left out of every listing (search, the feeds, related
+			 * videos, channel lists, playlists and new-upload notifications), and opening it is refused with `403`. Anonymous
+			 * viewers have no preferences, so it is not hidden from them.
+			 */
+			ageRestricted: boolean;
 			/** Known once the source has been probed. */
 			durationSeconds?: number;
 			categoryId?: Uuid;
@@ -8146,6 +8193,14 @@ export type GetVideoData = {
 
 export type GetVideoErrors = {
 	/** A structured error response. */
+	403: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
+	/** A structured error response. */
 	404: {
 		message: string;
 		/** Field specific validation messages, keyed by field name. */
@@ -8181,6 +8236,15 @@ export type GetVideoResponses = {
 		status: 'draft' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'published' | 'failed' | 'deleted';
 		/** Who may see a video. */
 		visibility: 'public' | 'unlisted' | 'private';
+		/**
+		 * Set by the creator to hide the video from viewers in restricted mode.
+		 *
+		 * An age-restricted video is hidden from a signed-in viewer whose restricted mode is on (`restrictedMode` in their
+		 * viewer preferences), other than its owner: it is left out of every listing (search, the feeds, related videos,
+		 * channel lists, playlists and new-upload notifications), and opening it is refused with `403`. Anonymous viewers
+		 * have no preferences, so it is not hidden from them.
+		 */
+		ageRestricted: boolean;
 		/** Known once the source has been probed. */
 		durationSeconds?: number;
 		categoryId?: Uuid;
@@ -8201,6 +8265,12 @@ export type UpdateVideoData = {
 		description?: string;
 		categoryId?: Uuid;
 		tags?: Array<string>;
+		/**
+		 * Hide the video from viewers in restricted mode, or show it again.
+		 *
+		 * See `Video.ageRestricted`.
+		 */
+		ageRestricted?: boolean;
 	};
 	path: {
 		id: Uuid;
@@ -8270,6 +8340,15 @@ export type UpdateVideoResponses = {
 		status: 'draft' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'published' | 'failed' | 'deleted';
 		/** Who may see a video. */
 		visibility: 'public' | 'unlisted' | 'private';
+		/**
+		 * Set by the creator to hide the video from viewers in restricted mode.
+		 *
+		 * An age-restricted video is hidden from a signed-in viewer whose restricted mode is on (`restrictedMode` in their
+		 * viewer preferences), other than its owner: it is left out of every listing (search, the feeds, related videos,
+		 * channel lists, playlists and new-upload notifications), and opening it is refused with `403`. Anonymous viewers
+		 * have no preferences, so it is not hidden from them.
+		 */
+		ageRestricted: boolean;
 		/** Known once the source has been probed. */
 		durationSeconds?: number;
 		categoryId?: Uuid;
@@ -8370,6 +8449,15 @@ export type PublishVideoResponses = {
 		status: 'draft' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'published' | 'failed' | 'deleted';
 		/** Who may see a video. */
 		visibility: 'public' | 'unlisted' | 'private';
+		/**
+		 * Set by the creator to hide the video from viewers in restricted mode.
+		 *
+		 * An age-restricted video is hidden from a signed-in viewer whose restricted mode is on (`restrictedMode` in their
+		 * viewer preferences), other than its owner: it is left out of every listing (search, the feeds, related videos,
+		 * channel lists, playlists and new-upload notifications), and opening it is refused with `403`. Anonymous viewers
+		 * have no preferences, so it is not hidden from them.
+		 */
+		ageRestricted: boolean;
 		/** Known once the source has been probed. */
 		durationSeconds?: number;
 		categoryId?: Uuid;
@@ -8456,6 +8544,15 @@ export type SetVisibilityResponses = {
 		status: 'draft' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'published' | 'failed' | 'deleted';
 		/** Who may see a video. */
 		visibility: 'public' | 'unlisted' | 'private';
+		/**
+		 * Set by the creator to hide the video from viewers in restricted mode.
+		 *
+		 * An age-restricted video is hidden from a signed-in viewer whose restricted mode is on (`restrictedMode` in their
+		 * viewer preferences), other than its owner: it is left out of every listing (search, the feeds, related videos,
+		 * channel lists, playlists and new-upload notifications), and opening it is refused with `403`. Anonymous viewers
+		 * have no preferences, so it is not hidden from them.
+		 */
+		ageRestricted: boolean;
 		/** Known once the source has been probed. */
 		durationSeconds?: number;
 		categoryId?: Uuid;
@@ -8546,6 +8643,14 @@ export type ListThumbnailsData = {
 };
 
 export type ListThumbnailsErrors = {
+	/** A structured error response. */
+	403: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
 	/** A structured error response. */
 	404: {
 		message: string;
@@ -8790,6 +8895,14 @@ export type ListCaptionsData = {
 };
 
 export type ListCaptionsErrors = {
+	/** A structured error response. */
+	403: {
+		message: string;
+		/** Field specific validation messages, keyed by field name. */
+		fields?: {
+			[key: string]: Array<string>;
+		};
+	};
 	/** A structured error response. */
 	404: {
 		message: string;
@@ -9480,6 +9593,15 @@ export type CompleteUploadResponses = {
 			status: 'draft' | 'uploading' | 'uploaded' | 'processing' | 'ready' | 'published' | 'failed' | 'deleted';
 			/** Who may see a video. */
 			visibility: 'public' | 'unlisted' | 'private';
+			/**
+			 * Set by the creator to hide the video from viewers in restricted mode.
+			 *
+			 * An age-restricted video is hidden from a signed-in viewer whose restricted mode is on (`restrictedMode` in
+			 * their viewer preferences), other than its owner: it is left out of every listing (search, the feeds, related
+			 * videos, channel lists, playlists and new-upload notifications), and opening it is refused with `403`. Anonymous
+			 * viewers have no preferences, so it is not hidden from them.
+			 */
+			ageRestricted: boolean;
 			/** Known once the source has been probed. */
 			durationSeconds?: number;
 			categoryId?: Uuid;

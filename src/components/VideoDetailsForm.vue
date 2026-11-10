@@ -3,9 +3,9 @@ import { shallowRef } from 'vue';
 
 import { checkVideoDetails, type VideoField } from '@/api/credentials';
 import { useApi } from '@/api/plugin';
-import CategorySelect from '@/components/CategorySelect.vue';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
+import VideoClassFields, { videoClass } from '@/components/VideoClassFields.vue';
 import { useSavingForm } from '@/composables/use-form';
 import type { VideoEditorEmits, VideoEditorProps } from '@/composables/use-studio-video';
 import { VIDEO_FIELDS } from '@/lib/fields';
@@ -23,6 +23,7 @@ const title = shallowRef(video.title);
 const description = shallowRef(video.description ?? '');
 const tags = shallowRef(formatTags(video.tags ?? []));
 const categoryId = shallowRef(video.categoryId ?? '');
+const ageRestricted = shallowRef(video.ageRestricted);
 
 /** The typed details, as they are sent: trimmed. */
 const typed = (): { readonly title: string; readonly description: string } => ({
@@ -36,7 +37,7 @@ const { pending, problem, submit, fields, saved } = useSavingForm(
 		const updated = await api.video.updateVideo(video.id, {
 			...typed(),
 			tags: parseTags(tags.value),
-			...(categoryId.value === '' ? {} : { categoryId: categoryId.value }),
+			...videoClass(categoryId.value, ageRestricted.value),
 		});
 		emit('saved', updated);
 	},
@@ -62,7 +63,11 @@ const { pending, problem, submit, fields, saved } = useSavingForm(
 				:input="VIDEO_FIELDS.tags"
 				:errors="fields['tags']"
 			/>
-			<CategorySelect v-model="categoryId" :required="video.categoryId !== undefined" />
+			<VideoClassFields
+				v-model:category-id="categoryId"
+				v-model:age-restricted="ageRestricted"
+				:category-required="video.categoryId !== undefined"
+			/>
 		</SubmitForm>
 		<p v-if="saved" role="status">Details saved.</p>
 	</section>

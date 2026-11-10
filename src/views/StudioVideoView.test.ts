@@ -72,7 +72,7 @@ describe('studio video page, saving the details', () => {
 		await submitForm(wrapper, { title: ' Sea swim ', tags: 'sea, , sea' });
 
 		await expect(sentBodies()).resolves.toStrictEqual([
-			{ title: 'Sea swim', description: '', tags: ['sea'], categoryId: CATEGORY.id },
+			{ title: 'Sea swim', description: '', tags: ['sea'], categoryId: CATEGORY.id, ageRestricted: false },
 		]);
 		expect(wrapper.get('[role="status"]').text()).toBe('Details saved.');
 		// Once a video has a category, the API can change it but not take it away.
@@ -95,6 +95,26 @@ describe('studio video page, saving the details', () => {
 		expect(formProblem(wrapper)).toBe(problem);
 		expect(wrapper.find('[role="status"]').exists()).toBe(false);
 		expect(valueOf(wrapper, 'tags')).toBe('');
+	});
+});
+
+describe('studio video page, age restriction', () => {
+	it('shows the saved state, in the facts and the details', async () => {
+		const { wrapper } = await mountPage({ [VIDEO_PATH]: [[HTTP_OK, { ...VIDEO, ageRestricted: true }]] });
+
+		expect(wrapper.get('.facts').text()).toBe('Ready to publishUnlistedAge-restricted');
+		expect(wrapper.get<HTMLInputElement>('input[name="ageRestricted"]').element.checked).toBe(true);
+	});
+
+	it('saves a change to it, and shows the state the API saved', async () => {
+		const { wrapper, sentBodies } = await mountPage({
+			[VIDEO_PATH]: [LOADED, [HTTP_OK, { ...VIDEO, ageRestricted: true }]],
+		});
+		await wrapper.get('input[name="ageRestricted"]').setValue(true);
+		await submitForm(wrapper, {});
+
+		await expect(sentBodies()).resolves.toStrictEqual([expect.objectContaining({ ageRestricted: true })]);
+		expect(wrapper.get('.facts').text()).toContain('Age-restricted');
 	});
 });
 

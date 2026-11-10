@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isNotFound } from '@/api/api-error';
+import { isAgeRestricted, isNotFound } from '@/api/api-error';
 import { useApi } from '@/api/plugin';
 import VideoRow from '@/components/VideoRow.vue';
 import { useAsync } from '@/composables/use-async';
@@ -32,5 +32,8 @@ const { state } = useAsync(
 	/>
 	<p v-else-if="state.status === 'loading'" class="secondary">Loading the video…</p>
 	<p v-else-if="isNotFound(state.error)" class="secondary">This video is unavailable.</p>
+	<p v-else-if="isAgeRestricted(state.error)" class="secondary">
+		This video is age-restricted, and restricted mode hides it from you.
+	</p>
 	<p v-else class="secondary">This video could not be loaded.</p>
 </template>

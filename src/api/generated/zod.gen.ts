@@ -2726,7 +2726,8 @@ export const zAddPlaylistItemPath = z.object({
 /**
  * A video's membership and position in a playlist. An item whose video has been deleted or made private is retained and
  * marked `unavailable` rather than removed: a private video that becomes public again returns to its position, and a
- * user who finds an item silently missing has no way to tell whether they removed it themselves.
+ * user who finds an item silently missing has no way to tell whether they removed it themselves. So is one whose video
+ * is age-restricted while the viewer's restricted mode is on. Other people's playlists leave unavailable items out.
  */
 export const zAddPlaylistItemResponse = zTimeStampedModel.and(
 	z.object({
@@ -2761,7 +2762,8 @@ export const zMovePlaylistItemPath = z.object({
 /**
  * A video's membership and position in a playlist. An item whose video has been deleted or made private is retained and
  * marked `unavailable` rather than removed: a private video that becomes public again returns to its position, and a
- * user who finds an item silently missing has no way to tell whether they removed it themselves.
+ * user who finds an item silently missing has no way to tell whether they removed it themselves. So is one whose video
+ * is age-restricted while the viewer's restricted mode is on. Other people's playlists leave unavailable items out.
  */
 export const zMovePlaylistItemResponse = zTimeStampedModel.and(
 	z.object({
@@ -2823,7 +2825,8 @@ export const zAddToWatchLaterPath = z.object({
 /**
  * A video's membership and position in a playlist. An item whose video has been deleted or made private is retained and
  * marked `unavailable` rather than removed: a private video that becomes public again returns to its position, and a
- * user who finds an item silently missing has no way to tell whether they removed it themselves.
+ * user who finds an item silently missing has no way to tell whether they removed it themselves. So is one whose video
+ * is age-restricted while the viewer's restricted mode is on. Other people's playlists leave unavailable items out.
  */
 export const zAddToWatchLaterResponse = zTimeStampedModel.and(
 	z.object({
@@ -4097,6 +4100,7 @@ export const zListVideosResponse = z.object({
 				description: z.string().max(5000).optional(),
 				status: z.enum(['draft', 'uploading', 'uploaded', 'processing', 'ready', 'published', 'failed', 'deleted']),
 				visibility: z.enum(['public', 'unlisted', 'private']),
+				ageRestricted: z.boolean(),
 				durationSeconds: z
 					.int()
 					.gte(0)
@@ -4119,6 +4123,7 @@ export const zCreateVideoBody = z.object({
 	description: z.string().max(5000).optional(),
 	categoryId: zUuid.optional(),
 	tags: z.array(z.string().max(50)).max(30).optional(),
+	ageRestricted: z.boolean().optional().default(false),
 	filename: z.string().min(1).max(255),
 	sizeBytes: z.coerce
 		.bigint()
@@ -4136,6 +4141,7 @@ export const zCreateVideoResponse = z.object({
 			description: z.string().max(5000).optional(),
 			status: z.enum(['draft', 'uploading', 'uploaded', 'processing', 'ready', 'published', 'failed', 'deleted']),
 			visibility: z.enum(['public', 'unlisted', 'private']),
+			ageRestricted: z.boolean(),
 			durationSeconds: z
 				.int()
 				.gte(0)
@@ -4204,6 +4210,7 @@ export const zGetVideoResponse = zTimeStampedModel.and(
 		description: z.string().max(5000).optional(),
 		status: z.enum(['draft', 'uploading', 'uploaded', 'processing', 'ready', 'published', 'failed', 'deleted']),
 		visibility: z.enum(['public', 'unlisted', 'private']),
+		ageRestricted: z.boolean(),
 		durationSeconds: z
 			.int()
 			.gte(0)
@@ -4223,6 +4230,7 @@ export const zUpdateVideoBody = z.object({
 	description: z.string().max(5000).optional(),
 	categoryId: zUuid.optional(),
 	tags: z.array(z.string().max(50)).max(30).optional(),
+	ageRestricted: z.boolean().optional(),
 });
 
 export const zUpdateVideoPath = z.object({
@@ -4240,6 +4248,7 @@ export const zUpdateVideoResponse = zTimeStampedModel.and(
 		description: z.string().max(5000).optional(),
 		status: z.enum(['draft', 'uploading', 'uploaded', 'processing', 'ready', 'published', 'failed', 'deleted']),
 		visibility: z.enum(['public', 'unlisted', 'private']),
+		ageRestricted: z.boolean(),
 		durationSeconds: z
 			.int()
 			.gte(0)
@@ -4277,6 +4286,7 @@ export const zPublishVideoResponse = zTimeStampedModel.and(
 		description: z.string().max(5000).optional(),
 		status: z.enum(['draft', 'uploading', 'uploaded', 'processing', 'ready', 'published', 'failed', 'deleted']),
 		visibility: z.enum(['public', 'unlisted', 'private']),
+		ageRestricted: z.boolean(),
 		durationSeconds: z
 			.int()
 			.gte(0)
@@ -4309,6 +4319,7 @@ export const zSetVisibilityResponse = zTimeStampedModel.and(
 		description: z.string().max(5000).optional(),
 		status: z.enum(['draft', 'uploading', 'uploaded', 'processing', 'ready', 'published', 'failed', 'deleted']),
 		visibility: z.enum(['public', 'unlisted', 'private']),
+		ageRestricted: z.boolean(),
 		durationSeconds: z
 			.int()
 			.gte(0)
@@ -4709,6 +4720,7 @@ export const zCompleteUploadResponse = z.object({
 			description: z.string().max(5000).optional(),
 			status: z.enum(['draft', 'uploading', 'uploaded', 'processing', 'ready', 'published', 'failed', 'deleted']),
 			visibility: z.enum(['public', 'unlisted', 'private']),
+			ageRestricted: z.boolean(),
 			durationSeconds: z
 				.int()
 				.gte(0)

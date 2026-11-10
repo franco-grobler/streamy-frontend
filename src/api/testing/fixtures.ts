@@ -44,6 +44,7 @@ export const video = (id = VIDEO_ID): Video => ({
 	description: 'Twelve minutes in eleven-degree water.\nFilmed at Clifton, after dark.',
 	status: 'published',
 	visibility: 'public',
+	ageRestricted: false,
 	durationSeconds: 754,
 	thumbnailUrl: 'https://cdn.streamy.test/thumbnails/night-swim.webp',
 	publishedAt: '2026-10-27T18:00:00Z',

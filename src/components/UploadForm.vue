@@ -2,9 +2,9 @@
 import { shallowRef, useId, useTemplateRef } from 'vue';
 
 import { checkNewVideo, type VideoField } from '@/api/credentials';
-import CategorySelect from '@/components/CategorySelect.vue';
 import SubmitForm from '@/components/SubmitForm.vue';
 import TextField from '@/components/TextField.vue';
+import VideoClassFields, { videoClass } from '@/components/VideoClassFields.vue';
 import { useFieldErrors } from '@/composables/use-form';
 import type { NewUpload } from '@/composables/use-video-upload';
 import { VIDEO_FIELDS } from '@/lib/fields';
@@ -26,6 +26,7 @@ const input = useTemplateRef<HTMLInputElement>('file');
 const file = shallowRef<File>();
 const title = shallowRef('');
 const categoryId = shallowRef('');
+const ageRestricted = shallowRef(false);
 
 /** Takes the chosen file, and its name without the extension as the title, unless one has been typed. */
 const choose = (): void => {
@@ -55,7 +56,7 @@ const upload = (): void => {
 		emit('upload', {
 			file: file.value,
 			...details,
-			...(categoryId.value === '' ? {} : { categoryId: categoryId.value }),
+			...videoClass(categoryId.value, ageRestricted.value),
 		});
 	}
 };
@@ -68,6 +69,6 @@ const upload = (): void => {
 			<input :id="fileId" ref="file" class="field" name="file" type="file" accept="video/*" required @change="choose" />
 		</div>
 		<TextField v-model="title" label="Title" :input="VIDEO_FIELDS.title" :errors="fields['title']" />
-		<CategorySelect v-model="categoryId" />
+		<VideoClassFields v-model:category-id="categoryId" v-model:age-restricted="ageRestricted" />
 	</SubmitForm>
 </template>

@@ -58,6 +58,7 @@ describe('upload page', () => {
 				sizeBytes: 12,
 				contentType: 'video/mp4',
 				categoryId: CATEGORY_ID,
+				ageRestricted: false,
 			},
 			{ parts: [1, 2, 3].map((partNumber) => ({ partNumber, etag: `etag-${String(partNumber)}` })) },
 		]);
@@ -71,7 +72,9 @@ describe('upload page, making the draft', () => {
 		const { wrapper, sentBodies } = await mountUpload({ '/videos': [[HTTP_UNAVAILABLE, { message: 'Down.' }]] });
 		await startUpload(wrapper, new File(['x'], 'clip.mkv'));
 
-		await expect(sentBodies()).resolves.toStrictEqual([{ title: 'clip', filename: 'clip.mkv', sizeBytes: 1 }]);
+		await expect(sentBodies()).resolves.toStrictEqual([
+			{ title: 'clip', filename: 'clip.mkv', sizeBytes: 1, ageRestricted: false },
+		]);
 		expect(wrapper.get('[role="alert"]').text()).toBe('The video could not be created. Try again in a moment.');
 	});
 
@@ -97,6 +100,22 @@ describe('upload page, making the draft', () => {
 
 		expect(sentRequests().map((request) => new URL(request.url).pathname)).toStrictEqual(['/categories']);
 		expect(wrapper.get<HTMLInputElement>('input[name="title"]').element.value).toBe('My own title');
+	});
+});
+
+describe('upload page, age restriction', () => {
+	it('makes a draft that is not age-restricted unless asked, and one that is when ticked', async () => {
+		const { wrapper, sentBodies } = await mountUpload({ '/videos': [CREATED] });
+		expect(wrapper.get<HTMLInputElement>('input[name="ageRestricted"]').element.checked).toBe(false);
+		await wrapper.get('input[name="ageRestricted"]').setValue(true);
+		await startUpload(wrapper);
+
+		await expect(sentBodies()).resolves.toContainEqual(expect.objectContaining({ ageRestricted: true }));
+	});
+
+	it('says what an age-restricted video is, beside the box', async () => {
+		const { wrapper } = await mountUpload({});
+		expect(wrapper.get('label.check').text()).toContain('Hidden from signed-in viewers who have restricted mode on');
 	});
 });
 

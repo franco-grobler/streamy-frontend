@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { ApiError, fieldErrors, isConflict, isForbidden, isNoSuch, isNotFound, isUnauthorized } from '@/api/api-error';
+import {
+	ApiError,
+	fieldErrors,
+	isAgeRestricted,
+	isConflict,
+	isForbidden,
+	isNoSuch,
+	isNotFound,
+	isUnauthorized,
+} from '@/api/api-error';
 import {
 	HTTP_BAD_REQUEST,
 	HTTP_CONFLICT,
@@ -89,5 +98,28 @@ describe(fieldErrors, () => {
 		['an error that is not the API’s', (): Error => new TypeError('Failed to fetch')],
 	])('gives none for %s', (_case, error) => {
 		expect(fieldErrors(error())).toStrictEqual({});
+	});
+});
+
+describe(isAgeRestricted, () => {
+	it('is true for a 403 the API sent as its age_restricted problem document', () => {
+		const error = new ApiError(HTTP_FORBIDDEN, {
+			type: 'age_restricted',
+			title: 'Age-restricted video',
+			status: HTTP_FORBIDDEN,
+		});
+		expect(isAgeRestricted(error)).toBe(true);
+	});
+
+	it.each([
+		['a 403 problem document of another type', (): Error => new ApiError(HTTP_FORBIDDEN, { type: 'forbidden' })],
+		['a 403 that is not a problem document', (): Error => new ApiError(HTTP_FORBIDDEN, 'Forbidden')],
+		[
+			'an age_restricted problem document with another status',
+			(): Error => new ApiError(HTTP_NOT_FOUND, { type: 'age_restricted' }),
+		],
+		['a failure that never reached the API', (): Error => new TypeError('Failed to fetch')],
+	])('is false for %s', (_case, error) => {
+		expect(isAgeRestricted(error())).toBe(false);
 	});
 });
