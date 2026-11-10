@@ -28,7 +28,6 @@ const mountHome = async (routes: Routes, { signedIn = false, feed }: Viewer = {}
 /** The home page for someone signed in, with their own feed answered by `answer`. */
 const mountOwnFeed = async (answer: Answer): Promise<VueWrapper> =>
 	mountHome({ '/feed/home': [answer] }, { signedIn: true });
-
 const titlesOf = (wrapper: VueWrapper): readonly string[] => wrapper.findAll('li h2').map((title) => title.text());
 
 describe('home page, signed out', () => {
@@ -40,9 +39,16 @@ describe('home page, signed out', () => {
 		expect(wrapper.find('nav').exists()).toBe(false);
 	});
 
-	it('says so when nothing is trending', async () => {
-		const wrapper = await mountHome({ '/feed/trending': [EMPTY] });
-		expect(wrapper.get('h1 + p').text()).toBe('Nothing is trending yet. Check back soon.');
+	it('shows what is popular when nothing is trending', async () => {
+		const wrapper = await mountHome({ '/feed/trending': [EMPTY], '/feed/home': [FEED] });
+
+		expect(wrapper.get('h1 + p').text()).toBe("Nothing is trending yet, so here's what's popular.");
+		expect(titlesOf(wrapper)).toStrictEqual(['Night swim in the Atlantic', 'Second']);
+	});
+
+	it('says so when nothing is trending or popular', async () => {
+		const wrapper = await mountHome({ '/feed/trending': [EMPTY], '/feed/home': [EMPTY] });
+		expect(wrapper.text()).toContain('Nothing has been published yet. Check back soon.');
 	});
 
 	it('reports a failure, and loads again on "Try again"', async () => {
@@ -69,6 +75,11 @@ describe('home page, signed in', () => {
 		expect(wrapper.get('h1').text()).toBe('Trending');
 		expect(wrapper.get('nav [aria-current="page"]').text()).toBe('Trending');
 		expect(wrapper.get('nav a').attributes('href')).toBe('/');
+	});
+
+	it('says so when nothing is trending, rather than show their own feed as popular', async () => {
+		const { wrapper } = await visitAs(true, '/?feed=trending', { '/feed/trending': [EMPTY] });
+		expect(wrapper.get('.home > p').text()).toBe('Nothing is trending yet. Check back soon.');
 	});
 
 	it('points an empty feed at what is trending', async () => {
@@ -115,7 +126,7 @@ const visitHome = async (
 	path: string,
 	{ categories = [CATEGORIES], signedIn = false }: HomeVisit = {},
 ): Promise<{ wrapper: VueWrapper; trending: () => readonly string[] }> => {
-	const routes: Routes = { '/categories': categories, '/feed/trending': [EMPTY, EMPTY] };
+	const routes: Routes = { '/categories': categories, '/feed/trending': [EMPTY, EMPTY], '/feed/home': [EMPTY] };
 	const { wrapper, sentRequests } = await visitAs(signedIn, path, routes);
 	return { wrapper, trending: () => paramsOf(sentRequests(), ['categoryId'], '/feed/trending') };
 };

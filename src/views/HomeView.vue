@@ -53,6 +53,12 @@ usePageTitle(() => (forYou.value || named.value === undefined ? undefined : head
 		<h1 id="home-title">{{ heading }}</h1>
 		<QueryChoices v-if="session.signedIn.value" label="Feeds" :choices="feeds" />
 		<HomeFeed v-if="forYou" />
-		<TrendingVideos v-else v-model:named="named" :category="category" :all-trending="allTrending" />
+		<TrendingVideos
+			v-else
+			v-model:named="named"
+			:category="category"
+			:all-trending="allTrending"
+			:popular-when-empty="!session.signedIn.value"
+		/>
 	</section>
 </template>

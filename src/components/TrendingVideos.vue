@@ -4,17 +4,20 @@ import type { RouteLocationRaw } from 'vue-router';
 
 import type { Category } from '@/api/types';
 import LoadFailure from '@/components/LoadFailure.vue';
+import PopularVideos from '@/components/PopularVideos.vue';
 import QueryChoices from '@/components/QueryChoices.vue';
 import VideoCard from '@/components/VideoCard.vue';
 import { useTrending } from '@/composables/use-trending';
 import type { DeepReadonly } from '@/lib/deep-readonly';
 import { RouteName } from '@/router/routes';
 
-const { category, allTrending } = defineProps<{
+const { category, allTrending, popularWhenEmpty } = defineProps<{
 	/** The slug of the category trending is narrowed to, from the address; every category when absent. */
 	category?: string | undefined;
 	/** Where "All" goes: trending in every category, wherever the page shows it. */
 	allTrending: RouteLocationRaw;
+	/** Whether to show what is popular while nothing at all is trending, for a viewer with no feed of their own. */
+	popularWhenEmpty: boolean;
 }>();
 
 /** The category shown, by name, once known, for the page's heading and title. */
@@ -63,7 +66,11 @@ const now = new Date();
 			<p>Categories couldn't be loaded, so this is all of trending.</p>
 			<button type="button" @click="tryAgain">Try again</button>
 		</div>
-		<p v-if="state.data.feed.items.length === 0">
+		<template v-if="state.data.feed.items.length === 0 && shownName === undefined && popularWhenEmpty">
+			<p>Nothing is trending yet, so here's what's popular.</p>
+			<PopularVideos />
+		</template>
+		<p v-else-if="state.data.feed.items.length === 0">
 			{{
 				shownName === undefined
 					? 'Nothing is trending yet. Check back soon.'
