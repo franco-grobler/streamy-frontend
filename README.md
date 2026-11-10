@@ -172,6 +172,21 @@ convention, `format:check`, `lint`, `typecheck`, `test:coverage`, typos and the 
 request into `main`, and a stacked one is retargeted to `main` before it can land, so nothing lands unchecked. Editing a
 pull request's description runs nothing; a new title runs the commit convention, and a new base runs everything.
 
+Two more jobs build and publish the image. `image` builds the `Containerfile` through buildkitd on the lab's builder,
+for a pull request into `main` and on `main`; a pull request from a fork gets no secrets and skips it. `publish`, on
+`main` once every gate and `image` have passed, pushes it to the lab registry as
+`forgejo.apps.lab.bamboo.grobler.fyi/streamy/streamy-frontend`, tagged with the commit's first 12 characters, and as
+`main` while that commit is still `main`'s head. A run on `main` is never cancelled by the next merge, so every merge
+publishes.
+
+## Image
+
+The `Containerfile` builds the app with `pnpm build` against `VITE_API_BASE_URL=/api`, then serves `dist/` with Angie on
+Debian (`deploy/angie.conf`): as user 101, on port 8080, writing nowhere but `/tmp`, so it runs with a read-only root
+filesystem. Paths that are not files get `index.html` for the router; `assets/`, named by content hash, are cached for
+good, and nothing else is. `/healthz` answers 204. It serves files only: where it is deployed, the Gateway sends `/api`
+to the backend and the storage buckets' paths to Garage on the same host, so the page makes no cross-origin request.
+
 ## Commits
 
 Conventional Commits, enforced by [committed](https://github.com/crate-ci/committed) with the rules in `committed.toml`:

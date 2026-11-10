@@ -38,6 +38,8 @@ unicode = true
 locale = "en"
 
 [default.extend-words]
+# gpg --with-colons names a fingerprint record `fpr` (Containerfile).
+fpr = "fpr"
 Streamy = "Streamy"
 # CI vocabulary, which en-gb would "correct" to artefact.
 artifact = "artifact"

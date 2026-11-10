@@ -1,0 +1,8 @@
+# Left out of the image build's context (Containerfile): installed or built
+# inside it, or never needed there.
+.git
+.devbox
+.direnv
+node_modules
+dist
+coverage

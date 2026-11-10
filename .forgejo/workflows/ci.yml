@@ -55,12 +55,13 @@ permissions:
   # job logs only to a signed-in browser (scripts/ci/job-report.sh).
   pull-requests: write
 
-# A newer run for the same pull request (or, on main, the same branch)
-# supersedes an in-flight one. Keyed on the pull request number, not the ref:
-# with stacked pull requests one PR's head branch is the next one's base, and a
-# ref-keyed group let a run on #5 cancel #4's.
+# A newer run for the same pull request supersedes an in-flight one. Keyed on
+# the pull request number, not the ref: with stacked pull requests one PR's
+# head branch is the next one's base, and a ref-keyed group let a run on #5
+# cancel #4's. A push to main is keyed on its commit, so no merge's run is
+# cancelled by the next: each one finishes, and publishes its image.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 env:
@@ -248,3 +249,119 @@ jobs:
           SAST_RESULT: ${{ needs.sast.result }}
           SAST_REPORT: ${{ needs.sast.outputs.report }}
         run: scripts/ci/pr-report.sh
+
+  # The image (Containerfile), built through buildkitd on builder
+  # (homelab-infra's ADR 0039) for a pull request into main and on main, and
+  # pushed by nothing here: the publish job does that once every gate has
+  # passed. The job holds only buildctl and a client certificate; the build
+  # runs in the daemon, rootless, with its cache kept between runs.
+  #
+  # A pull request from a fork (agents-bot's) gets no secrets, so it skips
+  # this job, and Forgejo shows it as skipped rather than passed. Its image is
+  # first built on main, where a failure here stops the publish job.
+  image:
+    if:
+      (github.event_name == 'push' || (github.base_ref == 'main' && github.event.pull_request.head.repo.full_name ==
+      github.repository)) && (github.event.action != 'edited' || github.event.changes.ref != null)
+    runs-on: docker
+    container:
+      image: node:24.12.0-bookworm
+    env:
+      # The daemon's own version. The checksum is the release asset's own.
+      BUILDKIT_VERSION: 0.34.1
+      BUILDKIT_SHA256: a59539daf547fe0958efe2d07e41c0a6944e1112a66d7e519ec1cf5b673ef15b
+      BUILDKIT_HOST: ${{ vars.BUILDKIT_HOST }}
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      # The job's own temporary directory, gone with its container.
+      - name: Client certificate
+        env:
+          BUILDKIT_CA: ${{ secrets.BUILDKIT_CA }}
+          BUILDKIT_CERT: ${{ secrets.BUILDKIT_CERT }}
+          BUILDKIT_KEY: ${{ secrets.BUILDKIT_KEY }}
+        run: |
+          certs=$(mktemp -d)
+          printf '%s\n' "$BUILDKIT_CA" >"$certs/ca.pem"
+          printf '%s\n' "$BUILDKIT_CERT" >"$certs/cert.pem"
+          printf '%s\n' "$BUILDKIT_KEY" >"$certs/key.pem"
+          echo "CERTS=$certs" >>"$GITHUB_ENV"
+
+      - name: Install buildctl
+        run: |
+          cd "$(mktemp -d)"
+          curl -fsSLo buildkit.tar.gz "https://github.com/moby/buildkit/releases/download/v${BUILDKIT_VERSION}/buildkit-v${BUILDKIT_VERSION}.linux-amd64.tar.gz"
+          echo "$BUILDKIT_SHA256  buildkit.tar.gz" | sha256sum -c -
+          tar -xzf buildkit.tar.gz --strip-components=1 -C /usr/local/bin bin/buildctl
+          buildctl --version
+
+      - name: Build
+        run: >-
+          buildctl --addr "$BUILDKIT_HOST" --tlscacert "$CERTS/ca.pem" --tlscert "$CERTS/cert.pem" --tlskey
+          "$CERTS/key.pem" build --progress plain --frontend dockerfile.v0 --local context=. --local dockerfile=. --opt
+          filename=Containerfile
+
+  # On main, once every gate and the image build have passed: the image,
+  # pushed from buildkitd's cache to the streamy organisation's registry,
+  # tagged with the commit's first 12 characters, and as main while this
+  # commit is still main's head (main runs can overlap now that none is
+  # cancelled). The registry token is in the one step that writes it, and in
+  # no pull request's run.
+  publish:
+    needs: [quick, full, sast, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: docker
+    container:
+      image: node:24.12.0-bookworm
+    env:
+      # As in the image job.
+      BUILDKIT_VERSION: 0.34.1
+      BUILDKIT_SHA256: a59539daf547fe0958efe2d07e41c0a6944e1112a66d7e519ec1cf5b673ef15b
+      BUILDKIT_HOST: ${{ vars.BUILDKIT_HOST }}
+      REGISTRY: ${{ vars.REGISTRY }}
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      # buildctl hands the daemon the registry credentials from
+      # ~/.docker/config.json for the push.
+      - name: Credentials
+        env:
+          BUILDKIT_CA: ${{ secrets.BUILDKIT_CA }}
+          BUILDKIT_CERT: ${{ secrets.BUILDKIT_CERT }}
+          BUILDKIT_KEY: ${{ secrets.BUILDKIT_KEY }}
+          REGISTRY_USER: ${{ vars.REGISTRY_USER }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          certs=$(mktemp -d)
+          printf '%s\n' "$BUILDKIT_CA" >"$certs/ca.pem"
+          printf '%s\n' "$BUILDKIT_CERT" >"$certs/cert.pem"
+          printf '%s\n' "$BUILDKIT_KEY" >"$certs/key.pem"
+          echo "CERTS=$certs" >>"$GITHUB_ENV"
+          mkdir -p ~/.docker
+          auth=$(printf '%s:%s' "$REGISTRY_USER" "$REGISTRY_TOKEN" | base64 -w0)
+          printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$REGISTRY" "$auth" >~/.docker/config.json
+
+      - name: Install buildctl
+        run: |
+          cd "$(mktemp -d)"
+          curl -fsSLo buildkit.tar.gz "https://github.com/moby/buildkit/releases/download/v${BUILDKIT_VERSION}/buildkit-v${BUILDKIT_VERSION}.linux-amd64.tar.gz"
+          echo "$BUILDKIT_SHA256  buildkit.tar.gz" | sha256sum -c -
+          tar -xzf buildkit.tar.gz --strip-components=1 -C /usr/local/bin bin/buildctl
+          buildctl --version
+
+      - name: Push
+        run: |
+          ref="$REGISTRY/streamy/streamy-frontend"
+          names="$ref:${GITHUB_SHA::12}"
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            names="$names,$ref:main"
+          else
+            echo "::notice::main has moved on to ${head::12}; leaving :main to its run."
+          fi
+          echo "Pushing $names"
+          buildctl --addr "$BUILDKIT_HOST" --tlscacert "$CERTS/ca.pem" \
+            --tlscert "$CERTS/cert.pem" --tlskey "$CERTS/key.pem" \
+            build --progress plain --frontend dockerfile.v0 \
+            --local context=. --local dockerfile=. --opt filename=Containerfile \
+            --output "type=image,\"name=$names\",push=true"

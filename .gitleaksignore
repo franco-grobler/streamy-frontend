@@ -1,0 +1,9 @@
+# Findings gitleaks may skip, by fingerprint (commit:file:rule:line).
+#
+# The commit that added the Containerfile named Angie's signing-key
+# fingerprint in an ARG called ANGIE_KEY_FINGERPRINT, which the
+# generic-api-key rule reads as a credential. It is the public fingerprint
+# Angie's installation docs publish, not a secret, and the ARG is
+# ANGIE_SIGNER_FINGERPRINT since. The commit stays in the pull request's
+# history, which gitleaks scans; squash-merged, it never reaches main.
+e389eeba29d2eb9b753fff9abc88b31e0bbf40a3:Containerfile:generic-api-key:38
