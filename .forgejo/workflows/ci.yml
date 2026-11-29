@@ -20,7 +20,9 @@
 # every later run posts afresh beside its commit, deleting the earlier one:
 # the report job writes it once the others are done, from each job's list of
 # gates and the end of each failed gate's output (scripts/ci/job-report.sh,
-# scripts/ci/pr-report.sh).
+# scripts/ci/pr-report.sh). It needs only curl and jq, so it runs on the
+# homelab cluster's single-use runners (`k8s`, homelab-infra's ADR 0042)
+# rather than taking one of builder's slots.
 #
 # A stacked pull request, whose base is another pull request's branch rather
 # than main, gets the quick gates only: the commit convention, spelling,
@@ -233,7 +235,7 @@ jobs:
     if:
       ${{ !cancelled() && github.event.pull_request && (github.event.action != 'edited' || github.event.changes.title !=
       null || github.event.changes.ref != null) }}
-    runs-on: docker
+    runs-on: k8s
     steps:
       - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       # Through env, never interpolated into the script: a report holds gate
