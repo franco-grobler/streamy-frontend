@@ -56,6 +56,8 @@ color = "color"
 [type.yaml]
 locale = "en-gb"
 
-# Forgejo's pull_request activity type, spelt as the API spells it.
+# Forgejo's pull_request activity type, spelt as the API spells it, and the
+# HTTP Authorization header (release.yml), spelt as HTTP spells it.
 [type.yaml.extend-words]
 synchronize = "synchronize"
+authorization = "authorization"

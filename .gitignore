@@ -4,6 +4,8 @@
 
 # Build
 dist
+# pnpm release:assets
+/release/
 node_modules
 
 # Env

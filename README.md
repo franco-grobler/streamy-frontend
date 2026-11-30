@@ -15,29 +15,31 @@ devbox run -- pnpm dev  # start the dev server
 
 ## Scripts
 
-  | Script          | Does                                                      |
-  | --------------- | --------------------------------------------------------- |
-  | `dev`           | Vite dev server                                           |
-  | `build`         | production build into `dist/`                             |
-  | `preview`       | serve the production build                                |
-  | `typecheck`     | `vue-tsc --build` over app, tests and config              |
-  | `test`          | unit tests (Vitest, happy-dom)                            |
-  | `test:coverage` | unit tests, failing below 100% coverage                   |
-  | `lint`          | oxlint, type-aware, every rule category                   |
-  | `lint:fix`      | oxlint's safe fixes                                       |
-  | `format`        | oxfmt for code, panache for Markdown, writing             |
-  | `format:check`  | both, failing on any unformatted file                     |
-  | `lint:css`      | stylelint over `.css` and `<style>` blocks                |
-  | `lint:md`       | panache: broken references, heading hierarchy             |
-  | `duplication`   | jscpd: any clone of 30+ tokens fails                      |
-  | `knip`          | unused files, exports and dependencies                    |
-  | `spellcheck`    | typos (the binary comes from devbox)                      |
-  | `dashes`        | fails on an em or en dash in any file, generated included |
-  | `secrets`       | gitleaks over the full git history                        |
-  | `sast`          | semgrep with the `p/default` rules and the repo's own     |
-  | `generate:api`  | the API SDK, from `openapi/streamy.yaml`                  |
-  | `api:check`     | fails if the committed SDK is not what the spec generates |
-  | `verify`        | every gate above, in the order CI reports                 |
+  | Script           | Does                                                      |
+  | ---------------- | --------------------------------------------------------- |
+  | `dev`            | Vite dev server                                           |
+  | `build`          | production build into `dist/`                             |
+  | `preview`        | serve the production build                                |
+  | `typecheck`      | `vue-tsc --build` over app, tests and config              |
+  | `test`           | unit tests (Vitest, happy-dom)                            |
+  | `test:coverage`  | unit tests, failing below 100% coverage                   |
+  | `lint`           | oxlint, type-aware, every rule category                   |
+  | `lint:fix`       | oxlint's safe fixes                                       |
+  | `format`         | oxfmt for code, panache for Markdown, writing             |
+  | `format:check`   | both, failing on any unformatted file                     |
+  | `lint:css`       | stylelint over `.css` and `<style>` blocks                |
+  | `lint:md`        | panache: broken references, heading hierarchy             |
+  | `duplication`    | jscpd: any clone of 30+ tokens fails                      |
+  | `knip`           | unused files, exports and dependencies                    |
+  | `spellcheck`     | typos (the binary comes from devbox)                      |
+  | `dashes`         | fails on an em or en dash in any file, generated included |
+  | `secrets`        | gitleaks over the full git history                        |
+  | `sast`           | semgrep with the `p/default` rules and the repo's own     |
+  | `generate:api`   | the API SDK, from `openapi/streamy.yaml`                  |
+  | `api:check`      | fails if the committed SDK is not what the spec generates |
+  | `verify`         | every gate above, in the order CI reports                 |
+  | `changelog`      | `CHANGELOG.md` as release `<tag>` would write it          |
+  | `release:assets` | a tag's release notes and files, into `release/`          |
 
 ## Layout
 
@@ -186,6 +188,23 @@ Debian (`deploy/angie.conf`): as user 101, on port 8080, writing nowhere but `/t
 filesystem. Paths that are not files get `index.html` for the router; `assets/`, named by content hash, are cached for
 good, and nothing else is. `/healthz` answers 204. It serves files only: where it is deployed, the Gateway sends `/api`
 to the backend and the storage buckets' paths to Garage on the same host, so the page makes no cross-origin request.
+
+## Releases
+
+The Release workflow (`.forgejo/workflows/release.yml`, `scripts/release.sh`) makes the same release on Forgejo and on
+the GitHub mirror: notes from the tag's commits, the tagged tree as a tarball and a zip, and `SHA256SUMS`. The changelog
+comes from the conventional commits, grouped by `cliff.toml`.
+
+To release, run Prepare release (`.forgejo/workflows/prepare-release.yml`) on `main` (Actions, Prepare release, Run
+workflow), with a version such as `v1.2.3` or without one, for the next from the commits since the last tag. It writes
+`CHANGELOG.md`, commits it to `main` as `chore: release <tag>`, tags that commit and pushes both, and the tag's push
+starts the Release workflow, which publishes.
+
+`pnpm changelog v1.2.3` shows what CI would write, and `pnpm release:assets <tag>` builds a tag's files into `release/`.
+Prepare release pushes as `streamy-frontend-release`, with the `RELEASE_TOKEN` secret: in homelab-infra that user is the
+only one `main` lets push and the only one who may push a `v*` tag. GitHub's release is made as the publisher GitHub
+App, with a token minted each run: it needs the `GH_APP_ID` and `GH_REPOSITORY` variables and the `GH_APP_PRIVATE_KEY`
+secret. homelab-infra sets all of these.
 
 ## Commits
 
